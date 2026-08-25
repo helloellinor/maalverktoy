@@ -255,6 +255,51 @@ const grunnformMaks = 3
 // som berre kjenner uppslagsformerne sine, kjem tomhendt. Daa laaner me
 // grunnformi or ordbanken og spyr Aasen ein gong til. Det er nett dette
 // steget som gjer at ein slepp aa tenkja paa bøygning fyrr ein slær upp.
+// kjeldemaal segjer kva maal ei kjelda skriv. Berre dei kjeldorne som
+// hava eitt einaste maal stend her: ordbokapi og Wiktionary spenna yver
+// fleire, og for deim er det ikkje eitt sidestykke aa slaa upp.
+var kjeldemaal = map[string]string{
+	"dansk":   "dansk",
+	"svenska": "svensk",
+	"sprotin": "føroysk",
+}
+
+// jamningsformer samlar sidestykki ISLEX kjenner, ordna etter maal.
+//
+// Dette er den einaste staden me *veit* kva som er det same ordet paa
+// tvers av maali — ISLEX heng jamningarne inni tydingane sine. «bok»
+// gjev «bók → dansk bog» og «beyki → dansk bøg», og baae er rette: det
+// eine er boki ein les, det andre treet.
+func jamningsformer(svar []Svar) map[string][]string {
+	ut := map[string][]string{}
+	sedd := map[string]bool{}
+	leggTil := func(radir []Jamningsrad) {
+		for _, r := range radir {
+			for _, o := range r.Ord {
+				o = strings.TrimSpace(o)
+				if o == "" || strings.ContainsAny(o, " ·") {
+					continue // fleirordssamband er ikkje uppslagsord
+				}
+				nykel := r.Namn + "\x00" + strings.ToLower(o)
+				if sedd[nykel] {
+					continue
+				}
+				sedd[nykel] = true
+				ut[r.Namn] = append(ut[r.Namn], o)
+			}
+		}
+	}
+	for i := range svar {
+		for _, j := range svar[i].Jamningar {
+			leggTil(j.Maal)
+			for _, t := range j.Tydingar {
+				leggTil(t.Maal)
+			}
+		}
+	}
+	return ut
+}
+
 func andreUmgangen(ctx context.Context, valde []kjelde, svar []Svar, ord string) {
 	var grunn []string
 	sedd := map[string]bool{strings.ToLower(ord): true}
@@ -271,7 +316,8 @@ func andreUmgangen(ctx context.Context, valde []kjelde, svar []Svar, ord string)
 	if len(grunn) > grunnformMaks {
 		grunn = grunn[:grunnformMaks]
 	}
-	if len(grunn) == 0 {
+	jamning := jamningsformer(svar)
+	if len(grunn) == 0 && len(jamning) == 0 {
 		return
 	}
 
@@ -280,10 +326,25 @@ func andreUmgangen(ctx context.Context, valde []kjelde, svar []Svar, ord string)
 		if len(svar[i].Bolkar) > 0 || svar[i].Feil != "" {
 			continue
 		}
+		// Kjelda skriv eitt maal, og ordet kann heita noko anna der.
+		// «bok» finst ikkje i dei danske ordbøkerne, men «bog» gjer
+		// det, og det er den artikkelen ein er ute etter. Grunnformi
+		// aaleine hjelper ikkje: ho er *vaar* skrivemaate.
+		freistar := grunn
+		if m := kjeldemaal[valde[i].namn]; m != "" {
+			for _, f := range jamning[m] {
+				if !sedd[strings.ToLower(f)] {
+					freistar = append(freistar, f)
+				}
+			}
+		}
+		if len(freistar) == 0 {
+			continue
+		}
 		vent.Add(1)
-		go func(i int) {
+		go func(i int, freistar []string) {
 			defer vent.Done()
-			for _, g := range grunn {
+			for _, g := range freistar {
 				nytt, err := valde[i].sok(ctx, g)
 				if err != nil || len(nytt.Bolkar) == 0 {
 					continue
@@ -298,7 +359,7 @@ func andreUmgangen(ctx context.Context, valde []kjelde, svar []Svar, ord string)
 				svar[i].Uppslag = append(svar[i].Uppslag, nytt.Uppslag...)
 				svar[i].Merknad = ""
 			}
-		}(i)
+		}(i, freistar)
 	}
 	vent.Wait()
 }
