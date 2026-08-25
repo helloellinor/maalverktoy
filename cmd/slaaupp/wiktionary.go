@@ -357,7 +357,10 @@ func yverskrift(lina string) (string, int) {
 	return strings.TrimSpace(s[n : len(s)-n]), n
 }
 
-// etymologiBolk finn Etymology-bolken inne i eit maalbolk.
+// etymologiBolk finn Etymology-bolken inne i eit maalbolk. Linorne vert
+// haldne skilde med linebrot og ikkje mellomrom: avsnittsskilet er det
+// einaste haldepunktet me hev til aa skilja sjølve upphavskjeda fraa det
+// som kjem etter henne. Sjaa tydEtymologi.
 func etymologiBolk(linor []string) string {
 	var ut []string
 	inni := false
@@ -374,7 +377,33 @@ func etymologiBolk(linor []string) string {
 			ut = append(ut, l)
 		}
 	}
-	return strings.Join(ut, " ")
+	return strings.Join(ut, "\n")
+}
+
+// blankLina skil avsnitti i ein etymologibolk.
+var blankLina = regexp.MustCompile(`\n[ \t]*\n`)
+
+// tydEtymologi les etymologibolken avsnitt for avsnitt.
+//
+// Wiktionary skriv sjølve upphavskjeda i det fyrste avsnittet. Kjem det
+// fleire, er dei anten *andre* framlegg — «A less likely proposal derives
+// the word from …» — eller ei «Compare»-lina med skyldord. Korkje det
+// eine eller det andre er lekk i kjeda, og berre skyldordi skal fylgja
+// med ut.
+//
+// «fitte» er prøvesteinen. Der stend norrønt «fuð» i fyrste avsnittet og
+// norrønt «fit» i det andre — det siste uttrykkjeleg ført upp som det
+// mindre truverdige. Las me heile bolken under eitt, hekta «fit» seg paa
+// enden av kjeda, etter urindoeuropeisk: tvo norrøne upphav i same
+// kjeda, og det ytste av deim eit ord ordet ikkje kjem av.
+func tydEtymologi(bolk string) string {
+	var bitar []string
+	for i, avsnitt := range blankLina.Split(strings.TrimSpace(bolk), -1) {
+		if s := tydWikiMal(avsnitt, i == 0); s != "" {
+			bitar = append(bitar, s)
+		}
+	}
+	return strings.Join(bitar, ", ")
 }
 
 // wiktionarySida er svaret frå parse-APIet: baade wikiteksti (til
@@ -475,7 +504,7 @@ func wiktionaryEtymologi(sida *wiktionarySida) (map[string]string, map[string]bo
 			if tal > 1 {
 				fleire[maal] = true
 			}
-			if s := tydWikiMal(etymologiBolk(samla)); s != "" {
+			if s := tydEtymologi(etymologiBolk(samla)); s != "" {
 				ut[maal] = s
 			}
 		}
@@ -518,7 +547,11 @@ var malVerb = map[string]string{
 // Malar me ikkje kjenner, og reine kategorimalar som `dercat`, vert kasta.
 // Er det inkje att, gjev funksjonen tom streng — betre inkje enn ei
 // halvtolka malrest.
-func tydWikiMal(s string) string {
+//
+// `kjeda` segjer um dette avsnittet er sjølve upphavskjeda. Er det ikkje
+// det, tek me berre skyldordi («jamfør»): eit «frå»-lekk utanfor kjeda
+// høyrer eit anna framlegg til, og skal ikkje hektast paa enden av henne.
+func tydWikiMal(s string, kjeda bool) string {
 	// Wikilenkjor kann standa inne i malfelti; hakeparentesane skal ikkje
 	// fylgja med ut i teksti.
 	s = strings.NewReplacer("[[", "", "]]", "").Replace(s)
@@ -528,7 +561,7 @@ func tydWikiMal(s string) string {
 		namn := strings.TrimSuffix(strings.TrimSpace(felt[0]), "+")
 		switch namn {
 		case "m", "l", "mention":
-			if len(felt) >= 3 {
+			if kjeda && len(felt) >= 3 {
 				bitar = append(bitar, "«"+felt[2]+"»")
 			}
 			continue
@@ -537,6 +570,9 @@ func tydWikiMal(s string) string {
 		}
 		verb, kjend := malVerb[namn]
 		if !kjend || len(felt) < 3 {
+			continue
+		}
+		if !kjeda && namn != "cog" {
 			continue
 		}
 		// felt: [mal, maalet sjølv, kjeldemaalet, ordet]
