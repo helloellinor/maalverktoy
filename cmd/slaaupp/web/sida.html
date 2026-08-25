@@ -494,7 +494,9 @@
   }
   .ventemerke {
     display: block; width: min(15rem, 46vw); height: auto;
-    margin: 2.2rem 0 1.4rem;
+    /* Lite yver og meir under: merket stend øvst no, so det treng ikkje
+       luft yver seg — det treng luft ned til fyrste kjelda. */
+    margin: .6rem 0 1.8rem;
     /* Fyllet er mørkare enn arket, ikkje likt det: figuren ligg *under*
        flata. Skuggen fell ovanfraa ned i honom og ljoset ligg paa
        nedrekanten — motsett av ei blindprenting som stend ut. */
@@ -503,8 +505,13 @@
       drop-shadow(0 -1px 0 color-mix(in srgb, var(--blekk) 42%, transparent))
       drop-shadow(0 1px 0 color-mix(in srgb, #fff 55%, transparent));
   }
+  /* Krinsen skal snu um midten sin, ikkje um eit hyrna. `view-box` er
+     ikkje aa lita paa i alle nettlesarar (Safari snudde um skeivt
+     punkt), so me bruker `fill-box` og 50% 50% — som alle kann — og
+     lyt daa syta for at bolken sin ramma ligg symmetrisk um midten.
+     Det gjer festeringen i markna: han er usynleg, men tel med. */
   .ventemerke-krins {
-    transform-box: view-box; transform-origin: 85.55px 69.35px;
+    transform-box: fill-box; transform-origin: 50% 50%;
     animation: ventemerkekrins 2.6s linear infinite;
   }
   @keyframes ventemerkekrins { to { transform: rotate(360deg); } }
@@ -520,21 +527,95 @@
     .ventemerke-krins { animation: none; }
   }
 
-  /* Framdrifti: ei lina per kjelda, kryssa av etter kvart som ho svarar. */
-  .framdrift { list-style: none; margin: .8rem 0 0; padding: 0; }
-  .framdrift li {
-    display: flex; align-items: baseline; gap: .5rem;
-    padding: .1rem 0; font-size: .78rem; color: var(--blekk-svakt);
-    transition: color .18s ease;
+  /* Tri bolkar attmed kvarandre: kjeldone til vinstre, merket i
+     midten, tidene til høgre. Kjeldone og tidene er tvo lister av same
+     lengd, bygde or same rekkja, so radi ligg jamsides — difor er
+     linehøgdi sett i rem paa baae: daa vert kvar rad like høg, endaa
+     tali er skrivne mindre enn namni. */
+  .framdriftrad {
+    display: grid; grid-template-columns: 1fr auto 1fr;
+    /* Tridje bolken er tom, men han tel: utan honom hadde merket
+       drive mot høgre naar kjeldelista voks. */
+    align-items: center; gap: 1.2rem; margin: .4rem 0 0;
   }
+  .framdriftrad .ventemerkerom { grid-column: 2; }
+  /* Listone lener seg innyver, mot merket: det er midtstaupulen alt
+     hangar paa. */
+  /* Lista og meldingi høyrer i hop i ein og same vinstrebolken, so
+     meldingi kjem paa lina etter kjeldone. Laag ho for seg sjølv som
+     ei eigi rad i rutunettet, hamna ho nedanfor *merket* — og merket
+     er femtan gonger so høgt som lista, so ho sokk langt ned paa
+     sida. `min-width: 0` held bolken fraa aa breida seg ut yver sin
+     part naar meldingi er lang; daa bryt teksti i staden, og merket
+     stend still. Bolk 3 er tom og berre motvekti. */
+  .framdriftvinstre { grid-column: 1; justify-self: start; min-width: 0; }
+
+  /* Framdrifti er ei tabella, ikkje ei rekkja med linor: prikk, namn og
+     tid er tri faste kolonnor som *alle* radorne deler. Med flex laag
+     kvar linja for seg sjølv, og daa flutte tali seg innbyrdes etter
+     kor langt kjeldenamnet var. Tidkolonna er sett i fast breidd og
+     ikkje `auto`: elles hadde lista vakse sidelengs fyrste gongen eit
+     tal kom inn, og drege alt med seg. */
+  .framdrift {
+    list-style: none; margin: 0; padding: 0; line-height: 1.15rem;
+    display: grid; grid-template-columns: 1em 1fr 3.6rem;
+    column-gap: .5rem; row-gap: .2rem;
+  }
+  /* Radi hev ingi eigi rutu — cellone gjeng beint inn i tabella, so
+     kolonnorne kann retta seg etter kvarandre paa tvers av radorne.
+     Fargen paa <li> erver framleis ned i cellone. */
+  .framdrift li {
+    display: contents;
+    font-size: .78rem; color: var(--blekk-svakt);
+  }
+  .framdrift li > * { transition: color .18s ease; }
+  /* Kjeldenamnet bryt ikkje: ei rad er ei rad. Vert det for trongt,
+     skal lista heller stikka ut enn aa leggja seg i tvo høgder og
+     riva tabellrytmen. */
+  .framdrift .knamn { white-space: nowrap; }
   .framdrift li.ferdig { color: var(--blekk); }
-  .framdrift li.ferdig .prikk { color: var(--kl-kjenneord); }
-  .framdrift li.tom .prikk { color: var(--blekk-svakt); }
-  .framdrift li.feil .prikk, .framdrift li.feil { color: var(--raud); }
   .framdrift .prikk { width: 1em; text-align: center; }
+  /* Høgrestillt med sifferbreidder som er like: daa stend einarane
+     under einarane, og eit tresifra tal dyttar ikkje eit tosifra. */
   .framdrift .kms {
-    margin-left: auto; font-size: .68rem; color: var(--blekk-svakt);
+    text-align: right; font-size: .68rem; color: var(--blekk-svakt);
     font-variant-numeric: tabular-nums;
+  }
+
+  /* Fire tilstand, fire teikn — og fire fargar, so ein ser skilnaden
+     med eit bloett auga og ikkje lyt lesa forma:
+       ◌  slær upp     — ljost og pulsande, arbeidet gjeng
+       ●  funne        — fyllt, i kjenneordsfargen
+       ○  ikkje funne  — tomt: kjelda svara, men hadde ingen ting
+       ×  ikkje samband — raudt: me naadde henne ikkje
+     Fyrr var «slær upp» og «ikkje funne» same teiknet (○), so ein
+     kunde ikkje sjaa um ei kjelda enno arbeidde eller var ferdig tom. */
+  .framdrift .prikk { color: var(--blekk-svakt); }
+  .framdrift li:not(.ferdig) .prikk {
+    color: var(--blekk-lys); animation: prikkpuls 1.4s ease-in-out infinite;
+  }
+  @keyframes prikkpuls { 50% { opacity: .35; } }
+  .framdrift li.ferdig .prikk { color: var(--kl-kjenneord); }
+  .framdrift li.tom .prikk { color: var(--kl-ukjend); }
+  .framdrift li.feil .prikk, .framdrift li.feil { color: var(--raud); }
+  @media (prefers-reduced-motion: reduce) {
+    .framdrift li:not(.ferdig) .prikk { animation: none; }
+  }
+  /* Trongt om plassen: tri bolkar fær ikkje rom attmed kvarandre, so
+     dei legg seg under kvarandre att — merket øvst, som fyrr. */
+  /* Trongt om plassen: bolkarne legg seg under kvarandre, merket øvst
+     og kjeldone under. Rutunettet i lista stend ved lag — `order`
+     flyter berre bolkarne, tabella er urørd — og namnekolonna gjeng
+     fraa 1fr til max-content, so lina ikkje vert pressa i brot. */
+  @media (max-width: 46rem) {
+    .framdriftrad {
+      display: flex; flex-direction: column; align-items: center;
+      gap: 0;
+    }
+    .framdriftrad .ventemerkerom { order: -1; }
+    .framdrift-namn { grid-template-columns: 1em max-content 3.6rem; }
+    /* Her stend alt midtstilt i ei sula, so meldingi fylgjer det. */
+    .steg { text-align: center; }
   }
   /* Ei krysstilvising er ei lenkja, og skal sjaa ut som ei. */
   .tilvis {
@@ -550,7 +631,20 @@
     color: var(--blekk-svakt); cursor: help;
   }
 
-  .steg { margin: .5rem 0 0; font-size: .76rem; font-style: italic; color: var(--stempel); }
+  /* Stegmeldingi stend paa same vinstrekant som kjeldelista — ho
+     segjer det same slaget ting, so ho skal ikkje liggja i ei eigi
+     lodda. Ho spenner framleis yver alle tri bolkarne i staden for aa
+     sitja i bolk 1: teksti kann verta lang, og laag ho i fyrste bolken
+     hadde han vakse breidare enn den tridje og skuva merket ut or
+     midten. Yver heile breiddi veks dei tvo 1fr-bolkarne likt, og
+     merket stend still. Høgdi er halden open jamvel naar det ikkje
+     stend noko der: elles hadde sida rykt kvar gong ei melding kom og
+     gjekk. */
+  .steg {
+    margin: .5rem 0 0; min-height: 1.2rem;
+    text-align: left; font-size: .76rem; font-style: italic;
+    color: var(--stempel);
+  }
 
   .tid {
     margin-left: .5em; font-size: .62rem; font-style: normal;
@@ -791,30 +885,52 @@
 
      Aartalet stend under prikken av di ein les nedetter: fyrst kvar
      punktet er, so kva aar det er. */
+  /* Alt i renna er rekna ut av desse tri, so lina og prikkarne ikkje
+     kann koma i utakt med kvarandre:
+       --punkt     kor stor prikken er
+       --punkttopp kor langt ned prikkane byrja (toppluft i lina)
+       --tidsfont  kor stort aartalet stend
+     Aartalet er flytande: renna hev fast høgd, so det er rom til aa
+     lata talet veksa med glaset utan at noko hoppar. Det var det
+     eine som stod i vegen for aa gjera det leseleg. */
   .tidsrenna {
+    --punkt: 7px; --punkttopp: .35rem; --punktluft: .18rem;
+    --tidsfont: clamp(.62rem, .5rem + .38vw, .84rem);
     width: 100%; overflow-x: auto; overflow-y: hidden;
     padding: .15rem 0 .1rem;
   }
   .tidslina {
     position: relative; display: flex; align-items: flex-start;
-    gap: .1rem; margin: 0; padding: .35rem .2rem 0; list-style: none;
+    gap: .1rem; margin: 0; padding: var(--punkttopp) .2rem 0;
+    list-style: none;
     width: max-content; min-width: 100%; justify-content: center;
+    /* Fast høgd: toppluft + prikk + luft + ei lina med tal. Renna skal
+       ikkje verta høgare eller laagare av det som ligg i henne — ein
+       dreg i henne, og det ein dreg i skal ikkje skifta form. */
+    height: calc(var(--punkttopp) + var(--punkt) + var(--punktluft)
+                 + var(--tidsfont) * 1.35);
+    box-sizing: border-box;
   }
-  /* Sjølve lina gjeng attum punkti, fraa det fyrste til det siste. */
+  /* Sjølve lina gjeng attum punkti, fraa det fyrste til det siste, og
+     ho skal ganga gjenom *midten* av deim. Difor er ho rekna og ikkje
+     sett: toppluft pluss halve prikken. Stod her eit fast tal — .68rem
+     gjorde det — laag lina halvtridje piksel for laagt, og prikkarne
+     hekk yver henne i staden for aa sitja paa henne. */
   .tidslina::before {
-    content: ""; position: absolute; left: .2rem; right: .2rem; top: .68rem;
-    height: 1px; background: var(--strek);
+    content: ""; position: absolute; left: .2rem; right: .2rem;
+    top: calc(var(--punkttopp) + var(--punkt) / 2);
+    height: 1px; background: var(--strek); transform: translateY(-.5px);
   }
   .tidspunkt {
     position: relative; display: flex; flex-direction: column;
-    align-items: center; gap: .18rem;
+    align-items: center; gap: var(--punktluft);
     padding: 0 .3rem; border: 0; background: none; cursor: pointer;
     font: inherit; color: var(--blekk-svakt);
-    font-size: .58rem; letter-spacing: .06em;
+    font-size: var(--tidsfont); line-height: 1.35; letter-spacing: .06em;
     font-variant-numeric: tabular-nums; white-space: nowrap;
   }
   .tidspunkt .prikk {
-    width: 7px; height: 7px; border-radius: 50%;
+    width: var(--punkt); height: var(--punkt); flex: none; border-radius: 50%;
     background: var(--ark); border: 1px solid var(--strek);
     transition: background .18s ease, border-color .18s ease, transform .18s ease;
   }
@@ -1272,15 +1388,26 @@
      gjenom tydingane — ho høyrer til *ordet*, ikkje til tydingi — og
      skal difor staa still. Med henne i botnen treng radnamni heller
      ikkje hanga ut i margen for aa spara breidd. */
-  :root { --dokkhogd: 13.6rem; --grunnhogd: 1.95rem; }
+  /* --dokkhogd er ikkje lenger noko me *set* dokka til — det er kva ho
+     vart maald til. Ho veks etter innhaldet sitt, og talet vert skrive
+     attende av maalDokka, av di botnen aat sida reknar luft under seg
+     ut av det. Sette me baade høgdi og luften av same tal, kunde ei
+     upphavskjeda paa fem lekkjer verta klypt; no gjeng ho heilt ut, og
+     lufti fylgjer etter. */
+  :root {
+    --dokkhogd: 13.6rem; --dokkminhogd: 13.6rem; --grunnhogd: 1.95rem;
+  }
   .dokk {
     position: fixed; left: 0; right: 0; bottom: var(--grunnhogd); z-index: 15;
-    height: var(--dokkhogd);
+    /* Veks upp fraa botnen so mykje som kjeda krev. Botnen er festa, so
+       det er toppkanten som flyt. Taket er der berre for det unormale
+       tilfellet: fem lekkjer skal alltid faa plass innanfor det. */
+    height: auto; min-height: var(--dokkminhogd); max-height: 60vh;
     display: flex; align-items: stretch;
     background: var(--ark); border-top: 2px solid var(--strek);
     box-shadow: 0 -6px 18px -14px var(--blekk);
   }
-  .dokk.falda { height: 1.7rem; }
+  .dokk.falda { height: 1.7rem; min-height: 0; }
   .dokk.falda .dokkrom { display: none; }
   .dokk.falda .dokkfald { transform: rotate(-90deg); }
   .dokkfald {
@@ -3456,6 +3583,9 @@
 
     byggDokk(dokkBtab, dokkJtab);
     dokk.hidden = false;
+    // Kjeda er paa plass fyrst no, so det er no dokka hev si rette
+    // høgd — og fyrst no lufti under sida kann reknast rett.
+    maalDokka();
   }
 
 
@@ -3642,6 +3772,7 @@
     var up = document.querySelector(".uppslag"), dokk = document.querySelector(".dokk");
     var kort = document.querySelector(".kort");
     if (toppsyn) { toppsyn.disconnect(); toppsyn = null; }
+    if (dokksyn) { dokksyn.disconnect(); dokksyn = null; }
     var felt0 = document.querySelector('input[type=search]');
     sokjeord = felt0 ? felt0.value.trim() : "";
     samlaUdaterte();
@@ -3650,7 +3781,7 @@
     if (kort) { visSida(vilGjerningord ? fyrsteGjerningord() : 0); return; }
     tidslinja = [];
     if (up) up.hidden = true;
-    if (dokk) dokk.hidden = true;
+    if (dokk) { dokk.hidden = true; maalDokka(); }
     // Fanone bu i hovudet og ikkje i svaret, so dei livde svaret sitt
     // og vart standande naar ein sletta ordet: ISLEX-artiklar til eit
     // ord som ikkje stod der lenger. Dei lyt takast ned her, av di det
@@ -3717,8 +3848,10 @@
     var dokk = f.closest(".dokk");
     var falda = dokk.classList.toggle("falda");
     f.setAttribute("aria-expanded", falda ? "false" : "true");
-    document.documentElement.style.setProperty(
-      "--dokkhogd", falda ? "1.7rem" : "13rem");
+    // Ikkje sett noko tal her: dokka hev si eigi høgd i stilarket, og
+    // maalDokka skriv ho attende. Stod talet her, laag det og laug
+    // med ein gong kjeda vart lengre enn dei 13 remmi som stod her.
+    maalDokka();
   });
 
   // Bokheiti skal festast under *heile* toppen, ikkje berre under
@@ -3728,6 +3861,28 @@
   // Toppen skifter høgd naar ein vel eit anna kort, naar upphavet kjem
   // til, og naar glaset vert smalare — og maaler me berre ved
   // uppteikningi, vert bokheiti liggjande under toppen og gøymde.
+  // Dokka maalest paa same vis som toppen, og av same grunnen: ho
+  // skifter høgd naar upphavskjeda vert lengre, naar ein vel eit anna
+  // kort og naar ho vert falda att. Botnen aat sida hev luft under seg
+  // som svarar til høgdi, og den lufti lyt fylgja med.
+  var dokksyn = null;
+  function maalDokka() {
+    var dokk = document.querySelector(".dokk");
+    if (!dokk || dokk.hidden) {
+      document.documentElement.style.setProperty("--dokkhogd", "0px");
+      return;
+    }
+    document.documentElement.style.setProperty(
+      "--dokkhogd", dokk.getBoundingClientRect().height + "px");
+    if (window.ResizeObserver && !dokksyn) {
+      dokksyn = new ResizeObserver(function () {
+        document.documentElement.style.setProperty(
+          "--dokkhogd", dokk.getBoundingClientRect().height + "px");
+      });
+      dokksyn.observe(dokk);
+    }
+  }
+
   var toppsyn = null;
   function maalUppslag() {
     var topp = document.querySelector(".topp");
@@ -4027,13 +4182,34 @@
     // Merket aat Norsk Målungdom, sett i gang. Stilen stend i stilarket;
     // her er berre formene, henta or nmu-logo.svg.
     var merket =
-      '<svg class="ventemerke" viewBox="34.05 17.85 103 103" role="img" ' +
+      // Vidare rutu enn fyrr (103 -> 125.2): ringen er vaksen, og
+      // stjerna med honom, so det skal vera rom kring deim.
+      '<svg class="ventemerke" viewBox="22.95 6.75 125.20 125.20" role="img" ' +
       'aria-label="slær upp">' +
       '<g class="ventemerke-krins" fill="none" stroke="currentColor">' +
-      '<circle class="ventemerke-ring" cx="85.55" cy="69.35" r="38.25" ' +
+      // Festeringen: usynleg, men han rekk lenger ut enn baade ringen og
+      // bloma i alle fire leider, so ramma aat bolken vert ei rutu med
+      // midten sin nett i 85.55 69.35 — der snuingi skal ganga um.
+      '<circle class="ventemerke-feste" cx="85.55" cy="69.35" r="62" ' +
+      'fill="none" stroke="none"/>' +
+      // Ringen er vidare no (38.25 -> 48.43). Stjerna naadde 26.83 inn
+      // mot midten og pennesplitten rekk ut til 33.01 — dei skar kvar
+      // andre med 6.18. Med den nye radien og stjerna flutt ut ligg ho
+      // fraa 37.01 og utyver: fire einingar klaart av splitten.
+      // Klovi er halden paa same 26 gradarne, so maalet er rekna um
+      // etter den nye umkrinsen (304.29).
+      '<circle class="ventemerke-ring" cx="85.55" cy="69.35" r="48.43" ' +
       'stroke-width="2.31" stroke-linecap="round" ' +
-      'stroke-dasharray="222.97 17.36" stroke-dashoffset="94.13"/>' +
-      '<g class="ventemerke-blom" fill="currentColor" stroke="none">' +
+      'stroke-dasharray="282.32 21.98" stroke-dashoffset="119.18"/>' +
+      // Stjerna heng i enden av strjuken, ikkje midt i klovi: midten
+      // hennar ligg nett paa den enden som er lengst til vinstre yver
+      // sjonarranden (193 gradar). Ho laag fyrr midt i klovi paa
+      // 206.44, so ho lyt eit tak rangsoelis — difor -13.45.
+      // Fyrst snuingi ut i enden av strjuken (193 gradar), so eit stig
+      // beint utyver same leidi — 10.18, nett so mykje som ringen
+      // voks — so stjerna vert liggjande paa ringen der ho laag fyrr.
+      '<g class="ventemerke-blom" fill="currentColor" stroke="none" ' +
+      'transform="translate(-9.92 -2.29) rotate(-13.45 85.55 69.35)">' +
       '<path d="M40.14 49.72c.53 1.56 1.9 2.7 3.34 3.4 1.33.62 2.94.9 4.34.3l.65-2.2c-1.5-1.5-3.12-2.97-5-3.95-.78-.38-1.73-.76-2.56-.33-.75.45-1 1.45-.87 2.28.02.17.06.33.1.5zM47.6 48.55c.23.78.54 1.55 1 2.23 1.34-.06 2.47-1 3.18-2.1.65-1.06.57-2.4.33-3.58-.3-1.4-.9-2.84-2.03-3.78-.5-.4-1.23-.76-1.83-.37-.7.52-.9 1.46-1.04 2.27-.25 1.77-.08 3.6.4 5.33zM51.1 50.28c.4.63.84 1.27 1.27 1.9 1.53-.78 3.28-.78 4.93-1.12.6-.12 1.14-.4 1.5-.9.86-1 1.78-2.14 1.82-3.52 0-.74-.33-1.56-1.06-1.83-1.16-.44-2.46-.28-3.64 0-.67.17-1.3.5-1.75 1.03-1.2 1.33-2.18 2.87-3.12 4.4l.03.04zM50.5 53.1c1.67 1.64 3.34 3.3 5.24 4.68.5.36 1.04.62 1.65.7 1.02.22 2.2.46 3.16-.1.38-.2.76-.54.75-1.02.02-1.02-.56-1.93-1.1-2.77-.64-.93-1.36-1.9-2.35-2.46-.97-.43-2.1-.3-3.13-.2-1.47.18-2.93.53-4.33 1.03l.1.12zM49.25 60.23c.44 1.2 1.2 2.27 2.16 3.1.53.42 1.3.8 1.96.42.72-.48.9-1.42 1.02-2.22.14-1.28.1-2.6-.3-3.85-.64-1.6-1.88-2.86-3.18-3.95-.17-.24-.42-.1-.65-.04-.24.1-.67.07-.8.28-.07 1.96-.17 3.92-.3 5.87.02.13.06.26.1.38zM41.74 60.12c.22.66.54 1.4 1.2 1.7.72.25 1.48-.18 2.1-.54 1.1-.72 2.15-1.65 2.62-2.92.63-1.48 1.15-3 1.66-4.53-.43-.06-.86-.2-1.3-.22-2.1.62-4.22 1.5-5.77 3.1-.58.52-.77 1.33-.73 2.1 0 .44.1.9.22 1.32z"/>' +
       '<path d="M47.1 53.34c.33.75.65 1.53 1.23 2.13.5.55 1.32.75 2.02.47.93-.35 1.68-1.03 2.36-1.74.8-1.06.55-2.6-.17-3.65-.48-.7-1.3-1.23-2.18-1.1-1.25.2-2.44.97-3.05 2.08-.3.55-.4 1.2-.2 1.8z"/>' +
       '</g></g>' +
@@ -4041,18 +4217,26 @@
       '</svg>';
 
     function lista(kjeldor) {
-      var h = '<ul class="framdrift">';
+      var namn = '<ul class="framdrift framdrift-namn">';
       for (var i = 0; i < kjeldor.length; i++) {
-        h += '<li data-namn="' + kjeldor[i].namn + '"><span class="prikk">○</span>' +
-             '<span class="knamn">' + kjeldor[i].tittel + '</span>' +
-             '<span class="kms"></span></li>';
+        // ◌ er «slær upp» — ikkje ○, som tyder «svara, men tomt».
+        namn += '<li data-namn="' + kjeldor[i].namn + '">' +
+                '<span class="prikk" title="slær upp">◌</span>' +
+                '<span class="knamn">' + kjeldor[i].tittel + '</span>' +
+                '<span class="kms"></span></li>';
       }
-      // Fyrst kjeldelista, so stegteksti — det er dei tvo som segja kva
-      // som gjeng fyre seg. Merket kjem etter deim: det er kvila, ikkje
-      // meldingi. Rommet um merket er der berre for aa faa det midt paa
-      // sida, kva enn foreldret gjer.
-      return h + '</ul><p class="steg"></p>' +
-             '<div class="ventemerkerom">' + merket + '</div>';
+      // Merket stend i midten og røyver seg ikkje: det som kjem inn av
+      // svar fyller listone paa kvar sida, og korkje ei ny linja eller
+      // eit nytt steg dyttar merket ein pixel. Fyrr laag det nedanfyre
+      // alt saman og sokk for kvar melding.
+      // Kjeldone og stegmeldingi i same bolken: daa fylgjer meldingi
+      // beint etter siste kjelda, i staden for aa henga under merket.
+      return '<div class="framdriftrad">' +
+             '<div class="framdriftvinstre">' +
+             namn + '</ul><p class="steg"></p>' +
+             '</div>' +
+             '<div class="ventemerkerom">' + merket + '</div>' +
+             '</div>';
     }
 
     function slaaUpp(kravt) {
@@ -4097,7 +4281,10 @@
         li.classList.add('ferdig');
         if (k.feil) li.classList.add('feil');
         else if (!k.treff) li.classList.add('tom');
-        li.querySelector('.prikk').textContent = k.feil ? '×' : (k.treff ? '●' : '○');
+        var prikk = li.querySelector('.prikk');
+        prikk.textContent = k.feil ? '×' : (k.treff ? '●' : '○');
+        prikk.title = k.feil ? 'ikkje samband'
+                             : (k.treff ? 'funne' : 'ikkje funne');
         if (k.ms >= 100) li.querySelector('.kms').textContent = k.ms + ' ms';
         if (k.treff) tennFargen(k.kjoen, k.klassa);
       });
