@@ -707,7 +707,24 @@
     font-size: .72em; letter-spacing: .04em; text-transform: none;
     color: var(--kjm, var(--blekk-lys));
   }
-  .kjoenmerke .teikn { font-size: .85em; }
+  /* Kjønsteikni lyt henta fraa *ein* skrift, ikkje fraa kvar sin.
+     Garamonden vaar hev ingi av dei fire (♂ U+2642, ♀ U+2640,
+     ⚲ U+26B2, ⚥ U+26A5), so kvart teikn fall attende for seg gjenom
+     kjeda: ♀ og ♂ er vanlege og kom or Palatino eller Georgia, medan
+     ⚲ og ⚥ er sjeldsynte og kom or ei symbolskrift langt nede. Fire
+     teikn, tvo skrifter, og daa stod dei ulikt tunge attmed kvarandre.
+     Her er ei kjeda av skrifter som hava *alle* fire, so dei fire
+     teikni kjem or same handi.
+
+     `font-variant-emoji: text` er den andre halvdeli: ♀ og ♂ kann
+     teiknast som emoji — fyrde og breidare — medan ⚲ og ⚥ ikkje kann
+     det. Utan dette stod tvo av teikni som bilæte og tvo som bokstavar. */
+  .kjoenmerke .teikn {
+    font-size: .85em;
+    font-family: "Apple Symbols", "Segoe UI Symbol", "Noto Sans Symbols 2",
+                 Symbola, "DejaVu Sans", sans-serif;
+    font-variant-emoji: text;
+  }
   .kjoennamn { margin-left: .4em; font-size: .82em; opacity: .7; letter-spacing: .1em; }
   [data-kjoen="hankjøn"]   { --kjm: var(--kj-han); }
   [data-kjoen="hokjøn"]    { --kjm: var(--kj-ho); }
@@ -1597,18 +1614,64 @@
      valde fana hev ingi botnlina — ho er same flata som det som stend
      under, og det er nettupp det som gjer at ho ser vald ut. Dei hine
      ligg eit hakk lægre og litt mørkare, som blad i ei mappa. */
+  /* Fanone er eitt system med tvo bruk, og fire tal styrer alt:
+
+       --kant      sidekantane og toppen
+       --fot       kor tjukk lina fana stend paa er
+       --fotfarge  kva den lina er naar fana er lukka
+       --loft      kor mykje den opne fana stikk upp yver dei lukka
+
+     Alt anna er rekna av deim. Fyrr stod 1px og 3px kvar for seg i
+     seks reglar og -1px i ein sjuande; dei laut vera samde, og var det
+     ikkje. Tvo feil kom av det:
+
+     Den opne fana lukka lina med `border-bottom-color: transparent`.
+     Gjenomsyn er ikkje dekkje — lina i .dokktittel gjekk sin veg
+     attum og skein gjenom, so der fana skulle opna seg mot arket,
+     stod det framleis eit strek. Ho dekkjer lina med ei remsa i
+     arkfargen no, og ei remsa dekkjer det ho ligg yver.
+
+     Remsa aat ISLEX-fana var sett til left/right -1px medan kantarne
+     var 1px: dei rette seg etter kvarandre so lenge baae stod paa 1,
+     men talet stod tvo stader. No er det eitt tal, og remsa gjeng
+     nett ut i kantarne kva dei so er.
+
+     Loftet er i heile pikslar og ikkje i rem. Ein rem-brøk vert
+     sjeldan eit heilt tal pikslar, og daa hamnar underkanten aat den
+     opne fana ein halv piksel fraa lina ho skal møta — det er den
+     halve pikselen som gjer at fanone ikkje ser ut som faner. */
   .faner {
+    --kant: 1px; --fot: 1px; --fotfarge: var(--strek); --loft: 2px;
     display: flex; align-items: flex-end; gap: .12rem;
     margin-left: auto; padding-left: .6rem;
+    /* Mange fanor paa eit smalt glas skal renna, ikkje brjota: ei fana
+       som bryt ned paa ei ny lina hev ingi lina aa stande paa. */
+    min-width: 0; overflow-x: auto; overscroll-behavior-x: contain;
+    scrollbar-width: none;
   }
+  .faner::-webkit-scrollbar { display: none; }
   .fane {
-    position: relative; z-index: 0;
-    padding: .2rem .6rem .22rem; margin-bottom: -1px;
-    border: 1px solid var(--strek); border-bottom-color: var(--strek);
+    position: relative; z-index: 0; flex: none;
+    padding: .2rem .6rem .22rem;
+    margin-bottom: calc(-1 * var(--fot, 1px));
+    border: var(--kant, 1px) solid var(--strek);
+    border-bottom: var(--fot, 1px) solid var(--fotfarge, var(--strek));
     border-radius: .3rem .3rem 0 0;
     background: var(--faneflate);
+    /* Flata stoggar ved fotkanten og gjeng ikkje inn under honom.
+       Dette er heile grunnen til at fanone ikkje las seg som fanor:
+       `background-clip` er `border-box` som standard, so flata vart
+       maala *under* foten — og foten er gjenomsynleg med vilje, so
+       bandet skulde ganga fram gjenom honom. Med flata under vart
+       gjenomsynet aldri gjenomsyn: bandet stogga daudt der rekkja
+       byrja, ingi fana stod paa noko, og den opne fana hadde ingi lina
+       aa brjota. Ei fanerekkja les seg som fanor nettupp av di lina
+       gjeng attum dei lukka og er broti under den opne. */
+    background-clip: padding-box;
     color: var(--blekk-lys);
-    font: inherit; font-size: .58rem; letter-spacing: .1em;
+    font: inherit;
+    font-size: clamp(.54rem, .49rem + .17vw, .68rem);
+    letter-spacing: .1em;
     text-transform: uppercase; font-weight: 700; cursor: pointer;
     /* Skuggen fell *ut* or fana. Han var inset fyrr, og daa laag han
        som ei mørk stripa inni nedrekanten — det såg ut som skit paa
@@ -1618,8 +1681,8 @@
   }
   .fane:hover { color: var(--blekk); background: color-mix(in srgb, var(--blekk) 4%, var(--ark)); }
   .fane[aria-selected="true"] {
-    z-index: 1; padding-bottom: .3rem;
-    border-bottom-color: transparent;
+    z-index: 1;
+    padding-bottom: calc(.22rem + var(--loft, 2px));
     background: var(--ark);
     /* Fana namngjev ei ordklassa, og den valde fana er den klassa ordet
        stend i no. Daa skal ho bera fargen til ordet og ikkje
@@ -1627,6 +1690,19 @@
        sa dei tvo ulike ting um same ordet. */
     color: var(--ordfarge, var(--blekk));
     box-shadow: none;
+  }
+  /* Remsa som lukkar lina upp. Ho gjeng ut i sidekantane og ned gjenom
+     heile foten — difor er baae rekna av dei same tali som teikna deim. */
+  /* Remsa gjeng *inni* kantarne og ikkje ut yver deim: ho skal lukka
+     lina, ikkje eta veggjene aat fana. Gjekk ho ut i kantarne, vart
+     dei tvo sidone skorne av der bandet gjeng, og daa hadde den opne
+     fana ingen kant aa fylgja ned — det er nettupp den kanten som
+     segjer kvar ho endar. */
+  .fane[aria-selected="true"]::after {
+    content: ""; position: absolute; z-index: 1;
+    left: 0; right: 0;
+    bottom: calc(-1 * var(--fot, 1px)); height: var(--fot, 1px);
+    background: var(--ark);
   }
   .fane:focus-visible { outline: 2px solid var(--stempel); outline-offset: -2px; }
   .faneord { text-transform: none; letter-spacing: 0; font-style: italic; }
@@ -1680,9 +1756,31 @@
      sitt eige ljos, og fana stend paa det. Kroppen yver foten er
      framleis ugjenomsynleg og ligg yver, so ingi lina gjeng yver
      teksti. Éi lina, teikna éin gong. */
+  /* Bandet under hovudet er ikkje ei lina — det er tvo. Sjaa
+     .hovud::after: ein strek, eit glas, og ein strek til, ein piksel
+     kvar. Difor er det *tvo* kantar ein kann retta fanone etter, og
+     kva ein rettar deim etter er heile illusjonen:
+
+       ei lukka fana  stend paa den nedre streken. Ho dekkjer den øvre
+                      — det er det som gjer at ho stend paa noko — og
+                      let den nedre ganga fram, so lina held fram
+                      tvers yver heile rekkja.
+       den opne fana  gjeng ned gjenom baae. Der er lina broti, og
+                      brotet er det einaste som segjer at ho er open.
+
+     Difor endar kanten aat ei lukka fana ved undersida av den øvre
+     streken, og kanten aat den opne ved undersida av den nedre.
+     Fyrr gjekk baae heilt ned og flata dekte *baae* strekene: daa stod
+     rekkja som ein klump med ei lina som stogga der ho byrja. */
+  .upislex .faner {
+    --fot: 3px; --fotfarge: transparent;
+    --bandstrek: 1px; --bandglas: 1px;
+  }
+  /* Ein strek og eit glas upp fraa botnen: der endar ei lukka fana.
+     Ingen botnkant — den nedre streken i bandet *er* botnen hennar. */
   .upislex .fane {
-    margin-bottom: 0;
-    border-bottom: 3px solid transparent;
+    margin-bottom: calc(var(--bandstrek) + var(--bandglas));
+    border-bottom-width: 0;
     position: relative; z-index: 2;
   }
   /* Den valde fana skjer lina av: ho ligg yver henne og hev ark-farge
@@ -1694,16 +1792,29 @@
      noko strek millom fana og det ho opnar. Ingen skugge heller — ein
      skugge segjer «dette ligg uppaa», og ho ligg ikkje uppaa sida,
      ho *er* sida. Skuggen høyrer dei lukka til. */
+  /* Me les fraa vinstre mot høgre, og difor er det *høgrekanten* som
+     ber: han gjeng heilt ned til undersida av heile bandet, jamvel paa
+     ei lukka fana, som elles endar ved den øvre streken. Daa stend kvar
+     fana med ein heil vegg mot den neste, og rekkja les seg som kort i
+     ei mappa i staden for lause klossar som ligg attmed kvarandre.
+     Den opne fana treng ingen slik snipp — heile kanten hennar gjeng
+     alt heilt ned. */
+  .upislex .fane:not([aria-selected="true"])::before {
+    content: ""; position: absolute; z-index: 1;
+    right: calc(-1 * var(--kant, 1px));
+    bottom: calc(-1 * (var(--bandstrek) + var(--bandglas)));
+    width: var(--kant, 1px);
+    height: calc(var(--bandstrek) + var(--bandglas));
+    background: var(--strek);
+  }
+  /* Den opne fana gjeng heilt ned: kanten hennar fylgjer bandet ned til
+     undersida av den nedre streken, og remsa inni lukkar baae. */
   .upislex .fane[aria-selected="true"] {
-    padding-bottom: .3rem;
-    border-bottom-color: transparent;
+    margin-bottom: 0;
+    border-bottom-width: var(--fot);
+    padding-bottom: calc(.26rem + var(--loft, 2px));
     position: relative; z-index: 3;
     box-shadow: none;
-  }
-  .upislex .fane[aria-selected="true"]::after {
-    content: ""; position: absolute; z-index: 1;
-    left: -1px; right: -1px; bottom: -3px; height: 3px;
-    background: var(--ark);
   }
   .upislex .isut { align-self: center; padding-bottom: .2rem; }
   .isut { margin-left: .2rem; color: var(--blekk-lys); text-decoration: none; }
@@ -3125,6 +3236,47 @@
   // fyrsteGjerningord gjev nummeret paa det fyrste knippet som er eit
   // gjerningord, eller 0 um ordet ikkje er noko gjerningord likevel —
   // daa hev merket ingen ting aa peika paa, og fyrste sida er like god.
+  // vilKlassa er den ordklassa me kom *fraa*. Klikkar ein paa eit
+  // jamningsord medan ein stend paa eit namnord, er det namnordet i det
+  // nye ordet ein er ute etter — ikkje det fyrste knippet, som like
+  // gjerne kann vera eit gjerningord med same skrivemaaten. «bok» hev
+  // baade namnord og gjerningord, og fana som opna seg var lotteri.
+  var vilKlassa = "";
+
+  // klassaNo segjer kva ordklassa det synlege knippet stend i.
+  function klassaNo() {
+    var alle = alleKnippe();
+    for (var i = 0; i < alle.length; i++) {
+      if (!alle[i].hidden) {
+        var b = alle[i].closest(".klassebolk");
+        return b ? (b.getAttribute("data-klassa") || "") : "";
+      }
+    }
+    return "";
+  }
+
+  // hovudklassa skjer av alt som kjem etter ordklassa sjølv, so
+  // «namnord hokjøn» og «namnord hankjøn» er same klassa.
+  function hovudklassa(kl) {
+    kl = (kl || "").trim();
+    var mellom = kl.indexOf(" ");
+    return mellom < 0 ? kl : kl.slice(0, mellom);
+  }
+
+  // fyrsteMedKlassa finn det fyrste knippet i same ordklassa. Finst ho
+  // ikkje i det nye ordet, fell me attende paa det fyrste knippet: ei
+  // fana som finst er betre enn ingi.
+  function fyrsteMedKlassa(kl) {
+    kl = hovudklassa(kl);
+    if (!kl) return 0;
+    var alle = alleKnippe();
+    for (var i = 0; i < alle.length; i++) {
+      var b = alle[i].closest(".klassebolk");
+      if (b && hovudklassa(b.getAttribute("data-klassa")) === kl) return i;
+    }
+    return 0;
+  }
+
   function fyrsteGjerningord() {
     var alle = alleKnippe();
     for (var i = 0; i < alle.length; i++) {
@@ -3541,6 +3693,8 @@
     if (b) {
       var felt = document.querySelector('input[type=search]');
       if (!felt) return;
+      // Ordklassa me stend i no fylgjer med yver i det nye uppslaget.
+      vilKlassa = klassaNo();
       felt.value = b.getAttribute("data-slaa");
       felt.focus();
       felt.dispatchEvent(new Event("input", { bubbles: true }));
@@ -3778,7 +3932,12 @@
     samlaUdaterte();
     fylgTavlor();
     bandaTavlor(true);
-    if (kort) { visSida(vilGjerningord ? fyrsteGjerningord() : 0); return; }
+    if (kort) {
+      var fyrste = vilGjerningord ? fyrsteGjerningord() : fyrsteMedKlassa(vilKlassa);
+      vilKlassa = ""; // gjeld eitt uppslag, ikkje alle dei som kjem etter
+      visSida(fyrste);
+      return;
+    }
     tidslinja = [];
     if (up) up.hidden = true;
     if (dokk) { dokk.hidden = true; maalDokka(); }
