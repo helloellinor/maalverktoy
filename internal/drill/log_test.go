@@ -150,6 +150,44 @@ func TestRightIsChecked(t *testing.T) {
 	}
 }
 
+// What a newer reader wrote never closes the log: it is read back, kept
+// as it is and passed over.
+func TestUnknownIsKept(t *testing.T) {
+	dir := t.TempDir()
+	hum := `{"dev":"phone","seq":1,"t":"2026-03-01T08:00:00+01:00",` +
+		`"type":"card.add","card":"hum:7","kind":"hum","text":[1]}`
+	wave := `{"dev":"phone","seq":2,"t":"2026-03-01T08:00:00+01:00",` +
+		`"type":"wave","n":"far","card":{"a":1}}`
+	os.WriteFile(filepath.Join(dir, LogFile),
+		[]byte(hum+"\n"+wave+"\n"), 0o600)
+	l := OpenLog(dir)
+	if l.Broken() != nil {
+		t.Fatal(l.Broken())
+	}
+	all := func(Event) bool { return true }
+	s := state(l)
+	if _, ok := s.Soonest(all); ok || len(s.Due(Now(), all)) != 0 {
+		t.Error("a card of an unknown kind is asked")
+	}
+	if err := l.Add(card("word:x:ku", "ku"),
+		answer("word:x:ku", "ku", start)); err != nil {
+		t.Fatal(err)
+	}
+	l = OpenLog(dir)
+	if s := state(l); l.Broken() != nil || s.Progress.Stars != 1 {
+		t.Errorf("%v, %d stars", l.Broken(), s.Progress.Stars)
+	}
+	got := l.Since(nil)
+	if len(got) != 4 || string(got[0]) != hum || string(got[1]) != wave {
+		t.Errorf("changed: %s", got)
+	}
+	bad := strings.Replace(hum, `"kind":"hum","text"`,
+		`"kind":"word","text"`, 1)
+	if _, err := ParseEvent([]byte(bad)); err == nil {
+		t.Error("a known card with broken text was taken")
+	}
+}
+
 func TestCrash(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, LogFile)

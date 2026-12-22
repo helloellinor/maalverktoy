@@ -182,7 +182,7 @@ func sjekkHending(e drill.Event) error {
 	if e.T.After(drill.Now().Add(klokkeslark)) {
 		return nei("from the future")
 	}
-	if e.Type != drill.CardAdd {
+	if e.Type != drill.CardAdd || !e.Known() {
 		return nil
 	}
 	id := ordkortId(e.Book, e.Form)

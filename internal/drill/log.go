@@ -393,7 +393,10 @@ func ParseEvent(line []byte) (Event, error) {
 	if len(line) > maxLine {
 		return e, errors.New("event too long")
 	}
-	if err := json.Unmarshal(line, &e); err != nil {
+	// An unknown event may use a name we know for something else.
+	err := json.Unmarshal(line, &e)
+	if t := new(json.UnmarshalTypeError); err != nil &&
+		(!errors.As(err, &t) || e.Known()) {
 		return e, err
 	}
 	var b bytes.Buffer
@@ -408,7 +411,28 @@ func ParseEvent(line []byte) (Event, error) {
 		return e, errors.New("bad seq")
 	case e.T.Year() < 2000 || e.T.Year() > 2200:
 		return e, errors.New("bad t")
+	case e.Type == "":
+		return e, errors.New("no type")
+	case e.Type == CardAdd && (e.Card == "" || e.Kind == ""):
+		return e, errors.New("no card or kind")
 	}
+	if !e.Known() {
+		return e, nil
+	}
+	return check(e)
+}
+
+// Known tells whether this reader has the type of event, and the kind of
+// card. What it does not know, a newer reader wrote: it is kept and
+// passed on, and never closes the log. check alone names what is known.
+func (e Event) Known() bool {
+	_, err := check(Event{Type: e.Type, Kind: e.Kind, Card: "-",
+		Book: "-", Text: "-", Answer: "-"})
+	return err == nil
+}
+
+// check looks at what each type of event must have.
+func check(e Event) (Event, error) {
 	switch e.Type {
 	case Answer, CardRemove:
 		if e.Card == "" {

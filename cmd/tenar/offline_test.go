@@ -13,7 +13,7 @@ func TestWithoutNetwork(t *testing.T) {
 
 	// the list is the pages there are, under the front door's path
 	var m medliste
-	w := x.do("GET", "/med/eiga", owner, "")
+	w := x.do("GET", "/offline/eiga", owner, "")
 	if err := json.Unmarshal(w.Body.Bytes(), &m); err != nil {
 		t.Fatal(err)
 	}
@@ -24,11 +24,11 @@ func TestWithoutNetwork(t *testing.T) {
 		s = strings.TrimPrefix(s, "/bibliotek")
 		x.want(x.do("GET", s, owner, ""), 200)
 	}
-	for _, p := range []string{"/med/eiga", "/med/eiga/ord",
-		"/med/finst-ikkje"} {
+	for _, p := range []string{"/offline/eiga", "/offline/eiga/lookups",
+		"/offline/finst-ikkje"} {
 		x.want(x.do("GET", p, friend, ""), 404)
 	}
-	for _, p := range []string{"/sw.js", "/med/eiga", "/kort/bunke"} {
+	for _, p := range []string{"/sw.js", "/offline/eiga", "/cards/deck"} {
 		x.want(x.do("GET", p, "", ""), 401)
 	}
 
@@ -46,7 +46,7 @@ func TestLookupsAlong(t *testing.T) {
 	x := newRig(t)
 	owner := x.in(ownerID, "Eigar", true)
 	get := func() (m meduppslag) {
-		w := x.do("GET", "/med/eiga/ord", owner, "")
+		w := x.do("GET", "/offline/eiga/lookups", owner, "")
 		if err := json.Unmarshal(w.Body.Bytes(), &m); err != nil {
 			t.Fatal(err)
 		}
@@ -69,7 +69,7 @@ func TestCardsAlong(t *testing.T) {
 		Lesar, Tomt string
 		Kort        []bunkekort
 	}
-	w := x.do("GET", "/kort/bunke", owner, "")
+	w := x.do("GET", "/cards/deck", owner, "")
 	if err := json.Unmarshal(w.Body.Bytes(), &b); err != nil {
 		t.Fatal(err)
 	}

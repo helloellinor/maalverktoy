@@ -348,7 +348,7 @@
   function teiknRad() {
     var rad = innhald && innhald.querySelector(".modular");
     if (!rad) return;
-    var opne = opneModular(), h = "";
+    var opne = synte(), h = "";
     MODULAR.forEach(function (m) {
       var namn = m[0], mm = u.maler[namn];
       var ferdig = FRAA_SOGA[namn] ? u.sogaFerdig : u.ordFerdig;
@@ -460,8 +460,13 @@
   // breiddi flisene helst vil ha. Gjev rommet til høgre for arket.
   var GLID = 260, gliande = [];
   function flyttArk(vil, treng) {
+    var alle = Array.prototype.slice.call(document.querySelectorAll(
+      ".ark-flate, #innhald .bolk, .delnav"));
+    var fyrr = alle.map(function (e) { return e.getBoundingClientRect(); });
+    // Svari kjem i tvo umgangar. Er arket alt paa veg naar den andre
+    // kjem, maaler me der det skal enda, og let det so glida vidare.
+    var tid = gliande.map(function (a) { return a.currentTime; });
     gliande.forEach(function (a) { a.finish(); });
-    gliande = [];
     var rot = document.documentElement;
     var ark = document.querySelector(".ark-flate") ||
       document.querySelector("#innhald .bolk");
@@ -470,9 +475,6 @@
       return rot.clientWidth - ark.getBoundingClientRect().right -
         BORDLUFT - 24;
     };
-    var alle = Array.prototype.slice.call(document.querySelectorAll(
-      ".ark-flate, #innhald .bolk, .delnav"));
-    var fyrr = alle.map(function (e) { return e.getBoundingClientRect(); });
     var hadde = rot.classList.contains("med-fliser");
     rot.classList.remove("med-fliser");
     // Er det rom nok der arket ligg, rører me det ikkje.
@@ -481,8 +483,16 @@
       if (rom() < MINST) rot.classList.remove("med-fliser");
     }
     var plass = rom();
-    if (rot.classList.contains("med-fliser") !== hadde &&
-        !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (rot.classList.contains("med-fliser") === hadde) {
+      gliande.forEach(function (a, i) {
+        if (tid[i] === null || tid[i] >= GLID) return;
+        a.currentTime = tid[i];
+        a.play();
+      });
+      return plass;
+    }
+    gliande = [];
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
       alle.forEach(function (e, i) {
         var d = fyrr[i].left - e.getBoundingClientRect().left;
         var syner = fyrr[i].bottom > 0 && fyrr[i].top < innerHeight;
@@ -495,13 +505,19 @@
     return plass;
   }
 
+  // synte: dei valde flisene som finst for ordet og fær plass. Paa ein
+  // smal skjerm er det dei tvo siste.
+  function synte() {
+    var l = opneModular().filter(function (n) { return u.maler[n]; });
+    return smal() ? l.slice(-2) : l;
+  }
+
   function leggFliser() {
     if (!u || !ope()) return;
     var gap = innhald.querySelector(".fliser.i-gapet");
     var rift = innhald.closest(".rift");
     var ark = rift && rift.closest("#innhald .bolk, .ark-flate");
-    var opne = opneModular().filter(function (n) { return u.maler[n]; });
-    if (smal()) opne = opne.slice(-2);
+    var opne = synte();
     var namn = MODULAR.map(function (m) { return m[0]; })
       .filter(function (n) { return opne.indexOf(n) >= 0; });
     gap.innerHTML = "";
@@ -536,9 +552,12 @@
   }
 
   function veksle(namn) {
-    var l = opneModular(), i = l.indexOf(namn);
-    if (i >= 0) l.splice(i, 1);
-    else l.push(namn);
+    // Ei flis som er vald, men ikkje fekk plass, gjeng ut or valet; elles
+    // vilde ho dukka upp naar ein let att ei onnor.
+    var syner = synte(), l = opneModular().filter(function (n) {
+      return n !== namn && (!u.maler[n] || syner.indexOf(n) >= 0);
+    });
+    if (syner.indexOf(namn) < 0) l.push(namn);
     lagreModular(l);
     teiknRad();
     leggFliser();

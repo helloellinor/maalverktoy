@@ -80,6 +80,9 @@ kept events for another `dev` belongs to another reader.
   400: an event is not valid, and nothing in the request was kept.
   Up to 1 MB a request and 16 kB an event.
 - `t` has the UTC offset where the reader is.
+- A `type`, or a `kind` of card, that a reader does not know is no error.
+  It is stored and passed on as it came, and the card is never asked;
+  answers to it count as usual, by `right` if the card has no `answer`.
 - State = replay of all events, sorted by `(t, dev, seq)`.
 
 | `type` | Fields |
@@ -128,6 +131,18 @@ part, at most two letters longer or shorter.
 - The first right answer in a day adds a day to the streak. A missed day
   breaks it. It is repaired by 20 right answers for today and 20 for
   each day missed, on one day, when at most 3 were missed.
+
+## Offline on the web
+
+The web reader keeps books in the browser through addresses of its own.
+They serve finished HTML and may change; another reader uses the zip and
+the log instead.
+
+    GET /offline/{id}          the pages of a book, and its rev
+    GET /offline/{id}/lookups  the words looked up in it
+    GET /cards/deck            the cards due within two days
+
+What is done offline goes to `POST /api/v1/log` like everything else.
 
 ## Vectors
 

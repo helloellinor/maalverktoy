@@ -46,13 +46,13 @@ type Bibliotek struct {
 	bok    map[string]*epub.Bok   // id -> bok
 	ordbok string                 // slaaupp, med grunnstigen
 	upphav string                 // tenaren med /kjede
-	// modell er dei same bøkene i den sams formi (modell.go).
+	// modell er dei same bøkene i den sams formi (model.go).
 	modell modellar
 	kort   *kortstokk
 	minne  *uppslagsminne
 	vising *visingar // korleis kvar tvimaalt bok vert synt
 	plass  *leseplassar
-	pakkar *pakkar // bokpakkone til /api/v1 (pakke.go)
+	pakkar *pakkar // bokpakkone til /api/v1 (package.go)
 	hyllebygg
 	klient *http.Client
 	// sogaminne held upphav, bøygning og sitat medan tenaren gjeng.

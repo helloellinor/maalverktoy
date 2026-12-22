@@ -125,7 +125,7 @@
   }
 
   // seinare legg staden i utboksen; tenaren fær honom naar nettet er
-  // attende (fraakopla.js).
+  // attende (offline.js).
   function seinare(s) {
     Fraakopla.hending({ type: "place", book: bok, part: "a" + (del + 1),
       block: s.get("blokk"), frac: +s.get("brok"), n: +s.get("nr") });

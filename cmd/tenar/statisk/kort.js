@@ -18,7 +18,7 @@
   function neste() {
     ventar = null;
     // Tenaren lyt ha svaret fyrr han kann velja det neste kortet. Utan
-    // nett kjem kortet or bunken (fraakopla.js).
+    // nett kjem kortet or bunken (offline.js).
     sendt.then(function () {
       return fetch(veg("/kort/neste"),
         { signal: AbortSignal.timeout(6000) });

@@ -57,11 +57,11 @@ func NewState() *State {
 func squeeze(s string) string { return strings.Join(strings.Fields(s), " ") }
 
 // Right tells whether the answer is right. The card decides, not the
-// device that sent it; only for a card that is gone is the device's
-// word taken.
+// device that sent it; only for a card that is gone, or that says no
+// answer, is the device's word taken.
 func (s *State) Right(e Event) bool {
 	c, ok := s.Info[e.Card]
-	if !ok {
+	if !ok || c.Answer == "" {
 		return e.Right
 	}
 	return squeeze(e.Chose) == squeeze(c.Answer)

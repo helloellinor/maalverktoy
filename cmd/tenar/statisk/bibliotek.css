@@ -306,6 +306,11 @@ p.anvisning { padding-left: 2em; }
   hyphenate-limit-chars: 6 3 2;
 }
 .bokark p.tekst + p.tekst:not(.vers) { text-indent: 1.4em; }
+/* Yverskrifter boki berre hev som avsnitt: kapitelar øvst i delen. Dei
+   skal ikkje strekkjast ut til kanten naar dei bryt seg. */
+.bokark > p.tekst:nth-child(-n+2):has(> .kap:first-child) {
+  text-align: left; hyphens: manual; -webkit-hyphens: manual;
+}
 .bokark h2.tekst, .bokark h3.tekst {
   text-align: center; font-weight: 500; letter-spacing: 0.08em;
   margin: var(--dobbel) 0 var(--heil); text-wrap: balance;
@@ -787,7 +792,7 @@ a.merke:hover, a.merke:focus-visible {
   .stjerneblink.blinkar { animation-duration: 0.01s; }
 }
 
-/* ---- Utan nett (fraakopla.js) ---------------------------------------
+/* ---- Utan nett (offline.js) ---------------------------------------
    Knappen fyller seg medan boki kjem. Er nettet burte, stend det i
    stonga, og paa hylla er det bøkene ein hev med seg som lyser. */
 .tamed[aria-pressed="true"] { --eigen: var(--indigo); }

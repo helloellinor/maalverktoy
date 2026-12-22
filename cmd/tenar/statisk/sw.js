@@ -1,11 +1,11 @@
 // Tenestearbeidaren: gjev sidone or minnet naar nettet er burte.
 //
 // Nettet gjeng alltid fyrst, so ein ser det nyaste naar ein kann. Svarar
-// det ikkje, kjem sida or minnet: fyrst boki ein hev med seg (fraakopla.js
+// det ikkje, kjem sida or minnet: fyrst boki ein hev med seg (offline.js
 // tek henne), so sidone ein hev vore paa. Berre lesesidone vert gøymde,
 // og berre naar dei er rette svar; innlogging og lesarsida aldri.
 //
-// OPPSETT (grunn, utg, filer) kjem fraa tenaren, fraakopla.go.
+// OPPSETT (grunn, utg, filer) kjem fraa tenaren, offline.go.
 "use strict";
 
 const { grunn: GRUNN, utg: UTG, filer: FILER } = OPPSETT;
@@ -20,18 +20,47 @@ const SETTMEST = 400;
 const LESESIDOR =
   /^\/(|kort|soga|ord|statisk\/.+|(ibsen|bok|del|rolle|paragraf|sound)\/.+)$/;
 
+// Ryk sambandet éin gong, skal ikkje heile arbeidaren falla burt.
 addEventListener("install", (e) => {
-  e.waitUntil(caches.open(FAST).then((c) => c.addAll(FILER))
-    .then(() => skipWaiting()));
+  const kvil = (ms) => new Promise((ok) => setTimeout(ok, ms));
+  const alt = () => caches.open(FAST).then((c) => c.addAll(FILER));
+  e.waitUntil(alt().catch(() => kvil(1000).then(alt))
+    .catch(() => kvil(3000).then(alt)).then(() => skipWaiting()));
 });
 
 addEventListener("activate", (e) => {
   e.waitUntil(caches.keys().then((alle) => Promise.all(alle
     .filter((n) => n.startsWith("fast:") && n !== FAST)
-    .map((n) => caches.delete(n)))).then(() => clients.claim()));
+    .map((n) => caches.delete(n)))).then(nyeNamn)
+    .then(() => clients.claim()).then(() => clients.matchAll())
+    .then((alle) => alle.forEach((s) => s.postMessage("nytt"))));
 });
 
-// Fraakopla.js segjer fraa naar noko i minnet er bytt eller rudt burt.
+// Fyrr 22. desember 2026 heitte /offline/x/lookups /med/x/ord, og
+// offline.js fraakopla.js. Bøker som vart tekne med fyrr det, skal
+// framleis vera med. nyeNamn og gamaltSkript kann ut naar ingen hev deim.
+async function nyeNamn() {
+  for (const n of await caches.keys()) {
+    if (!n.startsWith(MED)) continue;
+    const c = await caches.open(n);
+    for (const gamal of await c.keys()) {
+      const u = new URL(gamal.url), s = stig(u);
+      if (!s.startsWith("/med/")) continue;
+      u.pathname = GRUNN + s.replace("/med/", "/offline/")
+        .replace(/\/ord$/, "/lookups");
+      if (!await c.match(u.href)) await c.put(u.href, await c.match(gamal));
+      await c.delete(gamal);
+    }
+  }
+}
+
+function gamaltSkript(req, url) {
+  if (stig(url) !== "/statisk/fraakopla.js") return req;
+  url.pathname = GRUNN + "/statisk/offline.js";
+  return new Request(url.href);
+}
+
+// offline.js segjer fraa naar noko i minnet er bytt eller rudt burt.
 addEventListener("message", () => { uppslag.clear(); nedeTil = 0; });
 
 let nedeTil = 0;
@@ -93,7 +122,7 @@ addEventListener("fetch", (e) => {
 });
 
 async function svar(e, url) {
-  const req = e.request;
+  const req = gamaltSkript(e.request, url);
   const eige = await minnet(req, url);
   // Skriftene er store og skifter aldri utan at UTG gjer det.
   if (eige && url.pathname.endsWith(".ttf")) return eige;
@@ -149,7 +178,7 @@ ikkje med.</p><a class="knapp" href="${GRUNN}/">Bibliotek</a></div></main>`,
 }
 
 async function medfil(bok, del) {
-  const r = await caches.match(new URL(GRUNN + "/med/" +
+  const r = await caches.match(new URL(GRUNN + "/offline/" +
     encodeURIComponent(bok) + del, location.href).href,
   { cacheName: MED + bok });
   return r ? r.json() : null;
@@ -165,7 +194,7 @@ function rettOrd(o) {
 
 async function ordUtanNett(url) {
   const bok = url.searchParams.get("bok");
-  if (!uppslag.has(bok)) uppslag.set(bok, await medfil(bok, "/ord"));
+  if (!uppslag.has(bok)) uppslag.set(bok, await medfil(bok, "/lookups"));
   const u = uppslag.get(bok);
   if (!u) return Response.error();
   const ord = rettOrd(url.searchParams.get("ord") || "");

@@ -197,7 +197,7 @@ func (b *Bibliotek) fraakoplaruter(mux *http.ServeMux,
 		finst bool, err error) {
 		switch {
 		case err != nil:
-			log.Printf("fraakopla: %v", err)
+			log.Printf("offline: %v", err)
 			http.Error(w, "gjekk ikkje",
 				http.StatusInternalServerError)
 		case !finst:
@@ -206,17 +206,17 @@ func (b *Bibliotek) fraakoplaruter(mux *http.ServeMux,
 			svarJSON(w, v)
 		}
 	}
-	mux.HandleFunc("GET /med/{id}", func(w http.ResponseWriter,
+	mux.HandleFunc("GET /offline/{id}", func(w http.ResponseWriter,
 		r *http.Request) {
 		m, err := b.medliste(r.PathValue("id"))
 		svar(w, r, m, m != nil, err)
 	})
-	mux.HandleFunc("GET /med/{id}/ord", func(w http.ResponseWriter,
-		r *http.Request) {
+	mux.HandleFunc("GET /offline/{id}/lookups", func(
+		w http.ResponseWriter, r *http.Request) {
 		m, err := b.meduppslag(r.PathValue("id"), set)
 		svar(w, r, m, m != nil, err)
 	})
-	mux.HandleFunc("GET /kort/bunke", func(w http.ResponseWriter,
+	mux.HandleFunc("GET /cards/deck", func(w http.ResponseWriter,
 		r *http.Request) {
 		m, err := b.bunke(lesartid(r), set)
 		svar(w, r, m, true, err)

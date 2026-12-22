@@ -20,11 +20,12 @@ import (
 )
 
 // Due is the usable cards that are due, the one that has waited longest
-// first; ties go by id.
+// first; ties go by id. Cards of a kind we do not know are passed over.
 func (s *State) Due(now time.Time, usable func(Event) bool) []string {
 	var ids []string
 	for id, card := range s.Cards {
-		if !card.Due.After(now) && usable(s.Info[id]) {
+		if c := s.Info[id]; !card.Due.After(now) && c.Known() &&
+			usable(c) {
 			ids = append(ids, id)
 		}
 	}
@@ -41,7 +42,7 @@ func (s *State) Due(now time.Time, usable func(Event) bool) []string {
 func (s *State) Soonest(usable func(Event) bool) (time.Time, bool) {
 	var soonest time.Time
 	for id, card := range s.Cards {
-		if usable(s.Info[id]) &&
+		if c := s.Info[id]; c.Known() && usable(c) &&
 			(soonest.IsZero() || card.Due.Before(soonest)) {
 			soonest = card.Due
 		}

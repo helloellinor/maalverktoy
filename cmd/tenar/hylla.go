@@ -57,7 +57,7 @@ const (
 
 type hylle struct {
 	bøker []*hyllebok // kvar versjon for seg
-	verk  []*hyllebok // éin rygg for kvart verk (utgaavor.go)
+	verk  []*hyllebok // éin rygg for kvart verk (editions.go)
 	etter map[string]*hyllebok
 }
 

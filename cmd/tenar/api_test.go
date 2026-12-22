@@ -146,11 +146,13 @@ func TestBadEvents(t *testing.T) {
 		"future": future,
 		"wrong id": line("phone", 1, strings.Replace(newCard,
 			"hest\"", "ku\"", 1)),
-		"type":      line("phone", 1, `"type":"nope"`),
+		"no type":   line("phone", 1, `"card":"x"`),
 		"no card":   line("phone", 1, `"type":"answer"`),
 		"half card": line("phone", 1, `"type":"card.add","card":"x"`),
-		"dev":       line("../x", 1, newCard),
-		"seq":       line("phone", 0, newCard),
+		"no text": line("phone", 1, strings.Replace(newCard,
+			"ein Hest", "", 1)),
+		"dev": line("../x", 1, newCard),
+		"seq": line("phone", 0, newCard),
 		"frac": line("phone", 1,
 			`"type":"place","book":"b","frac":2`),
 		"long": line("phone", 1, newCard+`,"y":"`+
@@ -166,6 +168,39 @@ func TestBadEvents(t *testing.T) {
 	w := x.do("GET", "/api/v1/log", owner, "")
 	if !strings.Contains(w.Body.String(), `"events":[]`) {
 		t.Errorf("something was kept: %s", w.Body)
+	}
+}
+
+// A newer phone sends kinds and events this server has not heard of. They
+// are kept, and the cards it does know go on as before.
+func TestUnknownFromPhone(t *testing.T) {
+	x := newRig(t)
+	owner := x.in(ownerID, "Eigar", true)
+	hum := line("phone", 1, `"type":"card.add","card":"hum:7",`+
+		`"kind":"hum","book":"grammatik","text":{"tune":[1,2]}`)
+	for range 2 {
+		w := x.do("POST", "/api/v1/log", owner, events(hum,
+			line("phone", 2, `"type":"answer","card":"hum:7",`+
+				`"chose":"la","right":true`),
+			line("phone", 3, `"type":"wave","card":4,"n":"far"`),
+			line("phone", 4, newCard)))
+		x.want(w, 200)
+		s := w.Body.String()
+		if !strings.Contains(s, `"stjerner":1`) ||
+			!strings.Contains(s, `"forfalne":1`) {
+			t.Errorf("progress: %s", s)
+		}
+	}
+	x.want(x.do("POST", "/kort", owner,
+		"slag=ord&bok=grammatik&ord=ku&tekst=ei+ku"), 200)
+	w := x.do("GET", "/kort/neste", owner, "")
+	if s := w.Body.String(); !strings.Contains(s, "word:grammatik:") {
+		t.Errorf("asked: %s", s)
+	}
+	w = x.do("GET", "/api/v1/log", owner, "")
+	if s := w.Body.String(); !strings.Contains(s, hum) ||
+		!strings.Contains(s, `"n":"far"`) {
+		t.Errorf("not passed on whole: %s", s)
 	}
 }
 
