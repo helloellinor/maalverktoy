@@ -1,0 +1,165 @@
+{{/* The reading list, and an article in the reader. An article page is
+     a book page (.bokark): bibliotek.js gives it lookup and cards,
+     plass.js the reading place, and offline.js takes it along. */}}
+
+{{define "articles.html"}}<!doctype html>
+<html lang="nn">
+<head>
+{{template "hovud"}}
+<link rel="stylesheet" href="{{veg "/statisk/articles.css"}}">
+<title>{{listName}}</title>
+</head>
+<body class="hylle-sida">
+<nav class="hylletopp apparat">
+  <span class="vinstre"><a class="knapp" href="{{veg "/"}}">‹
+    Bibliotek</a></span>
+  <h1 class="her"><span class="namn aaleine">{{listName}}</span></h1>
+  <span class="hogre">{{template "kortlenkje" .Due}}</span>
+</nav>
+<main class="ark-flate papir article-list">
+  <form class="article-add" method="post" action="{{veg "/articles"}}">
+    <input name="url" type="text" inputmode="url" required
+           autocomplete="off" autocapitalize="off" spellcheck="false"
+           aria-label="Lenkje" placeholder="https://" value="{{.Address}}">
+    <button class="knapp">Lagra</button>
+  </form>
+  {{- with .Failed}}
+  <p class="article-failed" role="alert">{{.}}</p>
+  {{- end}}
+  <nav class="article-tabs" aria-label="{{listName}}">
+    {{- range .Tabs}}
+    <a class="knapp stille" href="{{veg "/articles?status=%s" .Status}}"
+       {{- if .On}} aria-current="page"{{end}}>{{.Name}}</a>
+    {{- end}}
+  </nav>
+  <ul class="article-rows">
+    {{- range .Entries}}
+    <li>
+      <span class="ball{{if .Partial}} ring{{end}}"></span>
+      {{- if .Partial}}
+      <a class="article-title" href="{{.URL}}" target="_blank"
+         rel="noreferrer" lang="{{.Lang}}">{{.Title}}</a>
+      {{- else}}
+      <a class="article-title" href="{{.Link}}"
+         lang="{{.Lang}}">{{.Title}}</a>
+      {{- end}}
+      <p class="article-meta">{{.Site}} ·
+        {{- if .Partial}} <a class="i-tekst"
+          href="{{.Link}}">{{template "extent" .}}</a>
+        {{- else}} {{.Minutes}} min
+        {{- with .Left}} · {{.}} att{{end}}{{end}}</p>
+      {{template "status" .}}
+    </li>
+    {{- end}}
+  </ul>
+</main>
+<script src="{{veg "/statisk/articles.js"}}" defer></script>
+</body>
+</html>
+{{end}}
+
+{{define "extent"}}
+{{- if eq .Extent "unsure"}}kanskje {{end}}berre starten{{end}}
+
+{{define "status"}}
+<form class="article-status" method="post"
+      action="{{veg "/articles/%s" .Id}}">
+  {{- if eq .State.Status "unread"}}
+  <button class="knapp" name="status" value="read">Lesen</button>
+  {{- else}}
+  <button class="knapp" name="status" value="unread">Ulesen</button>
+  {{- end}}
+  {{- if ne .State.Status "archived"}}
+  <button class="knapp" name="status" value="archived">Arkiver</button>
+  {{- end}}
+</form>
+{{- end}}
+
+{{define "partial"}}
+{{- if .Partial}}
+<p class="article-partial">
+  <span class="ball ring"></span>
+  <span>{{if eq .Extent "unsure"}}Kanskje berre{{else}}Berre{{end}} starten
+  {{- if .Stated}} · {{.Words}} av {{.Stated}} ord{{end}}</span>
+  <a class="knapp" href="{{.URL}}" target="_blank"
+     rel="noreferrer">Opna hjå {{.Site}}</a>
+</p>
+{{- end}}
+{{- end}}
+
+{{define "article.html"}}<!doctype html>
+<html lang="nn">
+<head>
+{{template "hovud"}}
+<link rel="stylesheet" href="{{veg "/statisk/articles.css"}}">
+<title>{{.Title}} — {{.Site}}</title>
+</head>
+<body class="stykke-sida">
+<nav class="hylletopp apparat">
+  <span class="vinstre"><a class="knapp" href="{{veg "/articles"}}">‹
+    {{listName}}</a></span>
+  <p class="her"><b class="namn aaleine article-name" lang="{{.Lang}}">
+    {{- .Title}}</b></p>
+  <span class="hogre">{{template "kortlenkje" .Top.Forfalne}}</span>
+  {{template "linja" .Top}}
+</nav>
+<main class="ark-flate papir stykkeark bokark article" lang="{{.Lang}}"
+      data-bok="{{.Id}}" data-del="0">
+<header class="article-head">
+  <p class="article-meta" lang="nn">
+    {{- if .Partial}}{{.Site}}{{else}}<a class="i-tekst" href="{{.URL}}"
+      target="_blank" rel="noreferrer">{{.Site}}</a>{{end}}
+    {{- with day .Published}} · {{.}}{{end}}
+    {{- if not .Partial}} · {{.Minutes}} min{{end}}</p>
+  <h1 class="tekst">{{.Title}}</h1>
+  <details class="article-author" lang="nn">
+    <summary><span class="i-tekst">
+      {{- or .Byline "Forfattar"}}</span></summary>
+    <form method="post" action="{{veg "/articles/%s" .Id}}">
+      <input name="author" aria-label="Forfattar" autocomplete="off"
+             value="{{.Byline}}">
+      <button class="knapp">Lagra</button>
+    </form>
+  </details>
+  <p class="article-along" lang="nn">{{template "tamed" .Top}}</p>
+  {{template "partial" .}}
+</header>
+{{- $book := .Id}}
+{{- range .Blocks}}
+{{- $id := .Id}}
+{{- if eq .Slag "heading"}}
+{{if eq .Nivaa 1}}<h2 class="tekst" id="{{.Id}}">{{runs .Bitar}}</h2>
+{{- else}}<h3 class="tekst" id="{{.Id}}">{{runs .Bitar}}</h3>{{end}}
+{{- else if eq .Slag "figure"}}
+<figure id="{{.Id}}">
+  {{- with .Picture}}<img src="{{veg "/articles/%s/img/%s" $book .Src}}"
+    alt="{{.Alt}}" width="{{.Width}}" height="{{.Height}}"
+    loading="lazy">{{end}}
+  {{- with .Bitar}}<figcaption class="tekst" data-b="{{$id}}">
+    {{- runs .}}</figcaption>{{end -}}
+</figure>
+{{- else if eq .Slag "table"}}
+<div class="article-table" id="{{.Id}}"><table>
+  {{- range .Rader}}<tr>
+  {{- range .}}<td class="tekst" data-b="{{$id}}"
+    {{- with .Spenn}} colspan="{{.}}"{{end}}>{{runs .Bitar}}</td>{{end -}}
+  </tr>{{end -}}
+</table></div>
+{{- else if eq .Slag "break"}}
+<hr class="skil" id="{{.Id}}">
+{{- else}}
+<p class="tekst{{if .Inn}} inn{{end}}{{if .Nr}} article-item{{end}}"
+   {{- with .Nr}} data-n="{{.}}"{{end}} id="{{.Id}}">{{runs .Bitar}}</p>
+{{- end}}
+{{- end}}
+{{template "partial" .}}
+</main>
+<nav class="article-foot apparat">
+  {{template "status" .}}
+</nav>
+<script src="{{veg "/statisk/rift.js"}}" defer></script>
+<script src="{{veg "/statisk/bibliotek.js"}}" defer></script>
+<script src="{{veg "/statisk/plass.js"}}" defer></script>
+</body>
+</html>
+{{end}}

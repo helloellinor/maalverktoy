@@ -35,7 +35,7 @@ type medliste struct {
 
 func (b *Bibliotek) medliste(id string) (*medliste, error) {
 	p, err := b.pakka(id)
-	bk := b.hylla().etter[id]
+	bk := b.anyBook(id)
 	if err != nil || p == nil || bk == nil {
 		return nil, err
 	}
@@ -44,6 +44,9 @@ func (b *Bibliotek) medliste(id string) (*medliste, error) {
 		if d.Lenkja != bk.Lenkja {
 			m.Sidor = append(m.Sidor, d.Lenkja)
 		}
+	}
+	if e, ok := b.article(id); ok {
+		m.Sidor = append(m.Sidor, pictureLinks(e)...)
 	}
 	if s := b.etter[id]; s != nil {
 		for _, r := range s.Roller {

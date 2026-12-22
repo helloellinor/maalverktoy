@@ -167,6 +167,7 @@ type hylleside struct {
 	Bøker    []*hyllerad   // lista
 	Tal      int
 	Alle     int
+	Articles bool // there is a reading list
 }
 
 // høver segjer um boki er med i valet. Spalta nr utan vert ikkje rekna
@@ -192,7 +193,7 @@ func (b *Bibliotek) hylleside(v hylleval) hylleside {
 	h := b.hylla()
 	side := hylleside{Val: v, Account: b.account,
 		Forfalne: b.kort.forfalne(), Siste: b.sisteBøker(3),
-		Alle: len(h.verk)}
+		Alle: len(h.verk), Articles: b.articles != nil}
 	treff := map[*hyllebok]string{}
 	var funne []*hyllebok // etter leitefeltet, fyre spaltone
 	for _, bk := range h.verk {

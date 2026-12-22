@@ -23,6 +23,7 @@ import (
 type pakke struct {
 	Rev  string
 	Zip  []byte
+	of   *bok.Bok
 	utg  int    // kor mykje uppslagsminnet heldt daa ho vart sett
 	ord  []byte // lookup.jsonl
 	form []ordform
@@ -130,7 +131,7 @@ func (b *Bibliotek) uppslagi(former []ordform) []byte {
 // pakka gjev pakka med boki, og set henne paa nytt berre naar nye
 // uppslag i boki er komne til.
 func (b *Bibliotek) pakka(id string) (*pakke, error) {
-	m := b.modell[id]
+	m := b.model(id)
 	if m == nil {
 		return nil, nil
 	}
@@ -138,10 +139,13 @@ func (b *Bibliotek) pakka(id string) (*pakke, error) {
 	defer b.pakkar.Unlock()
 	utg := b.minne.utgaava()
 	p := b.pakkar.p[id]
+	if p != nil && p.of != m {
+		p = nil // an article was saved anew, or its author corrected
+	}
 	if p != nil && p.utg == utg {
 		return p, nil
 	}
-	ny := &pakke{utg: utg}
+	ny := &pakke{of: m, utg: utg}
 	if p != nil {
 		ny.form = p.form
 	} else {
@@ -227,7 +231,7 @@ func (p *pakke) set(m *bok.Bok) error {
 // spursmaal til ordbøkene, so det hender berre naar nokon bed um det
 // (-fyll).
 func (b *Bibliotek) fyll(ctx context.Context, id string) {
-	m := b.modell[id]
+	m := b.model(id)
 	if m == nil {
 		log.Printf("fyll: inga bok heiter %q", id)
 		return

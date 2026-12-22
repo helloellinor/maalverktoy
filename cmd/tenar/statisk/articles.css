@@ -1,0 +1,164 @@
+/* =====================================================================
+   The reading list, and an article on the page. Builds on the tokens in
+   stil.css and the book page in bibliotek.css (.bokark). Paper and
+   buttons are .papir and .knapp; here is only form.
+   ===================================================================== */
+
+/* -- The list ------------------------------------------------------ */
+h1.her { font: inherit; }
+/* A headline is longer than a chapter's name: one line, cut short. */
+.her .article-name {
+  max-width: min(34rem, 45vw); overflow: hidden;
+  text-overflow: ellipsis; white-space: nowrap;
+}
+.article-add { display: flex; gap: 0.6rem; margin: 0 0 var(--halv); }
+.article-add input, .article-author input {
+  flex: 1; min-width: 0; padding: 0.5rem 0.75rem;
+  font: 1rem/1.4 var(--antiqua); color: var(--blekk);
+  background: transparent; border: 1px solid var(--knappekant);
+  border-radius: 8px;
+}
+.article-add input:focus-visible, .article-author input:focus-visible {
+  outline: 2px solid var(--indigo); outline-offset: 1px;
+}
+.article-list button, .article button, .article-foot button {
+  font-family: var(--antiqua); font-size: 0.95rem; border-radius: 999px;
+}
+.article-failed { margin: 0 0 var(--halv); color: var(--feil); }
+
+.article-tabs { display: flex; gap: 0.3rem; margin-inline: -0.8rem; }
+.article-tabs a {
+  padding: 0.3rem 0.8rem; color: var(--blekk-mjuk);
+  font-size: 1.05rem;
+}
+.article-tabs a[aria-current] {
+  color: var(--blekk);
+  /* In full: Safari does not take the short form. */
+  text-decoration-line: underline; text-decoration-thickness: 3px;
+  text-decoration-color: var(--stjerne);
+  text-underline-offset: 0.35em;
+}
+
+.article-rows { list-style: none; margin: var(--kvart) 0 0; padding: 0; }
+.article-rows li {
+  display: grid; grid-template-columns: 14px minmax(0, 1fr) auto;
+  column-gap: 0.8rem; align-items: center; padding: 0.8rem 0;
+  border-top: 1px solid var(--linje);
+}
+.article-title {
+  grid-column: 2; color: var(--blekk); font-size: 1.1em;
+  line-height: 1.3; text-decoration: none; text-wrap: pretty;
+}
+@media (hover: hover) {
+  a.article-title:hover { color: var(--indigo); }
+}
+.article-meta { margin: 0; color: var(--blekk-mjuk); font-size: 0.95rem; }
+.article-rows .article-meta { grid-column: 2; }
+.article-status { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+.article-rows .article-status { grid-column: 3; grid-row: 1 / 3; }
+/* On a phone the title gets the whole width. */
+@media (max-width: 600px) {
+  .article-rows .article-status {
+    grid-column: 2; grid-row: auto; margin-top: 0.5rem;
+  }
+}
+
+/* The ball: filled, the whole article is here; a ring, only the
+   opening. One size and one light, as in Svar. */
+.ball {
+  width: 14px; height: 14px; border-radius: 50%; flex: none;
+  background: radial-gradient(circle at 35% 28%,
+    #fff 0 10%, #63B04C 42%, #28501C);
+}
+.ball.ring { background: none; border: 2px solid #4F9A3A; }
+.article-rows .ball {
+  grid-column: 1; grid-row: 1; align-self: start; margin-top: 0.5em;
+}
+
+/* A link on its way: the line fills, slower and slower. */
+.article-line {
+  grid-column: 2; height: 4px; margin: 0.55rem 0 0.35rem;
+  border-radius: 2px; background: var(--stjerne);
+  transform-origin: left;
+  animation: article-coming 20s cubic-bezier(0.05, 0.7, 0.2, 1) both;
+}
+@keyframes article-coming {
+  from { transform: scaleX(0); } to { transform: scaleX(0.95); }
+}
+
+/* -- The article --------------------------------------------------- */
+.article-head { margin: 0 0 var(--heil); }
+.bokark .article-head h1 {
+  margin: var(--kvart) 0; font-size: 2.1em; font-weight: 500;
+  line-height: 1.15; text-wrap: balance;
+}
+.article-author { color: var(--blekk-mjuk); }
+.article-author summary { list-style: none; cursor: pointer; }
+.article-author summary::-webkit-details-marker { display: none; }
+.article-author form { display: flex; gap: 0.6rem; margin-top: 0.5rem; }
+
+.article-along { margin: var(--kvart) 0 0; line-height: 1; }
+.article-along:has([hidden]) { display: none; }
+
+/* An opening must never pass for the article: said over the text, and
+   again where it stops. */
+.article-partial {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem;
+  margin: var(--halv) 0 0; padding: 0.6rem 0;
+  border-block: 1px solid var(--linje); font-size: 1rem;
+}
+.article-partial .knapp { margin-left: auto; border-radius: 999px; }
+.article > .article-partial { margin-top: var(--heil); }
+
+/* The web sets a line between paragraphs; so do most articles, with
+   their many short ones. */
+.article p.tekst { text-align: left; }
+.bokark.article p.tekst + p.tekst:not(.vers) { text-indent: 0; }
+.article > * + p.tekst { margin-top: var(--halv); }
+.bokark.article h2.tekst, .bokark.article h3.tekst {
+  text-align: left; text-transform: none; letter-spacing: 0;
+  margin: var(--heil) 0 0;
+}
+.bokark.article h2.tekst { font-size: 1.3em; line-height: 1.3; }
+.bokark.article h3.tekst { font-size: 1.05em; font-weight: 600; }
+.bokark.article p.inn {
+  margin-inline: 0; padding-left: 1.2em; font-style: italic;
+  border-left: 2px solid var(--linje);
+}
+/* One quote in many paragraphs has one unbroken line. */
+.bokark.article p.inn + p.inn { margin-top: 0; padding-top: 0.5em; }
+/* A list item: its mark hangs in the margin, and is no part of the
+   text that is looked up or copied. */
+.article p.article-item { position: relative; padding-left: 1.6em; }
+.article p.article-item::before {
+  content: attr(data-n); position: absolute; left: 0;
+}
+.article > .article-item + p.article-item { margin-top: var(--kvart); }
+.article .article-table { margin: var(--halv) 0; overflow-x: auto; }
+.article-table table { border-collapse: collapse; font-size: 0.9em; }
+.article-table td {
+  padding: 0.35em 1em 0.35em 0; vertical-align: top;
+  border-bottom: 1px solid var(--linje);
+}
+.bokark.article hr.skil {
+  width: 4em; margin: var(--heil) auto; height: 0;
+  border-top: 1px solid var(--knappekant);
+}
+.article figure { margin: var(--heil) 0; }
+.article-head + figure { margin-top: 0; }
+/* The size stands in the page, so a picture has its room before it has
+   come: else the text would move away from the reading place. */
+.article figure img {
+  display: block; max-width: 100%; height: auto; max-height: 85vh;
+  margin-inline: auto; object-fit: contain;
+}
+.article figcaption {
+  margin-top: 0.5rem; font-size: 0.8em; line-height: 1.4;
+  color: var(--blekk-mjuk);
+}
+.article a.i-tekst { overflow-wrap: anywhere; }
+
+.article-foot {
+  display: flex; justify-content: center; margin: 0 auto 4rem;
+}
+.stykke-sida .ark-flate:has(+ .article-foot) { margin-bottom: 1.25rem; }

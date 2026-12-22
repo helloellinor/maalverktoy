@@ -17,7 +17,7 @@ type toppdata struct {
 
 // topp er stonga paa ei side i boki id.
 func (b *Bibliotek) topp(id string, del int) toppdata {
-	return toppdata{Bok: b.hylla().etter[id], Del: del,
+	return toppdata{Bok: b.anyBook(id), Del: del,
 		Stad: b.plass.hent(id), Forfalne: b.kort.forfalne()}
 }
 

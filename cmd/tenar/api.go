@@ -41,8 +41,8 @@ func (b *Bibliotek) apiruter(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/v1/library", func(w http.ResponseWriter,
 		r *http.Request) {
 		ut := []bokpost{}
-		for _, h := range b.hylla().bøker {
-			m := b.modell[h.Id]
+		for _, h := range b.allBooks() {
+			m := b.model(h.Id)
 			p, err := b.pakka(h.Id)
 			if err != nil || p == nil {
 				log.Printf("pakke %s: %v", h.Id, err)
@@ -211,7 +211,7 @@ func (b *Bibliotek) samstellPlass() {
 	})
 	var nye []drill.Event
 	hit := map[string]lesestad{}
-	for _, bk := range b.hylla().bøker {
+	for _, bk := range b.allBooks() {
 		e, finst := ilogg[bk.Id]
 		s := b.plass.hent(bk.Id)
 		switch {
@@ -248,9 +248,9 @@ func (b *Bibliotek) samstellPlass() {
 func (b *Bibliotek) stadAv(e drill.Event) (lesestad, bool) {
 	s := lesestad{Del: delNr(e.Part), Brok: e.Frac, Nr: max(0, e.N),
 		Tid: e.T}
-	if st, ok := b.modell.finn(e.Book, e.Block); ok {
+	if st, ok := b.findBlock(e.Book, e.Block); ok {
 		s.Del, s.Blokk, s.Merke = st.Del, e.Block, e.Block
 	}
-	bk := b.hylla().etter[e.Book]
+	bk := b.anyBook(e.Book)
 	return s, bk != nil && s.Del >= 0 && s.Del < len(bk.Delar)
 }

@@ -42,5 +42,9 @@
 # Det same gjeld skanna og korrekturlesne bøker (Vesaas).
 /bøker/vesaas/
 
+# The reading list: saved web articles, other people's text. Never to
+# GitHub, as with the EPUBs.
+/bøker/artiklar/
+
 # Zoëga-ordboki (fri; sjaa cmd/slaaupp/zoega.go for kvar ho er henta).
 /bøker/ordbok/

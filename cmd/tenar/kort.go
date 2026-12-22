@@ -48,7 +48,7 @@ type kortstokk struct {
 
 // brukeleg segjer um boki kortet er fraa, er her framleis.
 func (k *kortstokk) brukeleg(c drill.Event) bool {
-	return k.b.modell[c.Book] != nil
+	return k.b.model(c.Book) != nil
 }
 
 func (k *kortstokk) forfalne() (n int) {
@@ -89,7 +89,7 @@ func (b *Bibliotek) kortAv(e drill.Event) Kort {
 	if soundCards[e.Kind] {
 		c.Slag, c.Nr = e.Kind, e.N
 	}
-	if st, ok := b.modell.finn(e.Book, e.Block); ok {
+	if st, ok := b.findBlock(e.Book, e.Block); ok {
 		c.Del = st.Del
 	} else {
 		c.Del = max(0, delNr(e.Part))
@@ -209,6 +209,8 @@ func (b *Bibliotek) spursmaal(c Kort, r *rand.Rand) Spursmaal {
 		if c.Del >= 0 && c.Del < len(s.Akter) {
 			sp.Stad += " · " + s.Akter[c.Del].Tittel
 		}
+	} else if e, ok := b.article(c.Bok); ok {
+		sp.Stad = e.Model.Tittel + " · " + e.Site
 	} else if bk := b.bok[c.Bok]; bk != nil {
 		sp.Stad = bk.Tittel
 		if c.Del >= 0 && c.Del < len(bk.Kapittel) {
@@ -243,6 +245,10 @@ func (b *Bibliotek) spursmaal(c Kort, r *rand.Rand) Spursmaal {
 // ordtilfang er orda i akten eller grammatikk-delen kortet kom fraa.
 func (b *Bibliotek) ordtilfang(c Kort) map[string]bool {
 	ut := map[string]bool{}
+	if e, ok := b.article(c.Bok); ok {
+		ordI(e.Text(), ut)
+		return ut
+	}
 	if bk := b.bok[c.Bok]; bk != nil {
 		if c.Del >= 0 && c.Del < len(bk.Kapittel) {
 			ordI(bk.Kapittel[c.Del].Tekst, ut)
@@ -384,7 +390,7 @@ func (b *Bibliotek) nyttKort(r *http.Request) (Kort, bool) {
 	}
 	c.Del, _ = strconv.Atoi(r.FormValue("del"))
 	nr, _ := strconv.Atoi(r.FormValue("nr"))
-	if b.modell[c.Bok] == nil {
+	if b.model(c.Bok) == nil {
 		return c, false
 	}
 	s, kven := b.etter[c.Bok], ""
@@ -397,7 +403,7 @@ func (b *Bibliotek) nyttKort(r *http.Request) (Kort, bool) {
 		if len(bl.Kven) > 0 {
 			kven = bl.Kven[0]
 		}
-	} else if st, ok := b.modell.finn(c.Bok,
+	} else if st, ok := b.findBlock(c.Bok,
 		r.FormValue("blokk")); ok {
 		c.Del, c.Blokk = st.Del, st.Bl.Id
 	}

@@ -16,6 +16,7 @@ import (
 	"strings"
 	"time"
 
+	"aasen/internal/article"
 	"aasen/internal/drill"
 	"aasen/internal/epub"
 	"aasen/internal/grunn"
@@ -59,6 +60,9 @@ type Bibliotek struct {
 	sogaminne sogaMinne
 	// account: accountOwner, accountFriend, or "" without login
 	account string
+
+	// articles is the reading list (articles.go), nil: none
+	articles *article.Store
 }
 
 func standardKortmappe() string {
@@ -273,6 +277,7 @@ func (b *Bibliotek) ruter(mux *http.ServeMux, mal *template.Template) {
 	})
 
 	b.hylleruter(mux, vis)
+	b.articleRoutes(mux, vis)
 	b.epubruter(mux, vis)
 	b.sogaruter(mux, vis)
 	b.kortruter(mux, vis)
