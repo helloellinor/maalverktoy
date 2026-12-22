@@ -157,7 +157,7 @@ func (b *Bibliotek) plassruter(mux *http.ServeMux) {
 	}
 	mux.HandleFunc("POST /leseplass", func(w http.ResponseWriter,
 		r *http.Request) {
-		bk := b.hylla().etter[r.FormValue("bok")]
+		bk := b.anyBook(r.FormValue("bok"))
 		if bk == nil {
 			http.NotFound(w, r)
 			return
@@ -173,7 +173,7 @@ func (b *Bibliotek) plassruter(mux *http.ServeMux) {
 		}
 		nr, _ := strconv.Atoi(r.FormValue("nr"))
 		blokk := r.FormValue("blokk")
-		if _, ok := b.modell.finn(bk.Id, blokk); !ok {
+		if _, ok := b.findBlock(bk.Id, blokk); !ok {
 			blokk = ""
 		}
 		lagra(w, b.plass.endra(func() {

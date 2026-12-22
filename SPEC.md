@@ -13,30 +13,36 @@ reader does not know are kept and passed on.
         book.json              the book, with parts:[{id, title}]
         parts/a1.json          {id, title, blocks:[…]}
         lookup.jsonl           the words looked up so far
+    GET /api/v1/books/{id}/img/{src}  a picture in an article
 
 A book is parts, a part is blocks, a block is runs. One model for plays,
-the grammar and the reader's own books.
+the grammar, the reader's own books and saved web articles. An article
+has one part; those in the archive are left out of the library.
 
 | Field | On | Meaning |
 |---|---|---|
-| `kind` | book | `play`, `grammar`, `book` |
+| `kind` | book | `play`, `grammar`, `book`, `article` |
+| `source` | book | where the text is from; an article's web address |
+| `extent` | article | `opening`: only the start is here; `unsure`: maybe |
 | `lang` | book, block | `da` `nn` `nb` `non`; on a block when it differs |
+| `lang` | article | any language: `en`, `sv` |
 | `hyph` | book | the hyphenation pattern: `da`, `nn`, `nb` |
 | `cast` | play | `{id, name, desc, speeches, words}` |
 | `id` | block | `a3.b17`; see below |
 | `kind` | block | one of the kinds below |
 | `level` | heading | 1 is the highest; 4 in a poem is the stanza number |
-| `n` | block | the number as printed: `§ 112`, `a)`; a speech's place |
+| `n` | block | the number as printed: `§ 112`, `a)`, `•`; a speech's place |
 | `who`, `speaker` | speech | ids from `cast`; the name as printed |
 | `pair` | block | the stanza this belongs to in a bilingual poem |
 | `start` | verse | the first line of a stanza |
 | `quote` | block | indented |
-| `runs` | block | `{t, dir, em, b, sc, sup, sub}`, or `{page: 84}` |
+| `runs` | block | `{t, dir, em, b, sc, sup, sub, href}`, or `{page: 84}` |
 | `rows` | table | rows of cells, `{span, runs}` |
+| `picture` | figure | `{src, alt, width, height}`; may be missing |
 
 The kinds of blocks are `heading`, `speech`, `direction`, `para`,
-`verse`, `speaker`, `remark`, `table` and `break`. `{page: 84}` is where
-a printed page begins.
+`verse`, `speaker`, `remark`, `table`, `figure` and `break`. The runs of
+a figure are its caption. `{page: 84}` is where a printed page begins.
 
 Text is NFC, with white space collapsed as a browser does it. `\n` in a
 run is a line break. **Offsets count UTF-16 units** in the runs of a
@@ -57,7 +63,8 @@ their ids may move.
 
 `form` is the word as it stands, with ſ as s, and a capital first letter
 made small when the rest is small. A word with no line has not been
-looked up. `dict` is `non` for blocks in Old Norse.
+looked up. `dict` is `non` for blocks in Old Norse, and the language
+itself (`en`) for articles that are neither Norwegian nor Danish.
 
 ## The log
 

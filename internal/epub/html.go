@@ -66,6 +66,12 @@ func teiknBitar(s *strings.Builder, bitar []bok.Bit) {
 			continue
 		}
 		slutt := ""
+		if b.Href != "" {
+			s.WriteString(`<a class="i-tekst" href="` +
+				template.HTMLEscapeString(b.Href) +
+				`" target="_blank" rel="noreferrer">`)
+			slutt = "</a>"
+		}
 		for _, m := range []struct {
 			er        bool
 			opn, latt string
@@ -85,6 +91,13 @@ func teiknBitar(s *strings.Builder, bitar []bok.Bit) {
 			template.HTMLEscapeString(b.T), "\n", "<br>"))
 		s.WriteString(slutt)
 	}
+}
+
+// Runs is the HTML of the runs in one block.
+func Runs(runs []bok.Bit) template.HTML {
+	var s strings.Builder
+	teiknBitar(&s, runs)
+	return template.HTML(s.String())
 }
 
 // Sats er blokkene i kapitlet, ferdig sette.

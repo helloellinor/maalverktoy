@@ -17,8 +17,8 @@ const FRIST = 4000;          // ms nettet fær naar me hev sida sjølve
 const LANGFRIST = 25000;     // ms elles; eit uppslag kann taka si tid
 const KVIL = 15000;          // ms fyrr me prøver eit daudt nett att
 const SETTMEST = 400;
-const LESESIDOR =
-  /^\/(|kort|soga|ord|statisk\/.+|(ibsen|bok|del|rolle|paragraf)\/.+)$/;
+const LESESIDOR = new RegExp("^/(|kort|soga|ord|articles|" +
+  "(statisk|ibsen|bok|del|rolle|paragraf|articles)/.+)$");
 
 addEventListener("install", (e) => {
   e.waitUntil(caches.open(FAST).then((c) => c.addAll(FILER))

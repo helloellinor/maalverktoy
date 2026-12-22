@@ -22,6 +22,9 @@
   <span class="hogre">
     <span class="teljing" id="teljing" role="status">
       {{- if .Smular}}{{.Tal}} av {{end}}{{.Alle}} bøker</span>
+    {{- if .Articles}}
+    <a class="knapp" href="{{veg "/articles"}}">{{listName}}</a>
+    {{- end}}
     {{template "kortlenkje" .Forfalne}}
   </span>
 </nav>

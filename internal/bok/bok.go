@@ -24,13 +24,14 @@ const (
 	Talar      = "speaker" // namnet paa den som talar, i ei EPUB
 	Merknad    = "remark"
 	Tabell     = "table"
-	Skil       = "break" // eit skil i teksten, utan ord
+	Skil       = "break"  // eit skil i teksten, utan ord
+	Figure     = "figure" // a picture; the runs are its caption
 )
 
 // Bok er ei heil bok.
 type Bok struct {
 	Id       string   `json:"id"`
-	Slag     string   `json:"kind"` // «play», «grammar» eller «book»
+	Slag     string   `json:"kind"` // «play», «grammar», «book», «article»
 	Tittel   string   `json:"title"`
 	Forf     string   `json:"author"`
 	Maal     string   `json:"lang"`
@@ -38,6 +39,9 @@ type Bok struct {
 	Kjelde   string   `json:"source,omitempty"`
 	Personar []Person `json:"cast,omitempty"`
 	Delar    []Del    `json:"parts"`
+	// Extent is "opening" or "unsure" when an article may not be here
+	// in full (internal/article).
+	Extent string `json:"extent,omitempty"`
 }
 
 // Person er éi rolla i eit skodespel.
@@ -71,6 +75,16 @@ type Blokk struct {
 	Inn   bool      `json:"quote,omitempty"` // sitat, med innrykk
 	Bitar []Bit     `json:"runs,omitempty"`
 	Rader [][]Celle `json:"rows,omitempty"`
+
+	Picture *Picture `json:"picture,omitempty"`
+}
+
+// Picture is the picture in a figure. Src is a file name.
+type Picture struct {
+	Src    string `json:"src"`
+	Alt    string `json:"alt,omitempty"`
+	Width  int    `json:"width,omitempty"`
+	Height int    `json:"height,omitempty"`
 }
 
 // Celle er éi ruta i ein tabell.
@@ -89,6 +103,7 @@ type Bit struct {
 	Heva     bool   `json:"sup,omitempty"`
 	Senka    bool   `json:"sub,omitempty"`
 	Side     int    `json:"page,omitempty"` // her byrjar sida; T er tom
+	Href     string `json:"href,omitempty"` // a link to the web
 }
 
 // Tekst er blokki som rein tekst, slik plassane i henne vert talde.
