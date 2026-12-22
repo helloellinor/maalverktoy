@@ -51,6 +51,7 @@ func (b *Bibliotek) medliste(id string) (*medliste, error) {
 				url.PathEscape(r.Id)))
 		}
 	}
+	m.Sidor = append(m.Sidor, b.soundPages(id)...)
 	if id == grammatikkId {
 		m.Hx = m.Sidor
 		m.Omveg = map[string]string{}

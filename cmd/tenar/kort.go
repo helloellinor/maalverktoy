@@ -37,6 +37,7 @@ type Kort struct {
 	Ord   string
 	Tekst string // replikken eller setningi
 	Svar  string // det rette svaret, slik det stend paa knappen
+	Nr    int    // berre for korta i pronounce.go
 }
 
 // kortstokk er loggen til lesaren, og bøkene han kann ha kort fraa.
@@ -85,6 +86,9 @@ func (b *Bibliotek) kortAv(e drill.Event) Kort {
 	if e.Kind == drill.Line {
 		c.Slag = "replikk"
 	}
+	if soundCards[e.Kind] {
+		c.Slag, c.Nr = e.Kind, e.N
+	}
 	if st, ok := b.modell.finn(e.Book, e.Block); ok {
 		c.Del = st.Del
 	} else {
@@ -111,6 +115,8 @@ type Spursmaal struct {
 	Val     []Val
 	Neste   string // naar det ikkje er noko kort no: «om 3 minutt»
 	Tomt    bool   // ingen kort i det heile
+
+	SoundCard // berre for korta i pronounce.go
 }
 
 // Val er eitt svar aa trykkja paa.
@@ -210,6 +216,9 @@ func (b *Bibliotek) spursmaal(c Kort, r *rand.Rand) Spursmaal {
 		}
 	} else {
 		sp.Stad = b.verk.Tittel
+	}
+	if q, ok := b.soundQuestion(c, sp, r); ok {
+		return q
 	}
 	if c.Slag == "replikk" {
 		sp.Spurnad = "Kven seier dette?"

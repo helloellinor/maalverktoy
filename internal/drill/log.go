@@ -41,7 +41,14 @@ const (
 const (
 	Word = "word" // which word is missing
 	Line = "line" // who says this
+
+	// Old Norse aloud
+	Sound = "sound" // which sound has this letter
+	Rhyme = "rhyme" // which word shares the stave rhyme
+	Aloud = "aloud" // say it, then judge yourself
 )
+
+var kinds = []string{Word, Line, Sound, Rhyme, Aloud}
 
 // Event is one line of the log. Dev and Seq name it: each device counts
 // its own events from 1, with no gaps.
@@ -68,7 +75,8 @@ type Event struct {
 	Ms      int      `json:"ms,omitempty"`
 
 	// place: how far into the part, 0–1, and the number the book
-	// itself counts by there (page, §, stanza)
+	// itself counts by there (page, §, stanza); on a sound card,
+	// where the letters begin in the text
 	Frac float64 `json:"frac,omitempty"`
 	N    int     `json:"n,omitempty"`
 
@@ -408,7 +416,7 @@ func ParseEvent(line []byte) (Event, error) {
 		}
 	case CardAdd:
 		if e.Card == "" || e.Text == "" || e.Answer == "" ||
-			e.Kind != Word && e.Kind != Line {
+			!slices.Contains(kinds, e.Kind) {
 			return e, errors.New("half a card")
 		}
 	case Place:

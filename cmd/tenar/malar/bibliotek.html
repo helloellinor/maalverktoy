@@ -8,6 +8,7 @@
 <script src="{{veg "/statisk/drakt.js"}}"></script>
 <link rel="stylesheet" href="{{veg "/statisk/stil.css"}}">
 <link rel="stylesheet" href="{{veg "/statisk/bibliotek.css"}}">
+<link rel="stylesheet" href="{{veg "/statisk/pronounce.css"}}">
 {{template "fraakopla"}}
 {{end}}
 
@@ -182,12 +183,14 @@
   <div class="stjerneblink" aria-hidden="true">★</div>
 </main>
 <script src="{{veg "/statisk/kort.js"}}" defer></script>
+<script src="{{veg "/statisk/pronounce.js"}}" defer></script>
 </body>
 </html>
 {{end}}
 
 {{define "spursmaal.html"}}
-{{- if .Val}}
+{{- if or .Answers .Aloud}}{{template "soundcard" .}}
+{{- else if .Val}}
 <div class="sporsmaal papir" data-id="{{.Kort.Id}}">
   <p class="spurnad apparat">{{.Spurnad}}</p>
   <blockquote class="sitat" lang="da">
@@ -306,6 +309,7 @@
 {{template "innhaldsliste" .Topp}}
 <script src="{{veg "/statisk/rift.js"}}" defer></script>
 <script src="{{veg "/statisk/plass.js"}}" defer></script>
+<script src="{{veg "/statisk/pronounce.js"}}" defer></script>
 <script src="{{veg "/statisk/bibliotek.js"}}" defer></script>
 </body>
 </html>

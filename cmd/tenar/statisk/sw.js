@@ -18,7 +18,7 @@ const LANGFRIST = 25000;     // ms elles; eit uppslag kann taka si tid
 const KVIL = 15000;          // ms fyrr me prøver eit daudt nett att
 const SETTMEST = 400;
 const LESESIDOR =
-  /^\/(|kort|soga|ord|statisk\/.+|(ibsen|bok|del|rolle|paragraf)\/.+)$/;
+  /^\/(|kort|soga|ord|statisk\/.+|(ibsen|bok|del|rolle|paragraf|sound)\/.+)$/;
 
 addEventListener("install", (e) => {
   e.waitUntil(caches.open(FAST).then((c) => c.addAll(FILER))
@@ -52,7 +52,9 @@ function nykel(req) {
 function bokAv(url) {
   const [, slag, id] = stig(url).split("/");
   if (slag === "del" || slag === "paragraf") return "grammatik";
-  if (slag === "ord" || slag === "soga") return url.searchParams.get("bok");
+  if (["ord", "soga", "sound"].includes(slag)) {
+    return url.searchParams.get("bok");
+  }
   return id && decodeURIComponent(id);
 }
 

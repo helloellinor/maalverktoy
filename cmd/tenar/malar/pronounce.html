@@ -1,0 +1,94 @@
+{{/* Help with reading Old Norse aloud: the word tile, the key of sounds
+     and the practice cards. See pronounce.go. */}}
+
+{{define "soundrule"}}
+<p class="soundrule" aria-live="polite"><b>{{.Entry.Letters}}</b>
+  <span class="ipa">[{{.Entry.IPA}}]</span>
+  <span class="rule">{{.Entry.Rule}}</span></p>
+{{end}}
+
+{{define "soundbits"}}
+<div class="soundword" lang="non">
+  {{- range .Syllables}}
+  <span class="syllable {{.Stress}}">
+    {{- range .Bits}}<button type="button" class="soundbit i-tekst"
+      aria-pressed="{{.Open}}" data-nr="{{.Nr}}"
+      data-letters="{{.Entry.Letters}}" data-ipa="{{.Entry.IPA}}"
+      data-rule="{{.Entry.Rule}}"
+      {{- with .Card}} data-card="{{.}}"{{end}}><b>
+      {{- .Sound.Letters}}</b><span class="ipa">{{.Sound.IPA}}</span></button>
+    {{- end}}</span>
+  {{- end}}
+</div>
+{{template "soundrule" .Open}}
+{{end}}
+
+{{define "soundword.html"}}
+<template data-modul="uttale">
+<h4>Uttale <span class="ipa">[{{.IPA}}]</span></h4>
+<div class="sounds">
+  {{- template "soundbits" .}}
+  <p class="soundcards">
+    <button type="button" data-sound-card
+      {{- if not .Open.Card}} disabled{{end}}>Kort av lyden</button>
+    <button type="button" data-sound-card="{{.Card}}">Kort: sei det
+      høgt</button>
+  </p>
+</div>
+</template>
+{{end}}
+
+{{define "soundkey.html"}}
+<section class="flis papir sounds soundkey">
+  <h4>Lydar</h4>
+  {{- range $i, $e := .}}{{if eq $i 0}}
+  <p class="soundrule" aria-live="polite"><b>{{.Letters}}</b>
+    <span class="ipa">[{{.IPA}}]</span>
+    <span class="rule">{{.Rule}}</span></p>
+  <div class="keygrid">{{end}}
+    <button type="button" class="soundbit knapp" aria-pressed="{{eq $i 0}}"
+      data-letters="{{.Letters}}" data-ipa="{{.IPA}}"
+      data-rule="{{.Rule}}"><b>{{.Letters}}</b><span
+      class="ipa">{{.IPA}}</span></button>
+  {{- end}}
+  </div>
+</section>
+{{end}}
+
+{{define "soundcard"}}
+<div class="sporsmaal papir soundcard" data-id="{{.Kort.Id}}"
+     {{- if .Aloud}} data-untimed{{end}}>
+  <p class="spurnad apparat">{{.Spurnad}}</p>
+  <blockquote class="sitat" lang="non">
+    {{- .Fyre}}{{if .Aloud}}{{.Merkt}}{{else}}<mark>{{.Merkt}}</mark>
+    {{- end}}{{.Etter -}}
+  </blockquote>
+  <p class="sitatstad apparat">{{.Stad}}</p>
+  {{- if .Aloud}}
+  <div class="val apparat">
+    <button type="button" class="knapp" data-reveal>Syn lydane</button>
+  </div>
+  <template>
+    <div class="sounds">{{template "soundbits" .Aloud}}</div>
+    <div class="val apparat">
+      <button type="button" class="svarval" data-tast="1" data-val="yes"
+              data-rett="1">
+        <span class="tast">1</span>Eg sa det slik</button>
+      <button type="button" class="svarval" data-tast="2" data-val="no"
+              data-rett="0">
+        <span class="tast">2</span>Ikkje enno</button>
+    </div>
+  </template>
+  {{- else}}
+  <div class="val apparat">
+    {{- range $i, $a := .Answers}}
+    <button type="button" class="svarval" data-tast="{{pluss $i 1}}"
+            data-val="{{$a.Key}}"
+            data-rett="{{if $a.Rett}}1{{else}}0{{end}}">
+      <span class="tast">{{pluss $i 1}}</span>{{$a.Tekst}}
+      {{- with $a.IPA}} <span class="ipa">[{{.}}]</span>{{end}}</button>
+    {{- end}}
+  </div>
+  {{- end}}
+</div>
+{{end}}

@@ -256,7 +256,7 @@
   // det er plass til ei spalta, elles i gapet under samandraget. Lesaren
   // vel kva modular som er opne, og valet vert hugsa til neste ord.
   var MODULAR = [
-    ["ordbok", "Ordbøker"], ["upphav", "Upphav"],
+    ["ordbok", "Ordbøker"], ["uttale", "Uttale"], ["upphav", "Upphav"],
     ["boygning", "Bøygning"], ["sitat", "Sitat"]
   ];
   var FRAA_SOGA = { upphav: true, boygning: true, sitat: true };
@@ -352,7 +352,8 @@
     MODULAR.forEach(function (m) {
       var namn = m[0], mm = u.maler[namn];
       var ferdig = FRAA_SOGA[namn] ? u.sogaFerdig : u.ordFerdig;
-      if (!mm && ferdig) return;
+      // Uttalen finst berre for norrønt, so ingen ventar paa han.
+      if (!mm && (ferdig || namn === "uttale")) return;
       h += '<button type="button" data-modul="' + namn + '"' +
         (mm ? ' aria-pressed="' + (opne.indexOf(namn) >= 0) + '"'
           : " disabled") + ">" + m[1] +
@@ -366,6 +367,7 @@
     var f = document.createElement("section");
     f.className = "flis papir";
     f.dataset.modul = namn;
+    f.dataset.blokk = u.data.blokk || ""; // til kort (pronounce.js)
     f.appendChild(mal(namn));
     var val = klassedel(f);
     f.querySelectorAll(".klassedel").forEach(function (d) {
@@ -556,7 +558,7 @@
     }
   }
 
-  function mottak(html, nummer, fraaSoga) {
+  function mottak(html, nummer, fraaSoga, fraaUttale) {
     if (nummer !== tal || !u) return;
     var t = document.createElement("template");
     t.innerHTML = html;
@@ -574,7 +576,7 @@
         tal: m.dataset.tal || "" };
     });
     if (fraaSoga) u.sogaFerdig = true;
-    else u.ordFerdig = true;
+    else if (!fraaUttale) u.ordFerdig = true;
     fyllPlator();
     teiknRad();
     leggFliser();
@@ -632,6 +634,12 @@
     innhald.addEventListener("click", paaKlikk);
     teiknRad();
     leggFliser();
+    if (maal === "non") {
+      tekstAv(veg("/sound/word?ord=" + encodeURIComponent(ord) +
+        "&bok=" + encodeURIComponent(BOK)))
+        .then(function (html) { mottak(html, nummer, false, true); })
+        .catch(function () {});
+    }
     tekstAv(ordAdr(ord, maal)).then(function (html) {
       mottak(html, nummer, false);
     }).catch(function () {

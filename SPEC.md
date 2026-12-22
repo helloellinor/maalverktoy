@@ -84,7 +84,7 @@ kept events for another `dev` belongs to another reader.
 
 | `type` | Fields |
 |---|---|
-| `card.add` | `card, kind, book, part, block, form, text, answer` |
+| `card.add` | `card, kind, book, part, block, form, text, answer, n` |
 | `card.remove` | `card` |
 | `answer` | `card, choices[], chose, right, ms` |
 | `place` | `book, part, block, frac, n` |
@@ -98,6 +98,16 @@ kept events for another `dev` belongs to another reader.
 - `word:<book>:<form>`, the form in lower case: which word is missing.
   One card per form and book; the first sentence stays.
 - `line:<book>:<block>`: who says this. `answer` is the name as in `cast`.
+- Three kinds for Old Norse. `kind` is the first word of the id, `form`
+  is in lower case in it, and a word in `text` is in lower case too.
+  - `sound:<book>:<text>:<n>`: which sound `form` has in the word `text`,
+    where it begins at offset `n`. `answer` is the sound in IPA.
+  - `rhyme:<book>:<block>:<form>`: which word in `text` shares the stave
+    rhyme with `form`. `block` is the stanza, `answer` in lower case.
+  - `aloud:<book>:<form>`: say the word, look, and judge yourself.
+    `answer` is `yes`; the other choice is `no`, and `ms` is left out.
+  A reader that cannot ask one of these keeps the card and passes it
+  over.
 - **Right** is `chose == answer`, white space collapsed. `right` in the
   event is only what the device showed; it is used when the card is gone.
 - A second `card.add` for a card that is there does nothing.

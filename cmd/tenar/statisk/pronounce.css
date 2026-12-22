@@ -1,0 +1,122 @@
+/* Reading Old Norse aloud: the word tile, the key, the beats and the
+   cards. Built on the material in stil.css (.papir, .knapp, .i-tekst)
+   and the tiles in bibliotek.css; only shape is set here.
+
+   Yellow is what the reader has chosen, as everywhere else. Indigo is
+   the stave rhyme. */
+
+.ipa {
+  font-family: "Garamond", "Charis SIL", "Times New Roman", serif;
+  font-variant: normal; font-style: normal; letter-spacing: 0;
+}
+.flis h4 .ipa { font-weight: 400; color: var(--blekk-mjuk); }
+.flis h4:has(.ipa)::after { content: none; }
+
+/* -- A word, letter by letter -------------------------------------- */
+.soundword {
+  display: flex; flex-wrap: wrap; align-items: flex-end;
+  gap: 0.5rem 0.7rem; font-size: 1.9rem; line-height: 1.1;
+}
+/* The line under a syllable is its stress. */
+.syllable { display: flex; border-bottom: 2px solid var(--linje); }
+.syllable.main { border-color: var(--blekk); }
+.syllable.side { border-color: var(--blekk-mjuk); border-bottom-width: 1px; }
+.soundbit {
+  display: flex; flex-direction: column; align-items: center;
+  min-width: 1.6rem; text-decoration: none;
+}
+.soundbit b { font-weight: 500; }
+.soundword .soundbit { padding: 0.15rem 0.15rem 0.3rem; }
+.soundword .soundbit b {
+  text-decoration: underline dotted 1px;
+  text-decoration-color: color-mix(in srgb, var(--indigo) 45%, transparent);
+  text-underline-offset: 0.16em;
+}
+.soundbit .ipa {
+  margin-top: 0.2rem; font-size: 1.05rem; line-height: 1.2;
+  color: var(--blekk-mjuk);
+}
+.soundbit[aria-pressed="true"] {
+  color: var(--blekk); background-color: var(--stjerne-vask);
+}
+/* Room for three lines, so nothing moves from letter to letter. */
+.flis .soundrule, .soundcard .soundrule {
+  margin: 14px 0 0; min-height: 4.05em; font-size: 1.05rem;
+  line-height: 1.35;
+}
+.soundrule b { font-weight: 600; color: var(--indigo); }
+.soundrule .rule { display: block; }
+.soundcards { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+.soundcards button, .stavecard {
+  --eigen: var(--stjerne);
+  font-family: var(--antiqua); font-size: 0.9rem;
+  padding: 0.3rem 0.85rem; border-radius: 999px;
+}
+.soundcards .lagra::before, .stavecard.lagra::before { content: "✓"; }
+
+/* -- The key ------------------------------------------------------- */
+.hylletopp .keybutton { font: inherit; }
+/* Two buttons beside the title on a phone: they give way a little. */
+@media (max-width: 700px) {
+  .hogre:has(.keybutton) { gap: 0.4rem; }
+  .hogre:has(.keybutton) .knapp { padding-inline: 0.6rem; }
+}
+.keybutton[aria-pressed="true"], .nr[aria-pressed="true"] {
+  --peikfarge: var(--papir);
+}
+.soundbit[aria-pressed="true"] { --peikfarge: var(--blekk); }
+.soundkey .soundrule { margin-top: 0; min-height: 2.7em; }
+/* On a phone the button that closes the rift needs a line of its own. */
+@media (max-width: 45rem) { .soundkey { margin-top: 1.9rem; } }
+.keygrid {
+  display: grid; gap: 6px; margin-top: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(3.1rem, 1fr));
+}
+.keygrid .soundbit {
+  gap: 0; padding: 0.25rem 0; font-family: var(--antiqua);
+  font-size: 1.25rem; line-height: 1.15;
+}
+.keygrid .soundbit .ipa { margin: 0; font-size: 0.95rem; }
+
+/* -- Beats and stave rhyme ----------------------------------------- */
+.strofepar button.nr {
+  justify-self: start; align-self: start; line-height: inherit;
+}
+.strofepar button.nr[aria-pressed="true"] {
+  position: relative; z-index: 0; color: var(--papir); background: none;
+  text-decoration: none;
+}
+/* Lower than the line: the rift may cut right under it. */
+.strofepar button.nr[aria-pressed="true"]::before {
+  content: ""; position: absolute; z-index: -1; inset: 2px -0.3em;
+  border-radius: 999px; background: var(--indigo);
+}
+.tvimaalt[data-vising="andre"] button.nr {
+  pointer-events: none; text-decoration: none; color: var(--blekk-mjuk);
+}
+.strofepar .side { position: relative; }
+.beats { position: absolute; inset: 0; pointer-events: none; }
+.beats i { position: absolute; }
+.beats .beat::after {
+  content: ""; position: absolute; left: 50%; top: -3px;
+  width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%;
+  background: var(--blekk);
+}
+.beats .stave {
+  height: 1.3em; transform: translateY(-100%); border-radius: 3px;
+  background: var(--indigo-svak);
+}
+::highlight(stave) { color: var(--indigo); }
+.stavecard { margin-top: var(--halv); }
+
+/* -- Cards --------------------------------------------------------- */
+.soundcard mark {
+  color: inherit; background: var(--stjerne-vask);
+  border-bottom: 3px solid var(--stjerne); border-radius: 3px 3px 0 0;
+}
+.soundcard .svarval .ipa { margin-left: auto; color: var(--blekk-mjuk); }
+.soundcard .sounds { margin-bottom: 1rem; }
+/* Judging yourself: «not yet» does not turn the other button green. */
+.soundcard .val:has(.feil) .svarval.rett:is(.sounds + .val *) {
+  --eigen: var(--stjerne); color: inherit;
+}

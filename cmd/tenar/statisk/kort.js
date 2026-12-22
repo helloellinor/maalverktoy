@@ -44,7 +44,9 @@
   function svar(knapp) {
     var sp = knapp.closest(".sporsmaal");
     if (!sp || sp.classList.contains("svara")) return;
-    var ms = Math.round(performance.now() - t0);
+    // Den som les høgt, brukar den tidi han treng.
+    var ms = "untimed" in sp.dataset ? 0
+      : Math.round(performance.now() - t0);
     var rett = knapp.dataset.rett === "1";
     sp.classList.add("svara");
     knapp.classList.add(rett ? "rett" : "feil");
