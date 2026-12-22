@@ -448,6 +448,9 @@ func (b *Bibliotek) sogaruter(mux *http.ServeMux,
 		q := r.URL.Query()
 		side := b.slaaUpp(r.Context(), q.Get("ord"), q.Get("bok"),
 			q.Get("maal"))
+		if isForeign(b.bokslag(q.Get("bok"), q.Get("maal"))) {
+			return foreignSoga(side), side.Feil == ""
+		}
 		ord := side.Ord
 		if side.Form != "" {
 			ord = side.Form

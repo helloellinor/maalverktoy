@@ -130,6 +130,9 @@ func (b *Bibliotek) bokslag(bok, maal string) string {
 	if bk, ok := b.bok[bok]; ok {
 		return maalAv(bk)
 	}
+	if kind, ok := b.articleKind(bok); ok {
+		return kind
+	}
 	return "ibsen"
 }
 
@@ -159,6 +162,9 @@ func (b *Bibliotek) slaaUpp(ctx context.Context,
 	slag := b.bokslag(bok, maal)
 	if slag == "non" {
 		return b.slaaUppNorrønt(ctx, ord)
+	}
+	if isForeign(slag) {
+		return b.lookUpForeign(ctx, ord, slag)
 	}
 	nykel := slag + "|" + ord
 	gamal, finst := b.minne.hent(nykel)

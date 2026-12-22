@@ -210,7 +210,7 @@ func (b *Bibliotek) spursmaal(c Kort, r *rand.Rand) Spursmaal {
 		if c.Del >= 0 && c.Del < len(s.Akter) {
 			sp.Stad += " · " + s.Akter[c.Del].Tittel
 		}
-	} else if bk := b.bok[c.Bok]; bk != nil {
+	} else if bk := b.anyBook(c.Bok); bk != nil {
 		sp.Stad = bk.Tittel
 		if c.Del >= 0 && c.Del < len(bk.Kapittel) {
 			sp.Stad += " · " + bk.Kapittel[c.Del].Tittel
@@ -241,7 +241,7 @@ func (b *Bibliotek) spursmaal(c Kort, r *rand.Rand) Spursmaal {
 // ordtilfang er orda i akten eller grammatikk-delen kortet kom fraa.
 func (b *Bibliotek) ordtilfang(c Kort) map[string]bool {
 	ut := map[string]bool{}
-	if bk := b.bok[c.Bok]; bk != nil {
+	if bk := b.anyBook(c.Bok); bk != nil {
 		if c.Del >= 0 && c.Del < len(bk.Kapittel) {
 			ordI(bk.Kapittel[c.Del].Tekst, ut)
 		}
@@ -420,7 +420,7 @@ func (b *Bibliotek) nyttKort(r *http.Request) (Kort, bool) {
 		if len(bl.Kven) > 0 {
 			c.Kven = bl.Kven[0]
 		}
-	case s == nil && c.Bok != "grammatik" && b.bok[c.Bok] == nil:
+	case s == nil && c.Bok != "grammatik" && b.anyBook(c.Bok) == nil:
 		return c, false
 	}
 	switch c.Slag {

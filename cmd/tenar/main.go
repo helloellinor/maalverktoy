@@ -180,6 +180,7 @@ func main() {
 	// ligg paa /del/0, som før.
 	b := nyttBibliotek(&verk, *ibsen, *ordbok, *upphav, *kortmappe)
 	b.lesEpub(*epubMappe)
+	b.openArticles()
 	b.ruter(mux, mal)
 
 	mux.HandleFunc("GET /del/{id}", func(w http.ResponseWriter, r *http.Request) {
