@@ -305,6 +305,14 @@ p.anvisning { padding-left: 2em; }
   text-align: justify; hyphens: auto; -webkit-hyphens: auto;
   hyphenate-limit-chars: 6 3 2;
 }
+/* Paa smal skjerm er lina so stutt at ho lyt delast, elles vert det hol
+   millom ordi. Safari og Chrome paa Mac hev ingen delingsreglar for
+   nynorsk, so dei laaner bokmaalsreglane; lang stend urørt. */
+@media (max-width: 600px) {
+  .bokark p.tekst:lang(nn) { -webkit-locale: "nb"; }
+}
+/* Norrønt hev ingen reglar nokon stad, og skal ikkje laana. */
+.bokark p.tekst:lang(non) { hyphens: manual; -webkit-hyphens: manual; }
 .bokark p.tekst + p.tekst:not(.vers) { text-indent: 1.4em; }
 /* Yverskrifter boki berre hev som avsnitt: kapitelar øvst i delen. Dei
    skal ikkje strekkjast ut til kanten naar dei bryt seg. */
