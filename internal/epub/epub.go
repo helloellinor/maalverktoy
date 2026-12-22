@@ -35,6 +35,24 @@ type Kapittel struct {
 	Tittel string
 	Sats   template.HTML // blokkene, kvar med class="tekst"
 	Tekst  string        // rein tekst, til kort og ordtilfang
+	// Blokker er same satsen som data, til lesarar som set teksten
+	// sjølve (Svar paa telefonen, SPEC.md).
+	Blokker []Blokk
+}
+
+// Blokk er eitt avsnitt, ei overskrift eller eit skilje (hr).
+type Blokk struct {
+	Slag   string // p, h2, h3, hr
+	Vers   bool
+	Strofe bool // fyrste lina i ei ny strofe
+	Inn    bool // i eit sitat
+	Bitar  []Bit
+}
+
+// Bit er ein bit tekst med eller utan utheving.
+type Bit struct {
+	Tekst  string
+	Uthevd bool
 }
 
 // LesMappe les alle .epub-filene i mappa, sortert etter forfattar og

@@ -1,0 +1,44 @@
+{
+  "about": "SPEC.md §5: words a reader can tap. Made-up text only.",
+  "cases": [
+    {
+      "text": "Mor kom heim iaften.",
+      "words": [
+        {"w": "Mor", "form": "mor", "start": 0, "end": 3},
+        {"w": "kom", "form": "kom", "start": 4, "end": 7},
+        {"w": "heim", "form": "heim", "start": 8, "end": 12},
+        {"w": "iaften", "form": "iaften", "start": 13, "end": 19}
+      ]
+    },
+    {
+      "text": "NORA (ler). Lærke-fuglen? Ja, ſaa visst!",
+      "words": [
+        {"w": "NORA", "form": "NORA", "start": 0, "end": 4},
+        {"w": "ler", "form": "ler", "start": 6, "end": 9},
+        {"w": "Lærke-fuglen", "form": "lærke-fuglen",
+         "start": 12, "end": 24},
+        {"w": "Ja", "form": "ja", "start": 26, "end": 28},
+        {"w": "ſaa", "form": "saa", "start": 30, "end": 33},
+        {"w": "visst", "form": "visst", "start": 34, "end": 39}
+      ]
+    },
+    {
+      "text": "Eg’s båt – 12 kr – kom’ att.",
+      "words": [
+        {"w": "Eg’s", "form": "eg’s", "start": 0, "end": 4},
+        {"w": "båt", "form": "båt", "start": 5, "end": 8},
+        {"w": "kr", "form": "kr", "start": 14, "end": 16},
+        {"w": "kom", "form": "kom", "start": 19, "end": 22},
+        {"w": "att", "form": "att", "start": 24, "end": 27}
+      ]
+    },
+    {
+      "text": "Ǫrn 𝔄 Óðinn",
+      "words": [
+        {"w": "Ǫrn", "form": "ǫrn", "start": 0, "end": 3},
+        {"w": "𝔄", "form": "𝔄", "start": 4, "end": 6},
+        {"w": "Óðinn", "form": "óðinn", "start": 7, "end": 12}
+      ]
+    }
+  ]
+}

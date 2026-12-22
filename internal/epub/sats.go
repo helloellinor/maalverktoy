@@ -4,6 +4,7 @@ import (
 	"html/template"
 	"regexp"
 	"strings"
+	"unicode"
 
 	"golang.org/x/net/html"
 	"golang.org/x/net/html/atom"
@@ -28,6 +29,51 @@ type blokk struct {
 	inn    bool   // i eit sitat (blockquote)
 	html   strings.Builder
 	tekst  strings.Builder
+	bitar  []Bit // same teksten, med utheving
+	uthevd int   // djupna i <em>
+}
+
+// reineBitar slær saman kvitt rom og tek det burt i endane, som rein
+// gjer for heile teksten.
+func reineBitar(bb []Bit) []Bit {
+	var ut []Bit
+	for _, b := range bb {
+		t := strings.Join(strings.Fields(b.Tekst), " ")
+		if strings.TrimSpace(b.Tekst) != "" {
+			if unicode.IsSpace(rune(b.Tekst[0])) {
+				t = " " + t
+			}
+			if unicode.IsSpace(rune(b.Tekst[len(b.Tekst)-1])) {
+				t += " "
+			}
+		} else if b.Tekst != "" {
+			t = " "
+		}
+		if t == "" {
+			continue
+		}
+		n := len(ut)
+		if n > 0 && strings.HasSuffix(ut[n-1].Tekst, " ") &&
+			strings.HasPrefix(t, " ") {
+			t = t[1:]
+		}
+		if n > 0 && ut[n-1].Uthevd == b.Uthevd {
+			ut[n-1].Tekst += t
+		} else if t != "" {
+			ut = append(ut, Bit{Tekst: t, Uthevd: b.Uthevd})
+		}
+	}
+	if n := len(ut); n > 0 {
+		ut[0].Tekst = strings.TrimLeft(ut[0].Tekst, " ")
+		ut[n-1].Tekst = strings.TrimRight(ut[n-1].Tekst, " ")
+	}
+	reine := ut[:0]
+	for _, b := range ut {
+		if b.Tekst != "" {
+			reine = append(reine, b)
+		}
+	}
+	return reine
 }
 
 // kapittel gjer eit XHTML-dokument til flat sats.
@@ -45,11 +91,13 @@ func kapittel(raatt []byte) Kapittel {
 	vers, kropp := versklassar(s.blokker)
 	var ut, tekst strings.Builder
 	var tittel string
+	var blokker []Blokk
 	førre := ""
 	for _, b := range s.blokker {
 		t := rein(b.tekst.String())
 		if b.slag == "hr" {
 			ut.WriteString(`<hr class="skil">` + "\n")
+			blokker = append(blokker, Blokk{Slag: "hr"})
 			continue
 		}
 		if t == "" {
@@ -59,14 +107,19 @@ func kapittel(raatt []byte) Kapittel {
 			tittel = t
 		}
 		klasse := "tekst"
+		bl := Blokk{Slag: b.slag, Inn: b.inn,
+			Bitar: reineBitar(b.bitar)}
 		if b.slag == "p" && vers[b.klasse] {
 			klasse += " vers"
+			bl.Vers = true
 			// Ein sjeldnare versklasse etter ei anna line er fyrste
 			// lina i ei ny strofe (Edda: verse1 fyre verse).
 			if b.klasse != kropp && førre != "" {
 				klasse += " strofe"
+				bl.Strofe = true
 			}
 		}
+		blokker = append(blokker, bl)
 		førre = ""
 		if b.slag == "p" && vers[b.klasse] {
 			førre = b.klasse
@@ -81,9 +134,10 @@ func kapittel(raatt []byte) Kapittel {
 		tekst.WriteString("\n")
 	}
 	return Kapittel{
-		Tittel: tittel,
-		Sats:   template.HTML(ut.String()),
-		Tekst:  strings.TrimSpace(tekst.String()),
+		Tittel:  tittel,
+		Sats:    template.HTML(ut.String()),
+		Tekst:   strings.TrimSpace(tekst.String()),
+		Blokker: blokker,
 	}
 }
 
@@ -205,8 +259,7 @@ func (s *setjar) behaldar(n *html.Node, inn bool) {
 			s.slutt()
 		case atom.Br:
 			if s.no != nil {
-				s.no.html.WriteString("<br>")
-				s.no.tekst.WriteString(" ")
+				s.no.skil()
 			}
 		case atom.Div, atom.Section, atom.Article, atom.Header,
 			atom.Footer, atom.Main, atom.Ul, atom.Ol, atom.Dl,
@@ -223,10 +276,22 @@ func (s *setjar) behaldar(n *html.Node, inn bool) {
 func (b *blokk) tekstbit(t string) {
 	b.html.WriteString(template.HTMLEscapeString(t))
 	b.tekst.WriteString(t)
+	b.bitar = append(b.bitar, Bit{Tekst: t, Uthevd: b.uthevd > 0})
+}
+
+// skil er eit linebrot (<br>): eit mellomrom i teksten.
+func (b *blokk) skil() {
+	b.html.WriteString("<br>")
+	b.tekst.WriteString(" ")
+	b.bitar = append(b.bitar, Bit{Tekst: " ", Uthevd: b.uthevd > 0})
 }
 
 func (b *blokk) rundt(tag, open string, s *setjar, c *html.Node) {
 	b.html.WriteString(open)
+	if tag == "em" {
+		b.uthevd++
+		defer func() { b.uthevd-- }()
+	}
 	s.inline(c, b)
 	b.html.WriteString("</" + tag + ">")
 }
@@ -264,8 +329,7 @@ func (s *setjar) inline(n *html.Node, b *blokk) {
 		a := c.DataAtom
 		switch {
 		case a == atom.Br:
-			b.html.WriteString("<br>")
-			b.tekst.WriteString(" ")
+			b.skil()
 		case notetilvising(c, k):
 		case a == atom.Em || a == atom.I || har(k, "kursiv", "italic"):
 			b.rundt("em", "<em>", s, c)

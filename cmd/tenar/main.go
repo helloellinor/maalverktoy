@@ -115,6 +115,10 @@ func main() {
 		"mappa med EPUB-bøkene (utanfor git)")
 	kortmappe := flag.String("kort", standardKortmappe(),
 		"mappa korta og svarloggen ligg i")
+	// Fyll uppslagsminnet for bøkene (id-ar med komma, eller «alle»)
+	// og hald upp: det er dette lookup.jsonl i API-et vert laga av.
+	fyll := flag.String("fyll", "",
+		"slå upp alle ordformene i desse bøkene, og hald upp")
 	flag.Parse()
 	grunnSti = grunn.Rein(*grunnFlagg)
 	if *upphav == "" {
@@ -176,7 +180,12 @@ func main() {
 	// ligg paa /del/0, som før.
 	b := nyttBibliotek(&verk, *ibsen, *ordbok, *upphav, *kortmappe)
 	b.lesEpub(*epubMappe)
+	if *fyll != "" {
+		b.fyll(strings.Split(*fyll, ","), 4)
+		return
+	}
 	b.ruter(mux, mal)
+	b.apiRuter(mux)
 
 	mux.HandleFunc("GET /del/{id}", func(w http.ResponseWriter, r *http.Request) {
 		id, err := strconv.Atoi(r.PathValue("id"))
