@@ -444,8 +444,10 @@ summary .spine-name:not(:has(~ .spine-part)) .last::after {
 }
 .volume.bound, .bound .riftperm {
   border-radius: 5px 9px 9px 5px;
-  background: repeating-linear-gradient(0deg,
-      rgb(255 255 255 / 0.055) 0 1px, transparent 1px 3px),
+  /* Ei liti rute som gjeng att. Som éin repeating-linear-gradient ned
+     heile boki rekna Safari ut 15 000 render for kvar ramme. */
+  background: linear-gradient(rgb(255 255 255 / 0.055) 1px,
+      transparent 1px) 0 0 / 100% 3px,
     linear-gradient(90deg, rgb(0 0 0 / 0.35), transparent 14px), var(--f);
   box-shadow: 0 18px 40px rgb(var(--skugge) / 0.55),
               0 3px 6px rgb(var(--skugge) / 0.5);
