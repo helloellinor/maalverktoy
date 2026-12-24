@@ -2,8 +2,31 @@ package main
 
 import (
 	"encoding/json"
+	"strings"
 	"testing"
 )
+
+// Talet paa knappen er det ein kann blada i: sitat utan aar eller
+// forfattar er med, sist, og berre det altfor lange fell burt.
+func TestVeljSitat(t *testing.T) {
+	fram, ut := veljSitat([]Sitat{
+		{Tekst: "utan aar", Forfattar: "N. N."},
+		{Tekst: "utan namn", Aar: "1928"},
+		{Tekst: strings.Repeat("x", quoteMax+1), Aar: "1900"},
+		{Tekst: "heilt", Aar: "2009", Forfattar: "M. M."},
+		{Tekst: "eldst", Aar: "1850", Forfattar: "M. M."},
+	})
+	if fram == nil {
+		t.Fatal("ingen fram")
+	}
+	fekk := fram.Tekst
+	for _, s := range ut {
+		fekk += ", " + s.Tekst
+	}
+	if fekk != "heilt, eldst, utan namn, utan aar" {
+		t.Error(fekk)
+	}
+}
 
 // Eit norrønt ord skal ikkje faa upphavet, bøygningi eller sitati til
 // eit moderne ord som liknar.

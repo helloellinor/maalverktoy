@@ -438,6 +438,7 @@
     });
     var f = p[nr].querySelector('[data-fane="' + nr + '"]');
     if (f) f.focus({ preventScroll: true });
+    teiknRad(); // sitati er talde for kvar klassa
     leggFliser();
   }
 
@@ -453,10 +454,12 @@
       if (namn === "sitat" && u.sitatVentar) ferdig = false;
       // Uttalen finst berre for norrønt, so ingen ventar paa han.
       if (!mm && (ferdig || namn === "uttale")) return;
+      var n = mm && mm.tal;
+      if (n && namn === "sitat") n = quotesFor(mal(namn)).length;
       h += '<button type="button" data-modul="' + namn + '"' +
         (mm ? ' aria-pressed="' + (opne.indexOf(namn) >= 0) + '"'
           : " disabled") + ">" + m[1] +
-        (mm && mm.tal ? ' <span class="tal">' + esc(mm.tal) + "</span>"
+        (n ? ' <span class="tal">' + esc(String(n)) + "</span>"
           : "") + "</button>";
     });
     rad.innerHTML = h;
@@ -477,7 +480,7 @@
     if (namn === "uttale") u.uttaleflis = f;
     if (namn === "ordbok") silOrdbok(f);
     if (namn === "boygning" && val) visMaal(f, sistMaal());
-    if (namn === "sitat") prikkar(f);
+    if (namn === "sitat") steps(f);
     return f;
   }
 
@@ -520,43 +523,85 @@
       }).join("");
   }
 
-  // prikkar: eit sitat um gongen, og ein prikk for kvart, etter aar.
-  // Sitati ligg oppaa kvarandre, so flisa held høgdi.
-  function prikkar(f) {
-    var alle = Array.from(f.querySelectorAll("figure"));
+  // quotesFor er sitati til ordklassa paa fana. Hev ho ingi, stend alle.
+  function quotesFor(rot) {
+    var alle = Array.from(rot.querySelectorAll(".sitata figure"));
     var k = ordklassa(u.klassa);
     var med = alle.filter(function (s) {
       var x = ordklassa(s.dataset.klassa);
       return !x || x === k;
     });
-    if (!med.length) med = alle;
-    med = med.slice(0, 12).sort(function (a, b) {
-      return a.dataset.aar - b.dataset.aar;
+    return med.length ? med : alle;
+  }
+
+  // steps: eit sitat um gongen, og ‹ 2 / 5 › under. Sitati ligg oppaa
+  // kvarandre, so knappane stend i ro naar ein blar.
+  function steps(f) {
+    var med = quotesFor(f), rad = f.querySelector(".quote-steps");
+    f.querySelectorAll(".sitata figure").forEach(function (s) {
+      if (med.indexOf(s) < 0) s.remove();
     });
-    // Det lesaren hev bladt til, stend naar fleire sitat kjem.
-    var fyrst = med.find(function (s) {
-      return s.textContent === u.sitat;
-    }) || alle.find(function (s) { return med.indexOf(s) >= 0; });
-    alle.forEach(function (s) { if (med.indexOf(s) < 0) s.remove(); });
-    var rad = f.querySelector(".prikkar");
     if (med.length < 2) { rad.remove(); return; }
-    med.forEach(function (s) {
-      s.toggleAttribute("data-gøymd", s !== fyrst);
-      var b = document.createElement("button");
-      b.type = "button";
-      b.className = "prikk";
-      b.setAttribute("aria-label", s.dataset.aar || "utan år");
-      b.setAttribute("aria-current", s === fyrst);
-      b.addEventListener("click", function () {
-        u.sitat = s.textContent;
-        med.forEach(function (x, i) {
-          x.toggleAttribute("data-gøymd", x !== s);
-          rad.children[i].setAttribute("aria-current", x === s);
-        });
-      });
-      rad.appendChild(b);
+    // Det lesaren hev bladt til, stend naar fleire sitat kjem.
+    showQuote(f, Math.max(0, med.findIndex(function (s) {
+      return s.textContent === u.sitat;
+    })));
+    rad.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-step]");
+      if (b) stepQuote(f, +b.dataset.step);
+    });
+    var fraa = null;
+    f.addEventListener("touchstart", function (e) {
+      var t = e.touches[0];
+      fraa = e.touches.length === 1 ? [t.clientX, t.clientY] : null;
+    }, { passive: true });
+    f.addEventListener("touchend", function (e) {
+      if (!fraa || !getSelection().isCollapsed) return;
+      var t = e.changedTouches[0];
+      var x = t.clientX - fraa[0], y = t.clientY - fraa[1];
+      fraa = null;
+      if (Math.abs(x) > 40 && Math.abs(x) > 2 * Math.abs(y)) {
+        stepQuote(f, x < 0 ? 1 : -1);
+      }
     });
   }
+
+  function showQuote(f, nr) {
+    var alle = f.querySelectorAll(".sitata figure");
+    var rad = f.querySelector(".quote-steps");
+    alle.forEach(function (s, i) {
+      s.toggleAttribute("data-gøymd", i !== nr);
+    });
+    rad.querySelector("span").textContent = nr + 1 + " / " + alle.length;
+    // aria-disabled: ein avslegen knapp misser fokus, og pilene med.
+    rad.querySelectorAll("button").forEach(function (b) {
+      b.setAttribute("aria-disabled",
+        !alle[nr + +b.dataset.step]);
+    });
+  }
+
+  function stepQuote(f, d) {
+    var alle = Array.from(f.querySelectorAll(".sitata figure"));
+    var nr = d + alle.findIndex(function (s) {
+      return !s.hasAttribute("data-gøymd");
+    });
+    if (!alle[nr]) return;
+    u.sitat = alle[nr].textContent;
+    showQuote(f, nr);
+  }
+
+  // Pilene blar medan skuffa er open og ingen annan stad hev fokus.
+  document.addEventListener("keydown", function (e) {
+    var d = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+    var rad = d && u && document.querySelector(".flis .quote-steps");
+    if (!rad || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+    var a = document.activeElement;
+    if (a && a !== document.body &&
+      (!a.closest(".rift, .fliser") ||
+        a.matches("input, textarea, select"))) return;
+    e.preventDefault();
+    stepQuote(rad.closest(".flis"), d);
+  });
 
   // leggFliser legg dei opne flisene paa bordet eller i gapet.
   // flyttArk gjev plass til flisene attmed arket, eller legg arket

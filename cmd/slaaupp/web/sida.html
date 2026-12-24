@@ -666,12 +666,16 @@
     padding: .45rem 0 .55rem; min-width: 0;
   }
   .framheva blockquote {
-    display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical;
+    /* Eit sitat ein hev bladt seg fram til, skal kunna lesast heilt. */
+    display: -webkit-box; -webkit-line-clamp: 9; -webkit-box-orient: vertical;
   }
 
   /* Hermeteikni er ikkje skiljeteikn her, dei er merket paa eit sitat.
      Difor stend dei store og bleike og ikkje i teksti. */
-  .framheva { margin: 0; padding: 0; border: 0; max-width: none; }
+  .framheva {
+    margin: 0; padding: 0; border: 0; max-width: none;
+    touch-action: pan-y pinch-zoom;
+  }
 
   /* ---- tidslinja i sitatet ----
      Sitati stod fyrr i ei lang lista nedst paa sida, og aartalet var
@@ -680,19 +684,27 @@
      her, med aaret stort, og lina under syner kvar i tidi ein er.
      Rullar ein nedyver i nettet, gjeng ein frametter i tidi. */
   .tidsband { display: flex; flex-direction: column; gap: .3rem; }
-  .tidstopp { display: flex; align-items: baseline; gap: .5rem; }
+  .tidstopp { display: flex; align-items: center; gap: .5rem; }
   .tidsbla {
     display: flex; align-items: center; gap: .18rem; margin-left: auto;
     font-variant-numeric: tabular-nums;
   }
   .tidssteg {
-    padding: 0 .3rem; border: 1px solid var(--strek); border-radius: .2rem;
-    background: var(--ark); color: var(--blekk-lys);
-    font: inherit; font-size: .8rem; line-height: 1.1; cursor: pointer;
+    width: 2rem; height: 2rem; padding: 0 0 .15em;
+    border: 1px solid var(--strek); border-radius: .3rem;
+    background: var(--ark); color: var(--blekk);
+    font: inherit; font-size: 1.2rem; line-height: 1; cursor: pointer;
+    touch-action: manipulation;
   }
-  .tidssteg:hover:not(:disabled) { color: var(--stempel); border-color: var(--stempel); }
-  .tidssteg:disabled { opacity: .3; cursor: default; }
-  .tidstal { font-size: .56rem; color: var(--blekk-svakt); }
+  @media (pointer: coarse) {
+    .tidssteg { width: 2.75rem; height: 2.75rem; }
+  }
+  .tidssteg:hover:not([aria-disabled="true"]) { color: var(--stempel); border-color: var(--stempel); }
+  .tidssteg[aria-disabled="true"] { opacity: .3; cursor: default; }
+  .tidstal {
+    min-width: 2.8rem; text-align: center;
+    font-size: .8rem; color: var(--blekk-lys);
+  }
   .tidsaar {
     font-size: 1.5rem; font-weight: 700; line-height: 1;
     letter-spacing: -.01em; font-variant-numeric: tabular-nums;
@@ -3041,7 +3053,7 @@
   var tidslinja = [];
   // Udaterte sitat. Dei fleste kjeldor gjeva ikkje aartal, og eit sitat
   // utan aartal er framleis eit sitat — det er berre ikkje eit punkt i
-  // tidi. Hev kortet ingi daterte sitat sjølv, stend desse attum linja.
+  // tidi. Dei stend attum linja, so ein kann blada seg fram til deim.
   var udaterte = [];
   // sitatlista er det ein kann blada i: linja, og so dei udaterte.
   var sitatlista = [];
@@ -3131,10 +3143,9 @@
         });
       });
     }
-    var eigne = tidslinja.length;
     tidslinja = tidslinja.concat(samlingi);
     tidslinja.sort(function (a, b) { return a.tal - b.tal; });
-    sitatlista = tidslinja.concat(eigne ? [] : udaterte);
+    sitatlista = tidslinja.concat(udaterte);
   }
 
   // Hermeteikni stend som merke framfyre sitatet, ikkje i teksti.
@@ -3152,10 +3163,10 @@
     if (n < 2) return "";
     return '<span class="tidsbla">' +
       '<button class="tidssteg" type="button" data-steg="-1"' +
-        (i <= 0 ? " disabled" : "") + ' title="fyrre sitatet">‹</button>' +
-      '<span class="tidstal">' + (i + 1) + "/" + n + "</span>" +
+        (i <= 0 ? ' aria-disabled="true"' : "") + ' title="fyrre sitatet">‹</button>' +
+      '<span class="tidstal">' + (i + 1) + " / " + n + "</span>" +
       '<button class="tidssteg" type="button" data-steg="1"' +
-        (i >= n - 1 ? " disabled" : "") + ' title="neste sitatet">›</button>' +
+        (i >= n - 1 ? ' aria-disabled="true"' : "") + ' title="neste sitatet">›</button>' +
       "</span>";
   }
 
@@ -3208,8 +3219,8 @@
   // paa det fyrste naar ein kjem attende.
   var tidssist = 0;
   function fylgTidi() {
-    // Dei udaterte ligg utanfyre linja; blar ein dit, stend dei.
-    if (!tidslinja.length || tidsnr >= tidslinja.length) return;
+    // Hev lesaren bladt sjølv, stend sitatet han valde.
+    if (hevBladt || !tidslinja.length || tidsnr >= tidslinja.length) return;
     var no = Date.now();
     if (no - tidssist < 60) return;
     tidssist = no;
@@ -3223,8 +3234,44 @@
   document.addEventListener("click", function (e) {
     var b = e.target.closest(".tidssteg");
     if (!b) return;
+    var steg = b.getAttribute("data-steg");
+    var tastar = b.matches(":focus-visible");
+    bla(+steg);
+    if (!tastar) return;
+    // visTid skreiv figuren um att; fokus fylgjer knappen.
+    var ny = document.querySelector('.tidssteg[data-steg="' + steg + '"]');
+    if (ny) ny.focus({ preventScroll: true });
+  });
+
+  function bla(d) {
+    if (!sitatlista[tidsnr + d]) return;
     hevBladt = true;
-    visTid(tidsnr + (+b.getAttribute("data-steg")));
+    visTid(tidsnr + d);
+  }
+
+  // Pilene blar naar ingen skriv, og fingeren dreg sitatet til sides.
+  document.addEventListener("keydown", function (e) {
+    var d = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+    if (!d || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+    if (e.target.closest("input, select, textarea")) return;
+    if (!document.querySelector(".tidssteg")) return;
+    e.preventDefault();
+    bla(d);
+  });
+  var dregFraa = null;
+  document.addEventListener("touchstart", function (e) {
+    var t = e.touches[0];
+    dregFraa = e.touches.length === 1 && t.target.closest(".framheva")
+      ? [t.clientX, t.clientY] : null;
+  }, { passive: true });
+  document.addEventListener("touchend", function (e) {
+    if (!dregFraa || !getSelection().isCollapsed) return;
+    var t = e.changedTouches[0];
+    var x = t.clientX - dregFraa[0], y = t.clientY - dregFraa[1];
+    dregFraa = null;
+    if (Math.abs(x) > 40 && Math.abs(x) > 2 * Math.abs(y)) {
+      bla(x < 0 ? 1 : -1);
+    }
   });
 
   // Bokheiti i nettet er festa under hovudet  // Bokheiti i nettet er festa under hovudet, og hovudet er ikkje

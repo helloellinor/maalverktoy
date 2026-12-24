@@ -1284,7 +1284,7 @@ p.anvisning { padding-left: 2em; }
   color: var(--blekk); font-weight: 600; text-decoration: none;
 }
 
-/* Sitat: eitt um gongen millom hermeteikni, og prikkane under. */
+/* Sitat: eitt um gongen millom hermeteikni, og ‹ 2 / 5 › under. */
 .sitata figure { margin: 0; align-self: center; text-align: center; }
 .sitata blockquote {
   position: relative; margin: 0; padding: 0 1.7rem; font-size: 1.12rem;
@@ -1299,26 +1299,20 @@ p.anvisning { padding-left: 2em; }
 .sitata figcaption {
   margin-top: 0.5rem; font-size: 0.88rem; color: var(--blekk-mjuk);
 }
-.prikkar {
-  position: relative; display: flex; justify-content: space-between;
-  margin-top: 0.4rem;
+.flis[data-modul="sitat"] { touch-action: pan-y pinch-zoom; }
+.quote-steps {
+  display: flex; align-items: center; justify-content: center;
+  gap: 0.7rem; margin-top: 0.8rem; font-size: 0.95rem;
+  color: var(--blekk-mjuk);
 }
-.prikkar::before {
-  content: ""; position: absolute; inset: 50% 0 auto;
-  border-top: 1px solid var(--ryggstrek);
+.quote-steps span { min-width: 3.2em; text-align: center; }
+.quote-steps button {
+  width: 36px; height: 36px; padding: 0 0 0.2em; border-radius: 50%;
+  font: 400 1.5rem/1 var(--antiqua);
 }
-/* Prikken er liten, flata ein trykkjer paa er 24 px. */
-.prikk {
-  position: relative; flex: 0 1 24px; height: 24px; padding: 0; border: 0;
-  background: none; box-shadow: none;
-}
-.prikk::before {
-  content: ""; width: 9px; height: 9px; border-radius: 50%;
-  background: var(--papir); border: 1px solid var(--knappekant);
-}
-.prikk:hover::before { border-color: var(--indigo); }
-.prikk[aria-current="true"]::before {
-  background: var(--blekk); border-color: var(--blekk);
+.quote-steps button[aria-disabled="true"] { opacity: 0.35; cursor: default; }
+@media (pointer: coarse) {
+  .quote-steps button { width: 44px; height: 44px; }
 }
 
 .rolletal { display: flex; gap: 1.5rem; margin: 0.5rem 0; }

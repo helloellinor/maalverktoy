@@ -136,7 +136,13 @@
   </figure>
   {{- end}}
 </div>
-<div class="prikkar" role="group" aria-label="Sitat etter år"></div>
+<div class="quote-steps" role="group" aria-label="Sitat">
+  <button type="button" data-step="-1" aria-label="Førre sitatet"
+    >‹</button>
+  <span aria-live="polite"></span>
+  <button type="button" data-step="1" aria-label="Neste sitatet"
+    >›</button>
+</div>
 </template>
 {{- end}}
 {{end}}

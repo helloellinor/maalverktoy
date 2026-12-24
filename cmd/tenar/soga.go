@@ -162,7 +162,8 @@ var maaltid = map[string]string{
 }
 
 const (
-	sogaSitat = 12 // per ordklassa; eitt prikk i flisa for kvart
+	sogaSitat = 30  // per ordklassa; ein blar i deim, eitt um gongen
+	quoteMax  = 300 // teikn; lengre er eit avsnitt, og fyller lappen
 	sogaFrist = "8000"
 	// sogaVent er kor lenge eit svar der ei ordbok vantar, fær standa.
 	sogaVent = time.Minute
@@ -458,13 +459,15 @@ func boygning(m sogaMatrise) SogaTabell {
 }
 
 // veljSitat gjev det store sitatet - ein sentens eller ei verselina
-// fyrst - og nokre andre med aarstal og forfattar, eldste fyrst og jamt
-// spreidde yver tidi. Lange sitat fær ikkje plass paa ei flis; dei vert
-// verande i slaaupp.
+// fyrst - og dei andre, eldste fyrst og jamt spreidde yver tidi. Dei utan
+// aarstal kjem sist: Aasen og Haavamaal skal ogso koma fram.
 func veljSitat(alle []Sitat) (*Sitat, []Sitat) {
 	stutt := func(s Sitat) bool {
 		return s.Aar != "" && s.Forfattar != "" &&
 			len([]rune(s.Tekst)) <= 140
+	}
+	fits := func(s Sitat) bool {
+		return s.Tekst != "" && len([]rune(s.Tekst)) <= quoteMax
 	}
 	var fram *Sitat
 	for i := range alle {
@@ -475,12 +478,16 @@ func veljSitat(alle []Sitat) (*Sitat, []Sitat) {
 			break
 		}
 	}
+	if i := slices.IndexFunc(alle, stutt); fram == nil && i >= 0 {
+		f := alle[i]
+		fram = &f
+	}
 	var ut []Sitat
 	for _, st := range alle {
 		if fram != nil && st == *fram {
 			continue
 		}
-		if stutt(st) {
+		if fits(st) {
 			ut = append(ut, st)
 		}
 	}
@@ -489,7 +496,8 @@ func veljSitat(alle []Sitat) (*Sitat, []Sitat) {
 		fram, ut = &f, ut[1:]
 	}
 	sort.SliceStable(ut, func(i, j int) bool {
-		return ut[i].Aar < ut[j].Aar
+		a, b := ut[i].Aar, ut[j].Aar
+		return a != "" && (b == "" || a < b)
 	})
 	return fram, spreidde(ut)
 }
