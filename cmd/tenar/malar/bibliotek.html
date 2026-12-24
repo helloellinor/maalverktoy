@@ -16,8 +16,11 @@
 {{/* Lesing utan nett, og eit ikon paa telefonen. */}}
 {{define "fraakopla"}}
 <link rel="manifest" href="{{veg "/statisk/manifest.webmanifest"}}">
-<link rel="icon" type="image/png" href="{{veg "/statisk/icon-192.png"}}">
-<link rel="apple-touch-icon" href="{{veg "/statisk/icon-192.png"}}">
+<link rel="icon" sizes="32x32" href="{{veg "/statisk/favicon.ico"}}">
+<link rel="icon" type="image/svg+xml" sizes="any"
+      href="{{veg "/statisk/favicon.svg"}}">
+<link rel="apple-touch-icon"
+      href="{{veg "/statisk/apple-touch-icon.png"}}">
 <script src="{{veg "/statisk/offline.js"}}" defer></script>
 {{end}}
 

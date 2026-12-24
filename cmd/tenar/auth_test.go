@@ -195,6 +195,19 @@ func TestLockedWithoutLogin(t *testing.T) {
 		"/statisk/stil.css"} {
 		x.want(x.do("GET", p, "", ""), 200)
 	}
+	for p, kind := range map[string]string{
+		"/favicon.ico": "image/x-icon", "/favicon.svg": "image/svg+xml",
+		"/apple-touch-icon.png": "image/png"} {
+		w := x.do("GET", p, "", "")
+		x.want(w, 200)
+		if g := w.Header().Get("Content-Type"); g != kind {
+			t.Errorf("%s: %q", p, g)
+		}
+	}
+	login := x.do("GET", "/login", "", "").Body.String()
+	if !strings.Contains(login, "/statisk/favicon.svg?v=") {
+		t.Error("the login page has no icon")
+	}
 }
 
 func TestTurnedAwayToLogin(t *testing.T) {

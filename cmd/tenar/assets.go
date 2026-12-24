@@ -78,6 +78,8 @@ func assetKind(name string) string {
 		return "font/woff2"
 	case ".webmanifest":
 		return "application/manifest+json"
+	case ".ico":
+		return "image/x-icon"
 	case ".js":
 		return "text/javascript; charset=utf-8"
 	default:

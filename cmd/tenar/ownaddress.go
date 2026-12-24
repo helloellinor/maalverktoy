@@ -127,7 +127,7 @@ func (g *gate) useOwnAddress(o *ownAddress) {
 	m := http.NewServeMux()
 	owner := g.owner(o.base)
 	m.Handle("GET /statisk/", owner)
-	m.Handle("GET /favicon.ico", owner)
+	iconRoutes(m, owner)
 	m.HandleFunc("GET /login", o.leave)
 	m.HandleFunc("GET "+donePath, g.arrive)
 	m.HandleFunc("POST /logout", func(w http.ResponseWriter,
