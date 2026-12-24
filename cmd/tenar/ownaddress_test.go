@@ -193,6 +193,28 @@ func TestOwnAddressTrip(t *testing.T) {
 		Value: newToken()}), 303)
 }
 
+// Safari asks for the icons by themselves, without the cookie.
+func TestOwnAddressIconsSignedOut(t *testing.T) {
+	x := newOwnRig(t)
+	for name, kind := range map[string]string{
+		"favicon.ico": "image/x-icon", "favicon.svg": "image/svg+xml",
+		"apple-touch-icon.png": "image/png",
+		"icon-192.png":         "image/png"} {
+		paths := []string{"/statisk/" + name}
+		if name != "icon-192.png" { // only the manifest names it
+			paths = append(paths, "/"+name)
+		}
+		for _, p := range paths {
+			w := x.at("GET", p)
+			x.want(w, 200)
+			if g := w.Header().Get("Content-Type"); g != kind {
+				t.Errorf("%s: %q", p, g)
+			}
+		}
+	}
+	x.want(x.at("GET", "/"), 303)
+}
+
 // Someone new becomes a reader, and never the owner.
 func TestOwnAddressFriend(t *testing.T) {
 	x := newOwnRig(t)
