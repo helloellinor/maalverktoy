@@ -337,11 +337,32 @@
   }
 
   // klassedel vel den delen av ei flis som høver til fana som er open:
-  // fyrst heile klassa, so berre ordklassa, so den fyrste.
-  function klassedel(rot) {
+  // fyrst heile klassa, so berre ordklassa. Bøygningi stend berre under
+  // si eigi ordklassa: «meg» er ikkje ei form av «mige» naar fana segjer
+  // pronomen. Eit upphav fær laana den fyrste.
+  function klassedel(rot, namn) {
     var delar = rot.querySelectorAll(".klassedel");
     if (!delar.length) return null;
-    return likast(Array.from(delar), u.klassa, "klassa") || delar[0];
+    delar = Array.from(delar);
+    if (namn === "boygning" && u.klassa)
+      return medFormer(delar, u.klassa, "klassa");
+    return likast(delar, u.klassa, "klassa") || delar[0];
+  }
+
+  // medFormer er likast for bøygningi. Sume ordbøker kallar «min» eit
+  // pronomen, men mi, mitt og mine stend hjaa deim som segjer
+  // determinativ; daa laaner pronomenet derifraa.
+  function medFormer(liste, klassa, felt) {
+    return likast(liste, klassa, felt) ||
+      (ordklassa(klassa) === "pronomen"
+        ? likast(liste, "determinativ", felt) : null);
+  }
+
+  // malFor er modulen, um han hev noko for ordklassa paa fana.
+  function malFor(namn) {
+    var mm = u.maler[namn];
+    return mm && (namn !== "boygning" || klassedel(mal(namn), namn))
+      ? mm : null;
   }
 
   function mal(namn) {
@@ -370,7 +391,7 @@
     if (!innhald || !u.soga) return;
     innhald.querySelectorAll(".ordet").forEach(function (p) {
       var k = p.dataset.klassa;
-      var e = likast(u.soga.endingar, k, "endingar");
+      var e = medFormer(u.soga.endingar, k, "endingar");
       // Eit upphav utan ordklassa gjeld for alle.
       var s = likast(u.soga.steg, k, "steg") ||
         u.soga.steg.find(function (t) { return !t.dataset.steg; });
@@ -450,7 +471,7 @@
     if (!rad) return;
     var opne = synte(), h = "";
     MODULAR.forEach(function (m) {
-      var namn = m[0], mm = u.maler[namn];
+      var namn = m[0], mm = malFor(namn);
       var ferdig = FRAA_SOGA[namn] ? u.sogaFerdig : u.ordFerdig;
       if (namn === "sitat" && u.sitatVentar) ferdig = false;
       // Uttalen finst berre for norrønt, so ingen ventar paa han.
@@ -474,7 +495,7 @@
     f.dataset.modul = namn;
     f.dataset.blokk = u.data.blokk || ""; // til kort (pronounce.js)
     f.appendChild(mal(namn));
-    var val = klassedel(f);
+    var val = klassedel(f, namn);
     f.querySelectorAll(".klassedel").forEach(function (d) {
       if (d !== val) d.remove();
     });
@@ -659,7 +680,7 @@
   // synte: dei valde flisene som finst for ordet og fær plass. Paa ein
   // smal skjerm er det dei tvo siste.
   function synte() {
-    var l = opneModular().filter(function (n) { return u.maler[n]; });
+    var l = opneModular().filter(malFor);
     return smal() ? l.slice(-2) : l;
   }
 
@@ -713,7 +734,7 @@
     // Ei flis som er vald, men ikkje fekk plass, gjeng ut or valet; elles
     // vilde ho dukka upp naar ein let att ei onnor.
     var syner = synte(), l = opneModular().filter(function (n) {
-      return n !== namn && (!u.maler[n] || syner.indexOf(n) >= 0);
+      return n !== namn && (!malFor(n) || syner.indexOf(n) >= 0);
     });
     if (syner.indexOf(namn) < 0) l.push(namn);
     lagreModular(l);

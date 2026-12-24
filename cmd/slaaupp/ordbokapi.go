@@ -417,7 +417,27 @@ func ordbokapiSlot(klassa ordklassa, merke []string) slot {
 		case har["Superlativ"]:
 			return superlativ
 		case har["Positiv"]:
-			return positiv
+			return samsvar(klassa, har["Hokjoenn"],
+				har["Inkjekjoenn"], har["Bestemt"], har["Fleirtal"])
+		}
+	case klasseDeterminativ:
+		switch {
+		case har["Komparativ"]:
+			return komparativ
+		case har["Superlativ"]:
+			return superlativ
+		case har["Hankjoenn"], har["HankjoennHokjoenn"],
+			har["Hokjoenn"], har["Inkjekjoenn"], har["Bestemt"],
+			har["Fleirtal"]:
+			return samsvar(klassa, har["Hokjoenn"],
+				har["Inkjekjoenn"], har["Bestemt"], har["Fleirtal"])
+		}
+	case klassePronomen:
+		switch {
+		case har["Nominativ"]:
+			return nominativ
+		case har["Akkusativ"]:
+			return akkusativ
 		}
 	}
 	return slotUkjend

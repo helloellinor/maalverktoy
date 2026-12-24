@@ -80,3 +80,35 @@ func TestFormerTomSpalta(t *testing.T) {
 		t.Errorf("former %q", f)
 	}
 }
+
+// Eit smaaord med same formi yveralt fær ingen tabell; eit som bøygjer
+// seg, fær sin eigen attmed verbet sin.
+func TestBoygningPerKlassa(t *testing.T) {
+	var svar sogaSvar
+	err := json.Unmarshal([]byte(`{"ord":"meg","matriser":[
+		{"klassa":"pronomen","kolonnor":[{"maal":"nynorsk"}],"radar":[
+		{"bolk":"bøygning","namn":"nominativ","ruter":[{"tekst":"eg"}]},
+		{"bolk":"bøygning","namn":"akkusativ","ruter":[{"tekst":"meg"}]}]},
+		{"klassa":"determinativ","kolonnor":[{"maal":"nynorsk"}],"radar":[
+		{"bolk":"bøygning","namn":"hankjøn","ruter":[{"tekst":"hans"}]},
+		{"bolk":"bøygning","namn":"fleirtal","ruter":[{"tekst":"hans"}]}]},
+		{"klassa":"kjenneord","kolonnor":[{"maal":"nynorsk"}],"radar":[
+		{"bolk":"bøygning","namn":"positiv","ruter":[{"tekst":"god"}]},
+		{"bolk":"bøygning","namn":"fleirtal","ruter":[{"tekst":"gode"}]},
+		{"bolk":"bøygning","namn":"komparativ",
+		 "ruter":[{"tekst":"betre"}]}]},
+		{"klassa":"gjerningord","kolonnor":[{"maal":"bokmål"}],"radar":[
+		{"bolk":"bøygning","namn":"presens","ruter":[{"tekst":"miger"}]}]}
+		]}`), &svar)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var fekk []string
+	for _, b := range byggSoga(svar).Boygning {
+		fekk = append(fekk, b.Klassa+" "+strings.Join(b.Former, " "))
+	}
+	if s := strings.Join(fekk, "; "); s != "pronomen eg meg; "+
+		"kjenneord god betre; gjerningord miger" {
+		t.Errorf("fekk %q", s)
+	}
+}

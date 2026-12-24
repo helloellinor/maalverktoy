@@ -328,7 +328,14 @@ func svenskaUppslag(a svenskaArtikkel, bok string) *Uppslag {
 			}
 			s := svenskaSlot(klassa, rubrik, post)
 			for _, v := range r.Varianter {
-				p.legg(s, reinsHTML(v.Boejningform))
+				form := reinsHTML(v.Boejningform)
+				if s == positiv {
+					for _, s := range svenskSamsvar(v.Ledtext) {
+						p.legg(s, form)
+					}
+					continue
+				}
+				p.legg(s, form)
 			}
 		}
 	}
@@ -336,6 +343,25 @@ func svenskaUppslag(a svenskaArtikkel, bok string) *Uppslag {
 		return nil
 	}
 	return p
+}
+
+// svenskSamsvar les kva ruter ei positivform fyller av ordi framfor henne:
+// «ett stort», «den/det/de stora».
+func svenskSamsvar(ledtext string) []slot {
+	var ut []slot
+	for _, l := range strings.Split(strings.ToLower(ledtext), "/") {
+		switch strings.TrimSpace(l) {
+		case "ett":
+			ut = append(ut, samInkjekjoen)
+		case "den", "det":
+			ut = append(ut, samBunde)
+		case "de":
+			ut = append(ut, samFleirtal)
+		default:
+			ut = append(ut, positiv)
+		}
+	}
+	return ut
 }
 
 func svenskaSlot(klassa ordklassa, rubrik, post string) slot {

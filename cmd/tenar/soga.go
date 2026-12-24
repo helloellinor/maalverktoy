@@ -286,7 +286,7 @@ func byggSoga(svar sogaSvar) Soga {
 		s.Upphav = append(s.Upphav, u)
 	}
 	for _, m := range svar.Matriser {
-		if t := boygning(m); len(t.Radar) > 0 {
+		if t := boygning(m); len(t.Radar) > 0 && !t.ubøygd() {
 			t.Kasus = kasus[m.Klassa]
 			s.Boygning = append(s.Boygning, t)
 		}
@@ -376,6 +376,30 @@ func fyrsteFormer(radar []SogaRad, i int) (ut []string) {
 	return ut
 }
 
+// ubøygd er eit smaaord med same formi yveralt («tri», «hans»). Ein
+// tabell yver det segjer ingen ting.
+func (t SogaTabell) ubøygd() bool {
+	switch t.Klassa {
+	case "pronomen", "determinativ", "biord":
+	default:
+		return false
+	}
+	for i := range t.Spaltor {
+		ulike := map[string]bool{}
+		for _, r := range t.Radar {
+			if i < len(r.Ruter) {
+				for _, f := range r.Ruter[i] {
+					ulike[strings.ToLower(f)] = true
+				}
+			}
+		}
+		if len(ulike) > 1 {
+			return false
+		}
+	}
+	return true
+}
+
 // boygning tek bøygningsradene or ei matrise og legg dei upp for ein
 // liten tabell: «eintal ubunde» vert «eintal», «eintal bunde» vert
 // «bunde» dregi inn, og ein ny bolk (fleirtal) fær strek over seg.
@@ -425,9 +449,17 @@ func boygning(m sogaMatrise) SogaTabell {
 		t.Radar = append(t.Radar, rad)
 	}
 	// Den fyrste spalta kann vera tom: ordboki hev ikkje alltid
-	// landsmaalsformene.
+	// landsmaalsformene. Attmed eit kjenneord stend gradbøygjingi.
+	grad := t.Radar
+	if strings.HasPrefix(t.Klassa, "kjenneord") {
+		grad = slices.DeleteFunc(slices.Clone(grad),
+			func(r SogaRad) bool {
+				return r.Namn != "positiv" &&
+					r.Namn != "komparativ" && r.Namn != "superlativ"
+			})
+	}
 	for i := range t.Spaltor {
-		if t.Former = fyrsteFormer(t.Radar, i); len(t.Former) > 0 {
+		if t.Former = fyrsteFormer(grad, i); len(t.Former) > 0 {
 			break
 		}
 	}

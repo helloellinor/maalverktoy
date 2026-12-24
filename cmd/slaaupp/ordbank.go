@@ -453,7 +453,8 @@ func ordbankSlot(klassa ordklassa, tagg string) slot {
 		case har["sup"]:
 			return superlativ
 		case har["pos"]:
-			return positiv
+			return samsvar(klassa, har["fem"], har["nøyt"],
+				har["bu"], har["fl"])
 		}
 	}
 	return slotUkjend

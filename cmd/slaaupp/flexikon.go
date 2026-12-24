@@ -48,8 +48,10 @@ var flexikonSlott = map[byte]map[int]slot{
 	// Verber: 1 inf, 2 pres, 5 pret, 9 perf.part., 15 imperativ.
 	// 3/4/6 er passiv og 7/8 presens partisipp — dei lata me liggja.
 	'V': {1: infinitiv, 2: presens, 5: preteritum, 9: perfPart, 15: imperativ},
-	// Adjektiver: 1 sg-fellekjøn, 7 komparativ, 9 superlativ.
-	'A': {1: positiv, 7: komparativ, 9: superlativ},
+	// Adjektiver: 1 sg-fellekjøn, 3 sg-inkjekjøn, 5 fleirtal,
+	// 7 komparativ, 9 superlativ.
+	'A': {1: positiv, 3: samInkjekjoen, 5: samFleirtal,
+		7: komparativ, 9: superlativ},
 }
 
 var flexikonKlassa = map[byte]ordklassa{
