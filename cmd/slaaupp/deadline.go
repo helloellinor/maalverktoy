@@ -160,7 +160,7 @@ func (k kjelde) spyr(ctx context.Context, ord string) (Svar, error) {
 	if frist == 0 {
 		frist = nettfrist
 	}
-	return spyrNett(ctx, vakt, k.namn, frist,
+	svar, feil := spyrNett(ctx, vakt, k.namn, frist,
 		func(ctx context.Context) (Svar, error) {
 			svar, feil := k.sok(ctx, ord)
 			if feil != nil || !merketI(ctx).mellombels() {
@@ -174,6 +174,10 @@ func (k kjelde) spyr(ctx context.Context, ord string) (Svar, error) {
 			svar.Sein = true
 			return svar, nil
 		})
+	if k.namn == "wiktionary" && erSein(feil) {
+		later.add(laterWord{word: ord}) // han kann kvila, òg
+	}
+	return svar, feil
 }
 
 // fyrsteFrist set av tid til umgangane etterpaa: nettfrist, eller halve
