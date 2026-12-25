@@ -25,7 +25,7 @@ each lookup, so they take no memory. The folder is kept out of git.
 | The Old Norse column | disk; the website only for a word the files lack |
 | `-utan-nett` | disk, Old Norse and Nynorsk |
 | Wiktionary refuses or is slow | disk, marked as late |
-| An ordinary lookup | the website: one page holds Danish, Swedish and Icelandic too |
+| An ordinary lookup | disk first for the two languages; the website for Danish, Swedish and Icelandic, and for words the files lack |
 | `/kjede` and `/wiktionary` | the website |
 
 ## What differs from the website

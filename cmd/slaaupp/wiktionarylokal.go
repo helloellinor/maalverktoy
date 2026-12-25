@@ -79,6 +79,29 @@ func wiktionaryPaaDisk(maal, ord string) ([]kaikki.Article, bool) {
 
 // sokWiktionaryPaaDisk er sokWiktionary utan nett.
 func sokWiktionaryPaaDisk(_ context.Context, ord string) (Svar, error) {
+	return wiktionaryFunnPaaDisk(ord).svar(), nil
+}
+
+// legg set norrønt og nynorsk fraa disken i staden for det nettet sa.
+func (f *wiktionaryFunn) legg(disk wiktionaryFunn) {
+	if f.upphav == nil {
+		f.upphav, f.fleire = map[string]string{}, map[string]bool{}
+	}
+	if f.former == nil {
+		f.former = map[string]map[ordklassa]map[slot][]string{}
+		f.kjoen = map[string]string{}
+	}
+	for maal, a := range disk.artiklar {
+		f.artiklar[maal] = a
+		f.upphav[maal], f.fleire[maal] = disk.upphav[maal], disk.fleire[maal]
+		if m, ja := wiktionaryFormmaal[maal]; ja {
+			f.former[m.maal] = disk.former[m.maal]
+			f.kjoen[m.maal] = disk.kjoen[m.maal]
+		}
+	}
+}
+
+func wiktionaryFunnPaaDisk(ord string) wiktionaryFunn {
 	sida := wiktionaryFunn{ord: ord,
 		artiklar: map[string][]wiktionaryArtikkel{},
 		upphav:   map[string]string{}, fleire: map[string]bool{},
@@ -117,7 +140,7 @@ func sokWiktionaryPaaDisk(_ context.Context, ord string) (Svar, error) {
 			}
 		}
 	}
-	return sida.svar(), nil
+	return sida
 }
 
 // restArtikkel set artikkelen upp som Wiktionary svarar yver nettet, der

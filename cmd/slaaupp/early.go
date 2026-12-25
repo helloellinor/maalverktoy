@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"slices"
 	"sync"
 )
 
@@ -56,7 +57,8 @@ func (f *fyrst) svara(s Svar) {
 		return
 	}
 	var valde []kjelde
-	svar := iRekkja(f.valde, f.inne...)
+	inne := append(slices.Clone(f.inne), f.fraaDisken()...)
+	svar := iRekkja(f.valde, inne...)
 	for _, s := range svar {
 		for _, k := range f.valde {
 			if k.namn == s.Kjelde {
@@ -68,6 +70,26 @@ func (f *fyrst) svara(s Svar) {
 		return f.lokale[kjelde]
 	})
 	f.syn(svar)
+}
+
+// fraaDisken gjev det nettkjeldone kann svara utan nett, naar dei ikkje
+// hev svara enno.
+func (f *fyrst) fraaDisken() []Svar {
+	var ut []Svar
+	for _, k := range f.valde {
+		if !k.nett || k.sokDisk == nil ||
+			slices.ContainsFunc(f.inne, func(s Svar) bool {
+				return s.Kjelde == k.namn
+			}) {
+			continue
+		}
+		s, err := k.sokDisk(f.ctx, f.ord)
+		if err == nil && len(s.Bolkar) > 0 {
+			s.Kjelde, s.Tittel = k.namn, k.tittel
+			ut = append(ut, s)
+		}
+	}
+	return ut
 }
 
 // hevKort segjer um det er noka tyding aa lesa paa sida. Bøygningi

@@ -73,12 +73,19 @@ type wiktionaryFunn struct {
 
 // sokWiktionary hentar tydingarne for ordet og siktar deim ned til dei
 // maali som er verde noko for landsmaalet.
+//
+// Norrønt og nynorsk kjem fraa disken naar ordet ligg der. Nettet svarar for
+// dei hine maali.
 func sokWiktionary(ctx context.Context, ord string) (Svar, error) {
+	disk := wiktionaryFunnPaaDisk(ord)
 	raatt, err := wiktionaryTydingar(ctx, ord)
 	if err != nil {
 		return Svar{}, err
 	}
 	if len(raatt) == 0 {
+		if len(disk.artiklar) > 0 {
+			return disk.svar(), nil
+		}
 		return Svar{Merknad: "ikkje funne"}, nil
 	}
 	// Svaret er ein tabell nykla paa wiki-koden; alle artiklarne ligg samla
@@ -91,12 +98,16 @@ func sokWiktionary(ctx context.Context, ord string) (Svar, error) {
 	f := wiktionaryFunn{ord: ord, artiklar: map[string][]wiktionaryArtikkel{}}
 	for _, artiklar := range etter {
 		for _, a := range artiklar {
-			if finst(wiktionaryMaal, a.Language) {
+			if finst(wiktionaryMaal, a.Language) &&
+				len(disk.artiklar[a.Language]) == 0 {
 				f.artiklar[a.Language] = append(f.artiklar[a.Language], a)
 			}
 		}
 	}
 	if len(f.artiklar) == 0 {
+		if len(disk.artiklar) > 0 {
+			return disk.svar(), nil
+		}
 		return Svar{Merknad: "inkje paa noko nordisk eller germansk maal"}, nil
 	}
 
@@ -109,6 +120,7 @@ func sokWiktionary(ctx context.Context, ord string) (Svar, error) {
 		f.upphav, f.fleire = wiktionaryEtymologi(sida)
 		f.former, f.kjoen = wiktionaryFormer(sida, ord)
 	}
+	f.legg(disk)
 	return f.svar(), nil
 }
 

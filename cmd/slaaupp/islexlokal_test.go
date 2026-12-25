@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"aasen/internal/islex"
 )
@@ -168,5 +169,53 @@ func TestUtanSameord(t *testing.T) {
 	}
 	if f := strings.Join(fekk, " "); f != "a klassa svensk vantar" {
 		t.Error(f)
+	}
+}
+
+// Kvart ord éin gong til kvar kjelda, og eit tak. Ei kjelda som nekta,
+// fær fred, og det same gjer alle naar ingen hev trykt paa ordet.
+func TestKnippetErVarsamt(t *testing.T) {
+	knippe := func(flid int, nn, nb string) Knippe {
+		return Knippe{Flid: flid, Ordklasse: "noun",
+			Lemma: map[string][]string{"nynorsk": {nn}, "bokmål": {nb}}}
+	}
+	knippen := []Knippe{knippe(1, "gvalv", "gvalv"),
+		knippe(2, "snurp", "snorp"), knippe(3, "plupp", "plopp")}
+	spurde := func(ctx context.Context, svar Svar) (string, []Svar) {
+		var ut []string
+		valde := []kjelde{{namn: "ordbokapi", nett: true,
+			sok: func(_ context.Context, ord string) (Svar, error) {
+				ut = append(ut, ord)
+				var s Svar
+				for _, m := range []string{"nynorsk", "bokmål"} {
+					s.Uppslag = append(s.Uppslag, *nyttUppslag(m,
+						"x", ord, klasseNamnord, 1))
+				}
+				return s, nil
+			}}}
+		eigiVakt(t, time.Second, time.Minute)
+		alle := []Svar{svar}
+		knippeUmgangen(ctx, valde, alle, "gvelv", knippen)
+		return strings.Join(ut, " "), alle
+	}
+	bak := context.Background()
+	fekk, svar := spurde(bak, Svar{})
+	if fekk != "gvalv snurp snorp" {
+		t.Errorf("spurde um %q", fekk)
+	}
+	// Nynorsk og bokmål fær kvar sitt av det eine svaret.
+	if n := len(svar[0].Uppslag); n != 4 {
+		t.Errorf("%d uppslag, venta 4: %+v", n, svar[0].Uppslag)
+	}
+	for namn, f := range map[string]func() (string, []Svar){
+		"feil":  func() (string, []Svar) { return spurde(bak, Svar{Feil: "403"}) },
+		"seint": func() (string, []Svar) { return spurde(bak, Svar{Sein: true}) },
+		"paa fyrehand": func() (string, []Svar) {
+			return spurde(withPrefetch(bak, true), Svar{})
+		},
+	} {
+		if fekk, _ := f(); fekk != "" {
+			t.Errorf("%s: spurde um %q", namn, fekk)
+		}
 	}
 }

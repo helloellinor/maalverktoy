@@ -129,3 +129,34 @@ func TestWiktionaryNaarNettetErBurte(t *testing.T) {
 		t.Errorf("norrønt: %+v", svar[0].Uppslag)
 	}
 }
+
+// Disken svarar fyrst for sine maal, og nettet for resten. Eit ord disken
+// ikkje hev, kjem framleis fraa nettet.
+func TestDiskenFyreNettet(t *testing.T) {
+	prøveWiktionary(t)
+	const nett = `{"en":[
+{"language":"Norwegian Nynorsk","partOfSpeech":"Noun","definitions":[{"definition":"from the net"}]},
+{"language":"Swedish","partOfSpeech":"Noun","definitions":[{"definition":"swedish"}]}]}`
+	for _, ord := range []string{"gvelv", "snorkel"} {
+		gøymd(t, "wiktionary-tyding", ord, nett)
+		gøymd(t, "wiktionary", ord, `{"parse":{"title":"`+ord+`"}}`)
+	}
+	for ord, skal := range map[string]string{
+		"gvelv":   "1. a vault|1. swedish",
+		"snorkel": "1. from the net|1. swedish",
+	} {
+		svar, err := sokWiktionary(context.Background(), ord)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var fekk []string
+		for _, b := range svar.Bolkar {
+			if b.Yverskrift != "upphav" {
+				fekk = append(fekk, b.Linor...)
+			}
+		}
+		if f := strings.Join(fekk, "|"); f != skal {
+			t.Errorf("%s: %q, venta %q", ord, f, skal)
+		}
+	}
+}
