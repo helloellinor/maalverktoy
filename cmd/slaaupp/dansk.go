@@ -207,6 +207,9 @@ func sokDansk(ctx context.Context, ord string) (Svar, error) {
 		lemma = append(lemma, ord)
 	}
 	if para, err := flexikonUppslag(ctx, lemma); err == nil {
+		para = slices.DeleteFunc(para, func(u Uppslag) bool {
+			return u.Klassa == klasseNamnord && onlyPronoun(ddo, u.Lemma)
+		})
 		// Legg tydingarne frå DanNet og artikkellenkja frå DDO inn i den
 		// same danske kolonna som formerne.
 		// DanNet kjenner ingen homograf. Difor kann me ikkje vita um
@@ -268,6 +271,21 @@ func sokDansk(ctx context.Context, ord string) (Svar, error) {
 		svar.Merknad = "ikkje funne"
 	}
 	return svar, nil
+}
+
+// onlyPronoun segjer um alle artiklane DDO fann for lemma er pronomen.
+// «min» er ei form av pronomenet «jeg», og ikkje av namnordet «et jeg».
+func onlyPronoun(ddo []danskArtikkel, lemma string) bool {
+	found := false
+	for _, a := range ddo {
+		if jamnt(a.lemma, lemma) {
+			if danishClass(a.ordklasse) != klassePronomen {
+				return false
+			}
+			found = true
+		}
+	}
+	return found
 }
 
 // withArticles legg tydingane i artiklane inn i uppslagi. Tvo homografar i
