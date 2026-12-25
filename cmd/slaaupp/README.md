@@ -71,7 +71,7 @@ Ingi kake gjeng ut or lesaren, og ingen ting gjeng gjenom ein tridje part.
 ordnet.dk byrjar aa svara 202 med ei bot-utfordring naar ein spør for
 tett. Baade snutten og mottaket kjenner det att og nektar aa lagra ei
 side utan «Oprindelse» — ein tom buffer er betre enn ein gal.
-| `wiktionary` | nordiske og germanske maal | `en.wiktionary.org` | ja |
+| `wiktionary` | nordiske og germanske maal | `en.wiktionary.org`; norrønt og nynorsk òg i `bøker/nedlasta/wiktionary/` (`cmd/tolkwiktionary`) | ja |
 
 Aasen stend fyrst av di han er domar. Ordbanken kodar statsnynorsk — han er
 formsamling og kandidatrom, ikkje fasit. So kjem dei moderne norske
@@ -494,7 +494,10 @@ ikkje i git; `cmd/tolkaasen` byggjer henne. `-aasen` yverstyrer staden, og
 dernæst `SLAAUPP_AASEN`. Tenaren skriv i loggen kva fil han les.
 
 ISLEX byggjer du med `go run ./cmd/tolkislex`; `SLAAUPP_ISLEX` yverstyrer
-staden. Zoëga (norrønt til engelsk, 1910) er ei fil aa henta:
+staden. Norrønt og nynorsk or den engelske Wiktionary byggjer du med
+`go run ./cmd/tolkwiktionary` (`SLAAUPP_WIKTIONARY`): roti og
+norrønt-kolonna spyr daa ikkje nettet, og nynorsk og norrønt kjem
+jamvel naar Wiktionary svarar 429. Zoëga (norrønt til engelsk, 1910) er ei fil aa henta:
 
 ```sh
 curl -o bøker/ordbok/zoega.xml --create-dirs https://raw.githubusercontent.com/clemsciences/old_norse_dictionary_zoega/master/zoegas/dictionary.xml

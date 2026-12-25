@@ -382,6 +382,7 @@ func køyrTenar(adresse, grunnSti string, tid time.Duration) error {
 	log.Println("ordbank:", ordbankMelding())
 	log.Println("aasen:", aasenMelding())
 	log.Println("islex:", islexMelding())
+	log.Println("wiktionary:", wiktionaryMelding())
 	fmt.Printf("slaaupp lyder paa http://%s\n", adresse)
 	openArticles()
 	go varmZoega()

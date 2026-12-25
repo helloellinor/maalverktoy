@@ -349,17 +349,21 @@ func tolkStader(s string) []int64 {
 // lesAlle hentar artiklarne ved dei byte-stadene. Stadene vert sortera
 // fyrst, so lesingi gjeng framyver gjenom fila og ikkje att og fram.
 func (b islexbase) lesAlle(stader []int64) ([]islexArtikkel, error) {
+	return lesLinor[islexArtikkel](b.ndjson, stader)
+}
+
+func lesLinor[T any](fil string, stader []int64) ([]T, error) {
 	if len(stader) == 0 {
 		return nil, nil
 	}
 	sort.Slice(stader, func(i, j int) bool { return stader[i] < stader[j] })
-	f, err := os.Open(b.ndjson)
+	f, err := os.Open(fil)
 	if err != nil {
 		return nil, err
 	}
 	defer f.Close()
 
-	var ut []islexArtikkel
+	var ut []T
 	for _, s := range stader {
 		if _, err := f.Seek(s, io.SeekStart); err != nil {
 			return nil, err
@@ -369,7 +373,7 @@ func (b islexbase) lesAlle(stader []int64) ([]islexArtikkel, error) {
 		if err != nil && lina == "" {
 			continue
 		}
-		var a islexArtikkel
+		var a T
 		if err := json.Unmarshal([]byte(strings.TrimSuffix(lina, "\n")), &a); err != nil {
 			continue
 		}

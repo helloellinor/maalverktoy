@@ -90,6 +90,9 @@ type kjelde struct {
 	// paaDisk segjer um ei nettkjelda ligg paa disken no. Daa er ho
 	// lokal; sjaa medDisk.
 	paaDisk func() bool
+	// sokDisk svarar for noko av kjelda utan nett: for -utan-nett, og
+	// naar ho ikkje svarar.
+	sokDisk func(context.Context, string) (Svar, error)
 	// kviler segjer at kjelda ikkje vert spurd med det fyrste. Ho er
 	// ikkje teki burt — ho stend i lista og kann kallast fram med
 	// `-berre <namn>` — men ho er ikkje med i eit vanlegt uppslag.
@@ -136,7 +139,8 @@ var kjeldor = []kjelde{
 	// ikkje som ei jamning: heile kasusparadigmet, nummererte tydingar
 	// og bruksdøme. ISLEX gav oss ordet; Sprotin gjev oss artikkelen.
 	{namn: "sprotin", tittel: "Føroysk orðabók (Sprotin)", nett: true, sok: sokSprotin},
-	{namn: "wiktionary", tittel: "Wiktionary", nett: true, sok: sokWiktionary},
+	{namn: "wiktionary", tittel: "Wiktionary", nett: true,
+		sokDisk: sokWiktionaryPaaDisk, sok: sokWiktionary},
 	// Zoëga svarar paa norrønt og paa engelsk. I eit uppslag paa eit
 	// norsk ord vert han støy; lesaren kallar honom naar teksten er
 	// norrøn.
@@ -417,8 +421,11 @@ func norroentUmgangen(ctx context.Context, valde []kjelde, svar []Svar, ord stri
 	}
 
 	for i := range valde {
-		if valde[i].namn != "wiktionary" || svar[i].Sein {
+		if valde[i].namn != "wiktionary" {
 			continue
+		}
+		if norroentPaaDisk(ctx, &svar[i], kandidatar) || svar[i].Sein {
+			return
 		}
 		for _, k := range kandidatar[:min(len(kandidatar), 2)] {
 			nytt, err := valde[i].spyr(ctx, k)
@@ -466,7 +473,8 @@ Kjeldor:
   svenska     SAOL og Svensk ordbok, med bruksdøme (nett)
   dansk       Den Danske Ordbog og ODS, uppslagsord og former (lokalt)
   islex       ISLEX, jamningar i alle dei nordiske maali (lokalt; nett utan basen)
-  wiktionary  nordiske og germanske maal, med bruksdøme (nett)
+  wiktionary  nordiske og germanske maal, med bruksdøme (nett; norrønt og
+              nynorsk òg lokalt, cmd/tolkwiktionary)
 
   Ei kjelda som KVILAR er ikkje med i eit vanlegt uppslag. Ho stend her,
   og -berre <namn> kallar henne fram.
@@ -479,6 +487,7 @@ Umgjevnadsvariablar:
   SLAAUPP_AASEN     stig til aasen-tolka.ndjson, som -aasen
   SLAAUPP_ORDBANK   stig til fullform_nn.txt.xz, som -ordbank
   SLAAUPP_ISLEX     stig til islex-tolka.ndjson; .idx ligg attaat
+  SLAAUPP_WIKTIONARY  stig til wiktionary-tolka.ndjson; .idx ligg attaat
   SLAAUPP_ZOEGA     stig til zoega.xml
   SLAAUPP_TENAR     adressa «-t» tek naar han stend aaleine (standard :8073)
 
@@ -519,6 +528,9 @@ func veljKjeldor(berre string, utanNett bool) ([]kjelde, error) {
 	var ut []kjelde
 	for _, k := range kjeldor {
 		k = k.medDisk()
+		if utanNett && k.nett && k.sokDisk != nil {
+			k.sok, k.nett = k.sokDisk, false
+		}
 		if len(ynskte) > 0 && !ynskte[k.namn] {
 			continue
 		}
