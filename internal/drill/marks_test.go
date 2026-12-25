@@ -37,7 +37,8 @@ func TestMarks(t *testing.T) {
 	add(`"type":"note.set","mark":"m-1","text":"ei note"`)
 	add(set + "3")
 	if m := replay(); m.N != 3 || m.Note != "ei note" || m.From != 3 ||
-		m.To != 9 || m.Text != "stend her" {
+		m.To != 9 || m.Text != "stend her" ||
+		!m.Made.Equal(events[0].T) || !m.T.Equal(events[2].T) {
 		t.Errorf("changed: %+v", m)
 	}
 	add(`"type":"note.set","mark":"m-1"`)
@@ -50,7 +51,8 @@ func TestMarks(t *testing.T) {
 		t.Errorf("deleted: %+v", s.Marks)
 	}
 	add(set + "2")
-	if m := replay(); m.N != 2 || m.Note != "" {
+	if m := replay(); m.N != 2 || m.Note != "" ||
+		!m.Made.Equal(events[0].T) {
 		t.Errorf("set again: %+v", m)
 	}
 }

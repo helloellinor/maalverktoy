@@ -128,6 +128,7 @@ func (g *gate) useOwnAddress(o *ownAddress) {
 	owner := g.owner(o.base)
 	m.Handle("GET /statisk/", owner)
 	m.Handle("GET /favicon.ico", owner)
+	m.Handle("GET "+excerptPath, owner) // for friends
 	m.HandleFunc("GET /login", o.leave)
 	m.HandleFunc("GET "+donePath, g.arrive)
 	m.HandleFunc("POST /logout", func(w http.ResponseWriter,

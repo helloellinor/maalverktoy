@@ -1,0 +1,257 @@
+package main
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"aasen/internal/bok"
+)
+
+func TestQuotes(t *testing.T) { runNode(t, "testdata/quotes_test.mjs") }
+
+// markAt is an event on a mark, some hours after the first one.
+func markAt(seq, hours int, rest string) string {
+	t := time.Date(2026, 12, 20, 9, 0, 0, 0, time.UTC).
+		Add(time.Duration(hours) * time.Hour)
+	return fmt.Sprintf(`{"dev":"w-1a","seq":%d,"t":%q,%s}`, seq,
+		t.Format(time.RFC3339), rest)
+}
+
+func setMark(id, book, text string) string {
+	return fmt.Sprintf(`"type":"mark.set","mark":%q,"book":%q,`+
+		`"block":"a1.b1","to":%d,"n":2,"text":%q`, id, book,
+		bok.Lengd(text), text)
+}
+
+func TestAllMarks(t *testing.T) {
+	x := newRig(t)
+	x.b.modell = modellar{"eiga": &bok.Bok{Id: "eiga", Maal: "nn",
+		Delar: []bok.Del{{Id: "a1", Tittel: "Ein", Blokker: []*bok.Blokk{
+			{Slag: bok.Avsnitt, Id: "a1.b1",
+				Bitar: []bok.Bit{{T: "Katten søv no."}}}}}}}}
+	owner := x.in(ownerID, "Eigar", true)
+	if s := x.do("GET", "/", owner, "").Body.String(); strings.Contains(s,
+		`href="/bibliotek/marks"`) {
+		t.Error("a way to the marks when there are none")
+	}
+	s := x.do("GET", "/marks", owner, "").Body.String()
+	if !strings.Contains(s, "Ingen merke enno") {
+		t.Errorf("no marks: %s", s)
+	}
+	x.want(x.do("POST", "/api/v1/log", owner, events(
+		markAt(1, 0, setMark("m-1", "eiga", "Katten")),
+		markAt(2, 1, `"type":"note.set","mark":"m-1",`+
+			`"text":"ho <b>søv</b>"`),
+		markAt(3, 24, setMark("m-2", "borte", "Vekke")),
+		// A change does not move a mark to another day.
+		markAt(4, 48, setMark("m-1", "eiga", "Katten søv")))), 200)
+
+	if s := x.do("GET", "/", owner, "").Body.String(); !strings.Contains(s,
+		`href="/bibliotek/marks"`) {
+		t.Error("no way to the marks")
+	}
+	w := x.do("GET", "/marks", owner, "")
+	x.want(w, 200)
+	s = w.Body.String()
+	for _, want := range []string{">Katten søv</span>", `data-id="m-1"`,
+		`#a1.b1"`, "ho &lt;b&gt;søv&lt;/b&gt;", "Oppdikta bok",
+		goneBook, ">Vekke</span>"} {
+		if !strings.Contains(s, want) {
+			t.Errorf("no %q in %s", want, s)
+		}
+	}
+	if strings.Index(s, ">Vekke<") < strings.Index(s, ">Katten søv<") {
+		t.Error("a book that is gone comes first")
+	}
+
+	s = x.do("GET", "/marks?view=days", owner, "").Body.String()
+	first, last := strings.Index(s, "21. desember"),
+		strings.Index(s, "20. desember")
+	if first < 0 || last < first || strings.Contains(s, "22. desember") {
+		t.Errorf("days: %s", s)
+	}
+	x.want(x.do("GET", "/marks", "", ""), 401)
+}
+
+func TestDayName(t *testing.T) {
+	now := time.Date(2026, 1, 1, 8, 0, 0, 0, time.UTC)
+	for want, back := range map[string]int{"I dag": 0, "I går": 1,
+		"30. desember 2025": 2} {
+		if got := dayName(now.AddDate(0, 0, -back), now); got != want {
+			t.Errorf("got %q, want %q", got, want)
+		}
+	}
+	if got := dayName(now.AddDate(0, 3, 0), now); got != "1. april" {
+		t.Error(got)
+	}
+}
+
+func TestNumberAt(t *testing.T) {
+	run := func(page int, s string) bok.Bit { return bok.Bit{Side: page, T: s} }
+	para := func(nr string, r ...bok.Bit) *bok.Blokk {
+		return &bok.Blokk{Slag: bok.Avsnitt, Nr: nr, Bitar: r}
+	}
+	paged := &bok.Del{Blokker: []*bok.Blokk{para("", run(0, "abc"),
+		run(8, "def")), para("", run(0, "ghi"))}}
+	stanza := &bok.Del{Blokker: []*bok.Blokk{{Slag: bok.Yverskrift,
+		Nivaa: 4, Bitar: []bok.Bit{{T: "7"}}}, para("", run(0, "x"))}}
+	law := &bok.Del{Blokker: []*bok.Blokk{para("§ 112.", run(0, "a")),
+		para("", run(0, "b"))}}
+	none := &bok.Del{Blokker: []*bok.Blokk{para("", run(0, "a"))}}
+	for _, c := range []struct {
+		d         *bok.Del
+		block, at int
+		want      string
+	}{{paged, 0, 1, "s. 7"}, {paged, 0, 3, "s. 8"}, {paged, 1, 0, "s. 8"},
+		{stanza, 1, 0, "strofe 7"}, {law, 1, 0, "§ 112"},
+		{none, 0, 0, ""}} {
+		if got := numberAt(c.d, c.block, c.at); got != c.want {
+			t.Errorf("block %d at %d: %q, want %q", c.block, c.at,
+				got, c.want)
+		}
+	}
+}
+
+// makePage makes a page of the marks, and gives its path and id.
+func makePage(x rig, cookie, body string) listedExcerpt {
+	x.t.Helper()
+	w := x.do("POST", "/api/v1/excerpts", cookie, body)
+	x.want(w, 201)
+	var l listedExcerpt
+	if err := json.Unmarshal(w.Body.Bytes(), &l); err != nil {
+		x.t.Fatal(err)
+	}
+	return l
+}
+
+func TestExcerptPage(t *testing.T) {
+	x := newRig(t)
+	owner := x.in(ownerID, "Eigar", true)
+	friend := x.in(friendID, "Kari", false)
+	x.want(x.do("POST", "/api/v1/log", owner, events(
+		markAt(1, 0, setMark("m-1", "eiga", "Katten søv")),
+		markAt(2, 1, `"type":"note.set","mark":"m-1",`+
+			`"text":"løynd tanke"`),
+		markAt(3, 2, setMark("m-long", "eiga",
+			strings.Repeat("ab ", 999)+"ab")))), 200)
+
+	l := makePage(x, owner, `{"marks":["m-1"]}`)
+	if l.Path == "" || l.First != "Katten søv" {
+		t.Errorf("made: %+v", l)
+	}
+	w := x.do("GET", l.Path, "", "") // nobody is signed in
+	x.want(w, 200)
+	s := w.Body.String()
+	for _, want := range []string{"«Katten søv»", "Oppdikta bok",
+		"noindex"} {
+		if !strings.Contains(s, want) {
+			t.Errorf("no %q in %s", want, s)
+		}
+	}
+	for _, not := range []string{"eiga", "løynd", "<script", "<a ",
+		"m-1", "a1.b1", ownerID, "Eigar"} {
+		if strings.Contains(s, not) {
+			t.Errorf("tells %q: %s", not, s)
+		}
+	}
+	h := w.Header()
+	if h.Get("Cache-Control") != "no-store" || h.Get("Set-Cookie") != "" ||
+		!strings.Contains(h.Get("X-Robots-Tag"), "noindex") ||
+		!strings.HasPrefix(h.Get("Content-Security-Policy"),
+			"default-src 'none'") {
+		t.Errorf("headers: %v", h)
+	}
+
+	noted := makePage(x, owner, `{"marks":["m-1"],"notes":true}`)
+	if s := x.do("GET", noted.Path, "", "").Body.String(); !strings.Contains(
+		s, "løynd tanke") {
+		t.Error("the note that was chosen is not there")
+	}
+
+	// The files do not tell the addresses.
+	files, _ := filepath.Glob(filepath.Join(x.cards, "excerpts", "*"))
+	if len(files) != 2 {
+		t.Fatal(files)
+	}
+	for _, f := range files {
+		data, _ := os.ReadFile(f)
+		st, _ := os.Stat(f)
+		token := strings.TrimPrefix(l.Path, excerptPath)
+		if strings.Contains(f+string(data), token) ||
+			st.Mode().Perm() != 0o600 {
+			t.Errorf("%s %v", f, st.Mode())
+		}
+	}
+
+	// A friend has a list of their own, and no hand on the owner's.
+	list := func(cookie string) string {
+		return x.do("GET", "/api/v1/excerpts", cookie, "").Body.String()
+	}
+	if s := list(friend); strings.TrimSpace(s) != "[]" {
+		t.Errorf("the friend sees %s", s)
+	}
+	if s := list(owner); !strings.Contains(s, l.Id) ||
+		strings.Contains(s, `"path"`) {
+		t.Errorf("the owner sees %s", s)
+	}
+	x.want(x.do("DELETE", "/api/v1/excerpts/"+l.Id, friend, ""), 404)
+	x.want(x.do("POST", "/api/v1/excerpts", friend, `{"marks":["m-1"]}`),
+		404)
+	x.want(x.do("GET", l.Path, "", ""), 200)
+
+	x.want(x.do("DELETE", "/api/v1/excerpts/"+l.Id, owner, ""), 204)
+	w = x.do("GET", l.Path, "", "")
+	x.want(w, 404)
+	if strings.Contains(w.Body.String(), "Katten") ||
+		!strings.Contains(w.Body.String(), "teken attende") {
+		t.Errorf("taken back: %s", w.Body)
+	}
+	x.want(x.do("DELETE", "/api/v1/excerpts/"+l.Id, owner, ""), 404)
+	x.want(x.do("GET", noted.Path, "", ""), 200)
+
+	// A friend's own page opens for all too.
+	x.want(x.do("POST", "/api/v1/log", friend, events(
+		markAt(1, 0, setMark("m-9", "eiga", "Katten")))), 200)
+	mine := makePage(x, friend, `{"marks":["m-9"]}`)
+	x.want(x.do("GET", mine.Path, "", ""), 200)
+	x.want(x.do("DELETE", "/api/v1/excerpts/"+mine.Id, owner, ""), 404)
+
+	for body, code := range map[string]int{
+		`{"marks":["m-1","m-long"]}`: 413, `{"marks":["m-long"]}`: 201,
+		`{"marks":["m-0"]}`: 404, `{"marks":[]}`: 404, `x`: 400} {
+		x.want(x.do("POST", "/api/v1/excerpts", owner, body), code)
+	}
+	x.want(x.do("POST", "/api/v1/excerpts", "", `{"marks":["m-1"]}`), 401)
+	x.want(x.do("POST", "/api/v1/excerpts", owner, `{"marks":["m-1"]}`,
+		"Origin", "https://evil.example"), 403)
+	for _, p := range []string{"x", "..", strings.Repeat("a", 43)} {
+		if w := x.do("GET", excerptPath+p, "", ""); w.Code == 200 {
+			t.Errorf("%s opens", p)
+		}
+	}
+}
+
+// The page opens at the library's own address too, where all else asks
+// for a login.
+func TestExcerptAtOwnAddress(t *testing.T) {
+	x := newOwnRig(t)
+	token, err := x.b.excerpts.add(excerptPage{Reader: accountOwner,
+		Quotes: []quote{{Text: "Katten søv"}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	w := x.at("GET", excerptPath+token)
+	if w.Code != 200 || !strings.Contains(w.Body.String(),
+		"«Katten søv»") || strings.Contains(w.Body.String(),
+		"/bibliotek/") {
+		t.Errorf("%d %s", w.Code, w.Body)
+	}
+	if w := x.at("GET", "/marks"); w.Code == 200 {
+		t.Error("the marks are open to all")
+	}
+}

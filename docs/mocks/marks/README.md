@@ -1,6 +1,8 @@
 # Framlegg: all marks and notes in one place, and sending excerpts
 
-Pictures only; nothing here is part of tenar. The books, authors and words
+The reader chose A, with B as a second view, and all four ways to send. The
+page is built: `cmd/tenar/allmarks.go` and `excerpts.go`, and SPEC.md under
+Excerpts. This folder is the drawing it came from. The books, authors and words
 in them are made up. The words on the buttons are working names.
 
     FIREFOX=<path to firefox> node docs/mocks/marks/shoot.mjs <folder>
@@ -9,7 +11,7 @@ in them are made up. The words on the buttons are working names.
 `pair.html` shows one at Mac and phone width, and `ways.html` is the four
 ways to send. They use tenar's own stylesheets.
 
-## What is there today
+## What was there before
 
 - Marks and notes are the events `mark.set`, `mark.delete` and `note.set`
   in each reader's log. The words themselves are in `mark.set`.
@@ -39,7 +41,7 @@ Search and the four lines filter in the browser.
 | Plain text | Nothing on the server. The phone's `Mark.quote` is the form |
 | Picture | Drawn in the browser. A long excerpt makes a taller picture |
 | Read-only page | A stored copy, an open route, and a way to take it back |
-| Svar chat | A chat picker in Svar; from the Mac also a way into Svar |
+| Svar chat | A chat picker in Svar, which takes `eg.svar:/share` on the Mac |
 
 The read-only page keeps a copy of the chosen words, author, title and place
 and nothing else: no book id, no way into the book, no note unless chosen.

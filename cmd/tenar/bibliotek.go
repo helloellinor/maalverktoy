@@ -107,6 +107,11 @@ type Bibliotek struct {
 
 	// articles is the reading list (articles.go), nil: none
 	articles *article.Store
+
+	// excerpts are the pages readers have made for others (excerpts.go),
+	// and reader is whose this library is among them.
+	excerpts *excerptStore
+	reader   string
 }
 
 func standardKortmappe() string {
@@ -127,6 +132,9 @@ func nyttBibliotek(verk *Verk, ibsen, ordbok, upphav,
 		klient: &http.Client{Timeout: 30 * time.Second},
 		modell: modellar{},
 		pakkar: &pakkar{h: map[string]gøymdHovud{}},
+		excerpts: openExcerpts(filepath.Join(kortmappe,
+			"excerpts")),
+		reader: accountOwner,
 	}
 	b.modell.leggGrammatikk(verk, kortmappe)
 	stykke, err := tei.LesMappe(ibsen)
@@ -355,4 +363,6 @@ func (b *Bibliotek) ruter(mux *http.ServeMux, mal *template.Template,
 	b.fraakoplaruter(mux, mal, g)
 	b.soundRoutes(mux, vis)
 	b.markRoutes(mux, g)
+	b.allMarksRoutes(mux, vis, g)
+	b.excerptRoutes(mux, vis)
 }
