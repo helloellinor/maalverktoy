@@ -101,7 +101,17 @@ type kjelde struct {
 	frist time.Duration
 	// attpaa: sida ventar ikkje paa kjelda. Sjaa quotes.go.
 	attpaa bool
-	sok    func(context.Context, string) (Svar, error)
+	// grunnformer gjev grunnformene kjelda sjølv finn til ei form; sjaa
+	// andreUmgangen. Tom naar ho lyt laana av dei hine.
+	grunnformer func(ord string) []string
+	sok         func(context.Context, string) (Svar, error)
+}
+
+func (k kjelde) eigneGrunnformer(ord string) []string {
+	if k.grunnformer == nil {
+		return nil
+	}
+	return k.grunnformer(ord)
 }
 
 // medDisk gjer kjelda lokal naar ordboki hennar ligg paa disken: daa er
@@ -131,7 +141,13 @@ var kjeldor = []kjelde{
 		sok:    sokNb},
 	{namn: "wikiquote", tittel: "Wikiquote", nett: true,
 		frist: 5 * time.Second, attpaa: true, sok: sokWikiquote},
-	{namn: "svenska", tittel: "Svenska Akademien", nett: true, sok: sokSvenska},
+	{namn: "svenska", tittel: "Svenska Akademien", nett: true,
+		grunnformer: svenskeGrunnformer, sok: sokSvenska},
+	// Svensk ordbok, SAOL, Dalin, Wiktionary er den svenske rekkja. Dalin
+	// er til svenske tekster, og ikkje med i eit norskt uppslag.
+	{namn: "dalin", tittel: "Dalin 1850–53", nett: false,
+		kviler:      "kvilar — svensk; -berre dalin",
+		grunnformer: svenskeGrunnformer, sok: sokDalin},
 	{namn: "dansk", tittel: "Danske ordbøker", nett: false, sok: sokDansk},
 	{namn: "islex", tittel: "ISLEX — nordisk jamning", nett: true,
 		paaDisk: harIslexBase, sok: sokIslex},
@@ -147,6 +163,9 @@ var kjeldor = []kjelde{
 	{namn: "zoega", tittel: "Zoëga 1910", nett: false,
 		kviler: "kvilar — norrønt til engelsk; -berre zoega",
 		sok:    sokZoega},
+	{namn: "soederwall", tittel: "Söderwall", nett: false,
+		kviler: "kvilar — gamalsvensk; -berre soederwall",
+		sok:    sokSoederwall},
 }
 
 func main() {
@@ -317,6 +336,9 @@ const grunnformMaks = 3
 // grunnformi or ordbanken og spyr Aasen ein gong til. Det er nett dette
 // steget som gjer at ein slepp aa tenkja paa bøygning fyrr ein slær upp.
 //
+// Ei kjelda som sjølv veit kva ei form kjem av, laaner ikkje: «satte» er
+// «sätta» paa svensk, kva dei norske ordbøkene so segja.
+//
 // gjeld segjer um ei grunnform gjeld for ei kjelda; nil er alltid ja.
 func andreUmgangen(ctx context.Context, valde []kjelde, svar []Svar,
 	ord string, gjeld func(kjelde, form string) bool) {
@@ -332,21 +354,25 @@ func andreUmgangen(ctx context.Context, valde []kjelde, svar []Svar,
 			grunn = append(grunn, g)
 		}
 	}
-	if len(grunn) == 0 {
-		return
-	}
 
 	var vent sync.WaitGroup
 	for i := range valde {
 		if len(svar[i].Bolkar) > 0 || svar[i].Feil != "" {
 			continue
 		}
+		laante := grunn
+		if eigne := valde[i].eigneGrunnformer(ord); len(eigne) > 0 {
+			laante = eigne
+		}
 		var mine []string
-		for _, g := range grunn {
+		for _, g := range laante {
 			if len(mine) < grunnformMaks &&
 				(gjeld == nil || gjeld(valde[i].namn, g)) {
 				mine = append(mine, g)
 			}
+		}
+		if len(mine) == 0 {
+			continue
 		}
 		vent.Add(1)
 		go func(i int) {
@@ -473,6 +499,8 @@ Kjeldor:
   svenska     SAOL og Svensk ordbok, med bruksdøme (nett)
   dansk       Den Danske Ordbog og ODS, uppslagsord og former (lokalt)
   islex       ISLEX, jamningar i alle dei nordiske maali (lokalt; nett utan basen)
+  dalin       svensk 1850–53 (lokalt, cmd/tolksvensk) — KVILAR
+  soederwall  gamalsvensk (lokalt, cmd/tolksvensk) — KVILAR
   wiktionary  nordiske og germanske maal, med bruksdøme (nett; norrønt og
               nynorsk òg lokalt, cmd/tolkwiktionary)
 
@@ -488,6 +516,7 @@ Umgjevnadsvariablar:
   SLAAUPP_ORDBANK   stig til fullform_nn.txt.xz, som -ordbank
   SLAAUPP_ISLEX     stig til islex-tolka.ndjson; .idx ligg attaat
   SLAAUPP_WIKTIONARY  stig til wiktionary-tolka.ndjson; .idx ligg attaat
+  SLAAUPP_SVENSK    stig til svensk-tolka.ndjson; .idx ligg attaat
   SLAAUPP_ZOEGA     stig til zoega.xml
   SLAAUPP_TENAR     adressa «-t» tek naar han stend aaleine (standard :8073)
 
