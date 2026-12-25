@@ -1,9 +1,11 @@
 package main
 
 import (
+	"context"
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -58,5 +60,30 @@ func TestMeaningDoesNotWaitForTheChain(t *testing.T) {
 		if len(l.Chain) != 1 || l.Chain[0].Word != "gvelfr" {
 			t.Errorf("%s heilt: %+v", lang, l)
 		}
+	}
+}
+
+// slaaupp fær vita kva maal boki vil hava, so han kann svara fraa disken.
+// Svara han berre med det han hadde der, spyr me att seinare.
+func TestChainFromDisk(t *testing.T) {
+	late := ""
+	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter,
+		r *http.Request) {
+		if m := r.URL.Query().Get("maal"); m != "dansk,nynorsk" {
+			t.Errorf("maal: %q", m)
+		}
+		io.WriteString(w, `{"kjeder":[{"maal":"nynorsk","steg":[`+
+			`{"maal":"norrønt","ord":"gvelfr"}]}]`+late+`}`)
+	}))
+	defer s.Close()
+	b := &Bibliotek{upphav: s.URL, klient: s.Client()}
+	for _, want := range []bool{false, true} {
+		var l atomic.Bool
+		k := b.kjede(context.Background(), "gvelv",
+			[]string{"dansk", "nynorsk"}, &l)
+		if len(k) != 1 || k[0].Ord != "gvelfr" || l.Load() != want {
+			t.Errorf("%+v, late %v", k, l.Load())
+		}
+		late = `,"late":true`
 	}
 }

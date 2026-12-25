@@ -619,13 +619,18 @@ func (b *Bibliotek) kjede(ctx context.Context, ord string,
 				Tyding string `json:"tyding"`
 			} `json:"steg"`
 		} `json:"kjeder"`
+		Late bool `json:"late"` // berre det slaaupp hev paa disken
 	}
-	adr := b.upphav + "/kjede?ord=" + url.QueryEscape(ord)
+	adr := b.upphav + "/kjede?ord=" + url.QueryEscape(ord) +
+		"&maal=" + url.QueryEscape(strings.Join(maal, ","))
 	if err := b.hentJSON(ctx, adr, &svar); err != nil {
 		if !errors.Is(err, fs.ErrNotExist) {
 			late.Store(true)
 		}
 		return nil
+	}
+	if svar.Late {
+		late.Store(true)
 	}
 	val := -1
 	for _, m := range maal {
