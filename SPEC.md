@@ -547,7 +547,8 @@ blocks, at most 3000 UTF-16 units. `n` is which of the four marks it is,
 double line. In a bilingual poem a mark is in one language, and passes over
 the blocks in the other.
 
-A second `mark.set` for the same `mark` replaces the first and keeps the
+A mark was made at the `t` of its first `mark.set`, also when it has been
+changed since, or deleted and set again. A second `mark.set` for the same `mark` replaces the first and keeps the
 note. `mark.delete` takes the note too. A `note.set` with no `text` takes the
 note away, and one for a mark that is gone does nothing. A mark without
 `mark`, `book` or `block` is stored and never shown.
@@ -591,43 +592,57 @@ buttons are not chosen yet; the shapes here do not depend on them.
   `strofe 7`. If all three are missing there is no line 2.
 - An article has its web address on a line of its own after that.
 - The reader's note only when the reader chose it for this sending, never
-  by itself: a line of its own, last, `Merknad: ` and the note.
+  by itself: a line of its own after those, `Merknad: ` and the note.
 - Several excerpts have one empty line between them, in the order they
   stand in the list.
+- When a page has been made for just these excerpts (below), its address is
+  last: on the next line after one excerpt, after an empty line when there
+  are several.
 
-It is plain text, without markup. The words of all the excerpts sent at once
-are at most 3000 UTF-16 units, and the whole text at most 8000. A longer one
-is refused with a word about why; it is never cut.
+A link must open for the one who gets it. So there is never an address into
+the library itself: either such a page, or an article's own address, or none.
+
+It is plain text, without markup. The words of the marks sent at once are at
+most 3000 UTF-16 units, and the whole text into Svar at most 4000. A longer
+one is refused with a word about why; it is never cut.
 
 ### Into a chat in Svar
 
-The text above goes into the field where one writes, in the chat the reader
-picks, and is not sent until they press send. Whatever opens Svar this way is
-not to be trusted: any web page can do it. So it never sends by itself, and a
-text over 8000 units is refused.
+The reader picks the chat in Svar, and the text goes into the field where one
+writes. It is not sent until they press send. Any web page can open Svar this
+way, so Svar never sends by itself.
 
 - **On the phone**: `ACTION_SEND`, `text/plain`, with the text in
-  `EXTRA_TEXT` and no subject. The phone's reader sends it so, and so does
-  the browser when the web calls `navigator.share({text})`.
-- **On the Mac**: `eg.svar:/share?text=…`, the text in UTF-8 and
+  `EXTRA_TEXT` and no subject. The phone's reader does it, and so does the
+  browser, through `navigator.share({text})`.
+- **On the Mac**: `eg.svar:/share?text=…&url=…`, in UTF-8 and
   percent-encoded: a space is `%20`, a new line `%0A`, a plus `%2B`; `+` is
-  only a plus. Unknown parameters are ignored. The web copies the text
-  first, so nothing is lost where no Svar answers.
+  only a plus. `url` is `http` or `https`, and is left out when there is no
+  link, or more than one. The link stands in `text` too, so Svar must not add
+  it again. Parameters it does not know are ignored.
 
-### Back to the place
+A browser does not say whether anything opened, so «Kopier» stands beside it.
 
-    GET /place/{book}/{block}
+### As a page
 
-sends a signed-in reader on to the page the block is on now, or to the
-title page when the block is gone; 404 for a book they don't have. It is the
-same address for every kind of book, and lasts when the parts are renumbered.
+A page with the chosen words, author, title and place, and the notes if they
+were chosen, for anyone with the address. It says nothing about which book in
+the library it is, and has no way into it.
 
-It is not in the text above: a friend has no way in, and an excerpt gives
-none. It is for the reader's own use, as in a chat with oneself, and then
-stands on a line of its own, last. When a message in Svar has an address that
-begins with the library's own and `/place/`, a tap opens the reader there. If
-the book is not on the phone it is fetched first; if it can't be, the address
-opens in the browser.
+    POST   /api/v1/excerpts        {marks:["m-…"], notes:false}
+                                   201 {id, path, made, first}
+    GET    /api/v1/excerpts        [{id, made, first}], the newest first
+    DELETE /api/v1/excerpts/{id}   204: taken back, gone at once
+    GET    /excerpt/{token}        the page; no sign-in
+
+`path` is `/excerpt/` and a token, to be put after the library's address. It
+is told only once: the server keeps the token's SHA-256, which is the `id`.
+`first` is how the first excerpt begins, to know the page by.
+
+The server takes the words from the reader's own log, so send the events
+first. 404: a mark it does not have. 413: more than 3000 units of words. The
+page is a copy: it stays as it was when the mark is changed or deleted, and
+until it is taken back. `error` and `message` are as for the articles.
 
 ## Cards
 
