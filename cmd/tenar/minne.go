@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"hash/fnv"
 	"log"
+	"maps"
 	"os"
 	"os/signal"
 	"path/filepath"
@@ -311,6 +312,7 @@ func readStore(path string, every time.Duration) *uppslagsminne {
 			m.skitt = true
 		}
 		if s.History != nil { // reglane for endingane kann vera nye
+			s.History.lift(s.Heads)
 			s.History.withoutOthers(s.Heads)
 			for i, e := range s.History.Endings {
 				s.History.Endings[i].Text = shortForms(e.Class, e.Forms)
@@ -352,6 +354,14 @@ func (m *uppslagsminne) legg(nykel string, s Ordside) Ordside {
 	}
 	if s.History == nil && old.grunnform() == s.grunnform() {
 		s.History = old.History
+		// Endingane fylgjer dei danske grunnordi. Er dei nye, lyt me
+		// spyrja att, og det gamle stend so lenge.
+		if h := old.History; h != nil &&
+			!maps.Equal(old.Heads, s.Heads) {
+			again := *h
+			again.Edition = 0
+			s.History = &again
+		}
 	}
 	if m.stamps {
 		s = m.stamp(old, s)
@@ -396,9 +406,7 @@ func (m *uppslagsminne) addHistory(key string, h *wordHistory) {
 	if !ok || reflect.DeepEqual(s.History, h) {
 		return
 	}
-	if old := s.History; old != nil && h.Late && (!old.Late ||
-		len(h.Origins)+len(h.Endings) <
-			len(old.Origins)+len(old.Endings)) {
+	if s.History.knowsMore(h) {
 		return
 	}
 	s.History = h

@@ -80,8 +80,14 @@ func TestWiktionaryForDanishWithoutMeaning(t *testing.T) {
 		e.Senses[0] != "without" {
 		t.Errorf("trykt: %+v", l)
 	}
-	// Segjer han nei, er svaret seint, og merket fylgjer med.
+	// Segjer han nei, er svaret seint.
 	refuse.Store(1)
+	if s, n := look(`{"kjelder":[`+bare+`]}`, wholeStage); n != 1 ||
+		!s.Late || mark != "" {
+		t.Errorf("nei: spurde %d: %+v", n, s)
+	}
+	// Paa fyrehand vert han ikkje spurd.
+	asked.Store(0)
 	b.minne.ord = map[string]Ordside{}
 	mux := http.NewServeMux()
 	b.apiruter(mux)
@@ -90,7 +96,7 @@ func TestWiktionaryForDanishWithoutMeaning(t *testing.T) {
 	r.Header.Set("X-Prefetch", "1")
 	w := httptest.NewRecorder()
 	mux.ServeHTTP(w, r)
-	if w.Header().Get("X-Late") != "1" || mark != "1" ||
+	if w.Header().Get("X-Late") != "1" || asked.Load() != 0 ||
 		!strings.Contains(w.Body.String(), `"late":true`) {
 		t.Errorf("%v %q %s", w.Header(), mark, w.Body)
 	}

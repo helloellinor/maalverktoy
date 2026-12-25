@@ -10,6 +10,7 @@ import (
 	"errors"
 	"log"
 	"net/http"
+	"os"
 	"strings"
 	"sync"
 	"time"
@@ -30,6 +31,26 @@ func wiktionaryFile(folder, word string) string {
 		return ""
 	}
 	return path
+}
+
+// wiktionaryGøymt segjer um baae svari paa ordet ligg i lageret, so eit
+// uppslag ikkje treng nettet.
+func wiktionaryGøymt(word string) bool {
+	return wiktionaryFinst("wiktionary-tyding", word) &&
+		wiktionarySidaGøymd(word)
+}
+
+func wiktionarySidaGøymd(word string) bool {
+	return wiktionaryFinst("wiktionary", word)
+}
+
+func wiktionaryFinst(folder, word string) bool {
+	path := wiktionaryFile(folder, word)
+	if path == "" {
+		return false
+	}
+	_, err := os.Stat(path)
+	return err == nil
 }
 
 // sharing held éin spurnad um gongen for kvar nykel.
@@ -70,14 +91,25 @@ func (s *sharing) take(ctx context.Context, key string) (release func(),
 	}
 }
 
-// wiktionaryRoute er GET /wiktionary?word=: svaret fraa Wiktionary som det
-// er, paa alle maal. 204 naar ordet ikkje finst der, 503 naar me ikkje
+// wiktionaryRoute er GET /wiktionary?word=&lang=: svaret fraa Wiktionary som
+// det er, paa alle maal. Er lang eit av maali paa disken («sv») og ordet
+// ligg der, kjem det derifraa, paa det eine maalet. 204 naar ordet ikkje finst der, 503 naar me ikkje
 // veit det no.
 func wiktionaryRoute(limit time.Duration) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		word := strings.TrimSpace(r.URL.Query().Get("word"))
 		if word == "" {
 			http.Error(w, "inkje ord", http.StatusBadRequest)
+			return
+		}
+		if raw, ok := wiktionaryRaatt(r.URL.Query().Get("lang"),
+			word); ok {
+			if len(raw) == 0 {
+				w.WriteHeader(http.StatusNoContent)
+				return
+			}
+			w.Header().Set("Content-Type", jsonSlag)
+			w.Write(raw)
 			return
 		}
 		raw, err := spyrNett(r.Context(), vakt, "wiktionary", limit,

@@ -28,11 +28,30 @@ type wordHistory struct {
 
 // 1: kvar ordklassa er spurd um etter sitt eige grunnord, og «nom.» er
 // ikkje eit norrønt ord.
-const historyEdition = 1
+// 2: danske pronomen hev formene sine («min, mit, mine»).
+const historyEdition = 2
 
 // whole segjer um me kann bruka svaret utan aa spyrja att.
 func (h *wordHistory) whole() bool {
 	return !h.Late && h.Edition == historyEdition
+}
+
+// lift segjer at eit svar av utgaava 1 er godt nok: 2 er berre ny for dei
+// danske pronomeni, og resten skal ikkje hentast att.
+func (h *wordHistory) lift(heads map[string]danishHead) {
+	_, pronoun := heads["pronomen"]
+	_, determiner := heads["determinativ"]
+	if h.Edition == 1 && !pronoun && !determiner {
+		h.Edition = historyEdition
+	}
+}
+
+// knowsMore segjer um h, som er hugsa, er betre enn det nye svaret: der
+// vantar det ei ordbok.
+func (h *wordHistory) knowsMore(than *wordHistory) bool {
+	return h != nil && than.Late && (!h.Late ||
+		len(than.Origins)+len(than.Endings) <
+			len(h.Origins)+len(h.Endings))
 }
 
 type lineOrigin struct {
@@ -167,7 +186,8 @@ func (b *Bibliotek) sogaOf(ctx context.Context, side Ordside, dict string,
 	}
 	now, there := b.minne.hent(dict + "|" + side.Ord)
 	if ok && there && len(side.Kjelder) > 0 &&
-		now.grunnform() == side.grunnform() {
+		now.grunnform() == side.grunnform() &&
+		maps.Equal(now.Heads, side.Heads) {
 		b.minne.addHistory(dict+"|"+side.Ord, historyOf(s))
 	}
 	return s, ok
@@ -276,6 +296,18 @@ func (s Soga) withDanish(stories map[string]classStory) Soga {
 				danish = t.only("dansk").about(d.class)
 			}
 		}
+		// slaaupp set «vor, vort, vore» under determinativ. Kallar alle
+		// ordbøkene ordet pronomen, stend formene der.
+		if class == "pronomen" && len(danish.Radar) == 0 &&
+			stories["determinativ"].class != d.class {
+			for _, t := range d.soga.Boygning {
+				if t.Klassa == "determinativ" &&
+					len(danish.Radar) == 0 {
+					danish = t.only("dansk").about(d.class)
+					danish.Klassa = class
+				}
+			}
+		}
 		if d.ok {
 			for i, t := range s.Boygning {
 				if is(t) && len(t.only("dansk").about(d.class).
@@ -337,7 +369,8 @@ func (s Soga) withClasses(other []classStory) Soga {
 
 // withHistory legg upphavet og endingane attaat svaret. ok er usant naar
 // noko vantar endaa. Er s fraa fyrste umgangen, kann grunnforma vera feil,
-// og upphavet lyt venta paa den neste.
+// og upphavet lyt venta paa den neste. Paa fyrehand spyr me ikkje: /soga
+// kann spyrja Wiktionary um det gamle ordet.
 func (b *Bibliotek) withHistory(ctx context.Context, s Ordside,
 	book, lang string) (Ordside, bool) {
 	dict := b.bokslag(book, lang)
@@ -345,10 +378,10 @@ func (b *Bibliotek) withHistory(ctx context.Context, s Ordside,
 		s.History != nil && s.History.whole() {
 		return s, true
 	}
-	key := dict + "|" + s.Ord
 	if isPrefetch(ctx) {
-		key += "|prefetch" // eit trykk ventar ikkje paa dette
+		return s, false
 	}
+	key := dict + "|" + s.Ord
 	free := context.WithoutCancel(ctx)
 	c := b.history.start(key, func() Ordside {
 		done := s
@@ -367,6 +400,9 @@ func (b *Bibliotek) withHistory(ctx context.Context, s Ordside,
 	defer stop()
 	if !c.wait(ctx) || c.side.History == nil ||
 		c.side.grunnform() != s.grunnform() {
+		return s, false
+	}
+	if s.History.knowsMore(c.side.History) {
 		return s, false
 	}
 	s.History = c.side.History

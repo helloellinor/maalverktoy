@@ -246,23 +246,62 @@ func wiktionaryKjeder(sida *wiktionarySida) []Kjede {
 	return ut
 }
 
-// kjedeVeg er GET /kjede?ord=…
+// kjedeSida er sida hjaa Wiktionary. Ho vert spurd um éin gong, og ligg paa
+// disken sidan. Kviler Wiktionary, eller vil han ikkje svara, stend ordet i
+// køen (wiktionary_later.go).
+func kjedeSida(ctx context.Context, ord string) (*wiktionarySida, error) {
+	const frist = 15 * time.Second
+	if wiktionarySidaGøymd(ord) {
+		ctx, stogg := context.WithTimeout(ctx, frist)
+		defer stogg()
+		return wiktionaryParse(ctx, ord)
+	}
+	sida, err := spyrNett(ctx, vakt, "wiktionary", frist,
+		func(ctx context.Context) (*wiktionarySida, error) {
+			return wiktionaryParse(ctx, ord)
+		})
+	if erSein(err) {
+		later.add(ctx, laterWord{word: ord, page: true})
+	}
+	return sida, err
+}
+
+// kjedeVeg er GET /kjede?ord=…&maal=nynorsk,norrønt
+//
+// maal er dei maali den som spyrr vil hava, det beste fyrst. Ligg det
+// fyrste av deim som hev ei kjeda paa disken, vert ikkje nettet spurt.
+// Hev disken ordet, men ikkje den kjeda, spyr me Wiktionary éin gong, og
+// berre naar nokon hev trykt paa ordet. Fyre det, og naar nettet ikkje
+// svarar, kjem det disken hev, med «late».
 func kjedeVeg(w http.ResponseWriter, r *http.Request) {
 	ord := strings.TrimSpace(r.URL.Query().Get("ord"))
 	if ord == "" {
 		http.Error(w, "inkje ord", http.StatusBadRequest)
 		return
 	}
-	ctx, stogg := context.WithTimeout(r.Context(), 15*time.Second)
-	defer stogg()
-	sida, err := wiktionaryParse(ctx, ord)
-	if err != nil {
-		http.Error(w, err.Error(), http.StatusBadGateway)
-		return
+	disk, finst, nok := kjederPaaDisk(ord, r.URL.Query().Get("maal"))
+	kjeder, late := disk, false
+	ahead, _ := r.Context().Value(prefetchKey{}).(bool)
+	switch {
+	case nok:
+	case finst && ahead && !wiktionarySidaGøymd(ord):
+		late = true
+	default:
+		sida, err := kjedeSida(r.Context(), ord)
+		switch {
+		case err == nil:
+			kjeder = wiktionaryKjeder(sida)
+		case finst:
+			late = true
+		default:
+			http.Error(w, err.Error(), http.StatusBadGateway)
+			return
+		}
 	}
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	json.NewEncoder(w).Encode(struct {
 		Ord    string  `json:"ord"`
 		Kjeder []Kjede `json:"kjeder"`
-	}{ord, wiktionaryKjeder(sida)})
+		Late   bool    `json:"late,omitempty"`
+	}{ord, kjeder, late})
 }

@@ -38,6 +38,10 @@ var foreignChains = map[string][]string{
 // language itself: Svensk ordbok and SAOL.
 var ownDictionary = map[string]string{"sv": "svenska"}
 
+// olderDictionary explains it as it was: Dalin, 1850–53. It lies on
+// slaaupp's own disk, so it answers when the other does not.
+var olderDictionary = map[string]string{"sv": "dalin"}
+
 // fullDictionary explains every word. SAOL is a spelling list, and has a
 // meaning only where the word is rare.
 const fullDictionary = "Svensk ordbok"
@@ -88,12 +92,16 @@ func (b *Bibliotek) lookUpForeign(ctx context.Context, word,
 	lang string) Ordside {
 	key := lang + "|" + word
 	old, there := b.minne.hent(key)
-	if there && old.heil() {
+	if there && old.enough(ctx) {
 		return old
 	}
 	page := Ordside{Ord: word, Utg: ordutgaave}
 	var failed error
-	for _, form := range foreignForms(word) {
+	forms := foreignForms(word)
+	if isPrefetch(ctx) { // Wiktionary waits for a touch
+		forms = nil
+	}
+	for _, form := range forms {
 		found, lemma, err := b.foreignEntry(ctx, form, lang)
 		if err != nil {
 			failed = err
@@ -124,16 +132,20 @@ func (b *Bibliotek) lookUpForeign(ctx context.Context, word,
 		}
 		page.Late, page.Missing = true, true
 	}
-	return b.minne.legg(key, page)
+	return b.remember(ctx, key, page)
 }
 
 // askOwn puts the language's own dictionary first on the page. It knows
 // base forms only, so Wiktionary's lemma is asked for before the word.
 func (b *Bibliotek) askOwn(ctx context.Context, page *Ordside,
 	lang string) {
-	source := ownDictionary[lang]
+	source, older := ownDictionary[lang], olderDictionary[lang]
 	if source == "" {
 		return
+	}
+	sources := source
+	if older != "" {
+		sources += "," + older
 	}
 	forms := foreignForms(page.Ord)
 	if page.Form != "" {
@@ -141,7 +153,7 @@ func (b *Bibliotek) askOwn(ctx context.Context, page *Ordside,
 	}
 	var late atomic.Bool
 	for _, form := range forms {
-		found, err := b.tydingar(ctx, form, source, &late)
+		found, err := b.tydingar(ctx, form, sources, &late)
 		if err != nil {
 			late.Store(true)
 			break
@@ -155,7 +167,7 @@ func (b *Bibliotek) askOwn(ctx context.Context, page *Ordside,
 			})
 		}
 		page.Kjelder = ordna(append(found, page.Kjelder...),
-			[]string{source, "wiktionary"})
+			[]string{source, older, "wiktionary"})
 		break
 	}
 	if late.Load() {
@@ -213,7 +225,8 @@ func (b *Bibliotek) foreignChain(ctx context.Context, word,
 func (b *Bibliotek) wiktionary(ctx context.Context, word,
 	lang string) ([]wiktionaryEntry, error) {
 	r, err := http.NewRequestWithContext(ctx, http.MethodGet,
-		b.ordbok+"/wiktionary?word="+url.QueryEscape(word), nil)
+		b.ordbok+"/wiktionary?word="+url.QueryEscape(word)+
+			"&lang="+url.QueryEscape(lang), nil)
 	if err != nil {
 		return nil, err
 	}

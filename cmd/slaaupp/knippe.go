@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -65,6 +66,78 @@ type Knippe struct {
 // men eit register, og kvart knippe kostar eit nytt uppslag i kvar
 // ordbok som fører maalet.
 const knippeMaks = 3
+
+// knippeSpurnader er kor mange ord éi nettkjelda fær i ein umgang.
+const knippeSpurnader = 3
+
+// knippeSpurnad er eitt ord til éi kjelda, og kven som vil hava svaret:
+// ordbokapi svarar for baade nynorsk og bokmaal.
+type knippeSpurnad struct {
+	lemma string
+	til   []knippeMaal
+}
+
+type knippeMaal struct {
+	maal   string
+	flid   int
+	klassa ordklassa
+}
+
+// knippeRekkja er maali i den rekkja dei vert spurde.
+var knippeRekkja = []string{"nynorsk", "bokmål", "svensk", "dansk",
+	"islandsk", "føroysk"}
+
+// knippeOrd gjev dei ordi kjelda skal spyrjast um, ordet sjølv fyrst.
+func knippeOrd(kjelda, ord string, knippen []Knippe) []knippeSpurnad {
+	var ut []knippeSpurnad
+	for _, k := range knippen {
+		if k.Uankra {
+			continue // same strengen — fyrste umgangen tok honom alt.
+		}
+		for _, maal := range knippeRekkja {
+			lemma := k.Fyrste(maal)
+			if lemma == "" || strings.EqualFold(lemma, ord) ||
+				!finst(knippeKjeldor[maal], kjelda) {
+				continue
+			}
+			// Wiktionary svarar 429 etter eit titals ord, og daa misser
+			// ordet vaart upphavet sitt. Dei islandske ordi er ikkje
+			// verde det; ISLEX hev deim alt. Fraa disken er dei gratis.
+			if kjelda == "wiktionary" && !wiktionaryGøymt(lemma) &&
+				!wiktionaryHeil(lemma) {
+				continue
+			}
+			i := slices.IndexFunc(ut, func(s knippeSpurnad) bool {
+				return strings.EqualFold(s.lemma, lemma)
+			})
+			if i < 0 {
+				i, ut = len(ut), append(ut, knippeSpurnad{lemma: lemma})
+			}
+			ut[i].til = append(ut[i].til, knippeMaal{maal, k.Flid,
+				islexOrdklassa(k.Ordklasse)})
+		}
+	}
+	return ut
+}
+
+// uppslag gjev kvart knippe sine uppslag: berre normerne som høyra til
+// maalet ISLEX peika paa, og berre den ordklassa ISLEX sa. Sjaa Held.
+func (s knippeSpurnad) uppslag(alle []Uppslag) []Uppslag {
+	var ut []Uppslag
+	for _, t := range s.til {
+		for _, u := range alle {
+			if !finst(knippeNormer[t.maal], u.Maal) ||
+				t.klassa != klasseUkjend && u.Klassa != klasseUkjend &&
+					u.Klassa != t.klassa {
+				continue
+			}
+			u.Knippe = t.flid
+			u.Kjelde += " ← ISLEX " + s.lemma
+			ut = append(ut, u)
+		}
+	}
+	return ut
+}
 
 // knippeMaali er maali eit knippe kann halda lemma for, med ISLEX-koden
 // sin. Islandsk fyrst — der er uppslagsordet sjølv.
@@ -225,7 +298,34 @@ func finnKnippe(ord, jamfor string) ([]Knippe, bool) {
 	if len(ut) > knippeMaks {
 		ut = ut[:knippeMaks]
 	}
-	return ut, true
+	return utanSameord(ut), true
+}
+
+// utanSameord tek burt dei knippi som er same ordet vaart um att. Islandsk
+// hev «hestur», «hross» og «klár», men «hest» er eitt ord, og det fyrste
+// knippet hev alt fenge uppslagi. Svensk «bok» er framleis tvo: det eine
+// er «bøk» hjaa oss.
+func utanSameord(knippen []Knippe) []Knippe {
+	var ut []Knippe
+	for _, k := range knippen {
+		if !slices.ContainsFunc(ut, k.sameord) {
+			ut = append(ut, k)
+		}
+	}
+	return ut
+}
+
+func (k Knippe) sameord(a Knippe) bool {
+	if k.Ordklasse != a.Ordklasse {
+		return false
+	}
+	for _, maal := range []string{"nynorsk", "bokmål", "svensk", "dansk"} {
+		l := k.Fyrste(maal)
+		if l == "" || !strings.EqualFold(l, a.Fyrste(maal)) {
+			return false
+		}
+	}
+	return true
 }
 
 // knippeTreff segjer kor godt knippet svarar til uppslagsordet. Laagt
@@ -308,70 +408,55 @@ func uankraKnippe(ord string) Knippe {
 //
 // Knippet tek burt grunnen til baae. Kvart knippe er eitt ord, so tvo
 // lemma i same maalet er tvo *tavlor* og ikkje ei røys i ei rute.
+//
+// Dei andre ordbøkerne ligg paa nettet, og eitt uppslag skal ikkje verta
+// til tjuge spurnader. Difor fær kvar kjelda eitt ord um gongen, kvart ord
+// berre éin gong, og høgst knippeSpurnader i alt. Ei kjelda som nett hev
+// nekta, fær fred, og det gjer alle naar ingen hev trykt paa ordet.
 func knippeUmgangen(ctx context.Context, valde []kjelde, svar []Svar, ord string, knippen []Knippe) {
-	var laas sync.Mutex
 	var vent sync.WaitGroup
-
-	// Ei kjelda som var for sein i ein tidlegare umgang, spyr me ikkje.
-	sein := make([]bool, len(svar))
-	for i := range svar {
-		sein[i] = svar[i].Sein
-	}
-
-	for _, k := range knippen {
-		if k.Uankra {
-			continue // same strengen — fyrste umgangen tok honom alt.
-		}
-		for maal := range knippeNormer {
-			lemma := k.Fyrste(maal)
-			if lemma == "" || strings.EqualFold(lemma, ord) {
-				continue
-			}
-			for i := range valde {
-				namn := valde[i].namn
-				if sein[i] ||
-					!finst(knippeKjeldor[maal], namn) {
-					continue
+	paaFyrehand, _ := ctx.Value(prefetchKey{}).(bool)
+	for i := range valde {
+		spurnader := knippeOrd(valde[i].namn, ord, knippen)
+		if valde[i].nett {
+			// Det som ligg paa disken, kostar ingen ting.
+			var disk, nett []knippeSpurnad
+			for _, s := range spurnader {
+				if valde[i].heil != nil && valde[i].heil(s.lemma) {
+					disk = append(disk, s)
+				} else {
+					nett = append(nett, s)
 				}
-				vent.Add(1)
-				go func(i, flid int, maal, lemma string, kl ordklassa) {
-					defer vent.Done()
-					nytt, err := valde[i].spyr(ctx, lemma)
-					if nytt.Sein || erSein(err) {
-						laas.Lock()
-						svar[i].Sein = true
-						laas.Unlock()
-					}
-					if err != nil {
-						return
-					}
-					var hentad []Uppslag
-					for _, u := range nytt.Uppslag {
-						// Berre normerne som høyra til maalet ISLEX
-						// peika paa. Slær me upp «køyra» hjaa
-						// ordbokapi, kjem baade nynorsk og bokmaal
-						// att, og bokmaalet sa ISLEX inkje um her.
-						if !finst(knippeNormer[maal], u.Maal) {
-							continue
-						}
-						// ... og berre den ordklassa ISLEX sa. Sjaa Held.
-						if kl != klasseUkjend && u.Klassa != klasseUkjend && u.Klassa != kl {
-							continue
-						}
-						u.Knippe = flid
-						u.Kjelde += " ← ISLEX " + lemma
-						hentad = append(hentad, u)
-					}
-					if len(hentad) == 0 {
-						return
-					}
-					laas.Lock()
+			}
+			// Ei kjelda som var for sein i ein tidlegare umgang, spyr me
+			// ikkje, og ikkje ei som svara med ein feil.
+			if paaFyrehand || svar[i].Sein || svar[i].Feil != "" {
+				nett = nil
+			}
+			spurnader = append(disk,
+				nett[:min(len(nett), knippeSpurnader)]...)
+		}
+		vent.Add(1)
+		go func() {
+			defer vent.Done()
+			for _, s := range spurnader {
+				nytt, err := valde[i].spyr(ctx, s.lemma)
+				if nytt.Sein || erSein(err) {
+					svar[i].Sein = true
+				}
+				if err != nil {
+					return
+				}
+				hentad := s.uppslag(nytt.Uppslag)
+				if len(hentad) > 0 {
 					svar[i].Uppslag = append(svar[i].Uppslag, hentad...)
 					svar[i].Merknad = ""
-					laas.Unlock()
-				}(i, k.Flid, maal, lemma, islexOrdklassa(k.Ordklasse))
+				}
+				if nytt.Sein {
+					return
+				}
 			}
-		}
+		}()
 	}
 	vent.Wait()
 

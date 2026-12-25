@@ -80,7 +80,7 @@ func maalgruppa(namn string) string {
 	switch namn {
 	case "dansk":
 		return "dansk"
-	case "svenska", "svensk":
+	case "svenska", "svensk", "dalin":
 		return "svensk"
 	case "aasen", "ordbank", "ordbokapi", "naob", "maallekken",
 		"wiktionary", "Aasen", "NAOB", "nynorsk", "bokmål":
@@ -117,6 +117,7 @@ func andreSvar(ctx context.Context, valde []kjelde, svar []Svar,
 	// fleire: «fór» er verbet «fare», og aldri namnordet.
 	eigne := map[ordklassa]bool{}
 	var tome []int
+	sjoelv := map[int]bool{} // kjeldone som fann grunnformi sjølve
 	for i := range svar {
 		s := &svar[i]
 		if g := maalgruppa(s.Kjelde); g == "norsk" || g == "dansk" {
@@ -131,6 +132,7 @@ func andreSvar(ctx context.Context, valde []kjelde, svar []Svar,
 			func(b Bolk) bool { return b.Nemner })
 		if len(s.Bolkar) == 0 {
 			tome = append(tome, i)
+			sjoelv[i] = len(valde[i].eigneGrunnformer(ord)) > 0
 		}
 	}
 	// Dei norske kjeldone spyr me berre um norske grunnformer. Dei hine
@@ -142,6 +144,9 @@ func andreSvar(ctx context.Context, valde []kjelde, svar []Svar,
 		return fører(k) || gjeld(k, form)
 	})
 	for _, i := range tome {
+		if sjoelv[i] {
+			continue
+		}
 		s := &svar[i]
 		if !fører(s.Kjelde) {
 			fann := len(s.Uppslag)

@@ -5,6 +5,9 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -107,6 +110,83 @@ func TestHistoryLate(t *testing.T) {
 	b.minne.addHistory("nn|gvelv", &wordHistory{Late: true})
 	if s, _ := b.minne.hent("nn|gvelv"); len(s.History.Origins) != 1 {
 		t.Error("a poorer answer took the place of a better")
+	}
+}
+
+// «min» is under «jeg» in Danish. A Nynorsk book has no use for a table
+// with only that.
+func TestDanishPronounsInDanishBooksOnly(t *testing.T) {
+	var svar sogaSvar
+	err := json.Unmarshal([]byte(`{"ord":"gvin","upphav":[{"klassa":
+		"pronomen","rot":{"maal":"norrønt","ord":"gvinn"}}],
+		"matriser":[{"klassa":"pronomen","kolonnor":[{"maal":"nynorsk"},
+		{"maal":"dansk"}],"radar":[
+		{"bolk":"bøygning","namn":"nominativ","ruter":[{"tekst":""},
+		{"tekst":"gveg"}]},
+		{"bolk":"bøygning","namn":"akkusativ","ruter":[{"tekst":""},
+		{"tekst":"gvig"}]},
+		{"bolk":"tyding","namn":"tyding","ruter":[{"tekst":"ein"},
+		{"tekst":"to"}]}]}]}`), &svar)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for dict, want := range map[string]string{"nn": "gvin", "aasen": "gvin",
+		"nb": "gvin", "ibsen": "gveg"} {
+		s := byggSoga(svar.forBook(dict))
+		if s.Upphav[0].Ord != want ||
+			(len(s.Boygning) == 1) != (dict == "ibsen") {
+			t.Errorf("%s: %+v", dict, s)
+		}
+	}
+}
+
+// The origin is asked for again when the rules are new. Does a dictionary
+// refuse then, the reader keeps what was known.
+func TestRefusedHistoryKeepsTheOld(t *testing.T) {
+	b, _ := historyBooks(t, `,"late":["wiktionary"]`, 0)
+	ask := `{"lang":"nn","form":"gvelv"}`
+	askWord(t, b, ask)
+	b.sogaminne.Lock()
+	b.sogaminne.ord = nil
+	b.sogaminne.Unlock()
+	s, _ := b.minne.hent("nn|gvelv")
+	old := *s.History
+	old.Late, old.Edition = false, historyEdition-1
+	old.Origins = append(old.Origins, lineOrigin{Class: "gjerningord"})
+	s.History = &old
+	b.minne.Lock() // the first look-up may still be running
+	b.minne.ord["nn|gvelv"] = s
+	b.minne.Unlock()
+	r, l := askWord(t, b, ask)
+	if len(l.Origins) != 2 || !l.Late || r.Header.Get("X-Late") != "1" {
+		t.Errorf("%v %+v", r.Header, l)
+	}
+}
+
+// Edition 2 is new for Danish pronouns only. The rest is not asked again.
+func TestLiftHistory(t *testing.T) {
+	dir := t.TempDir()
+	word := func(class string, edition int) Ordside {
+		return Ordside{Utg: ordutgaave, Heads: map[string]danishHead{
+			class: {Danish: "gvin"}},
+			History: &wordHistory{Edition: edition}}
+	}
+	raatt, _ := json.Marshal(map[string]Ordside{
+		"ibsen|gvin": word("pronomen", 1),
+		"ibsen|gver": word("determinativ", 1),
+		"ibsen|gvus": word("namnord", 1),
+		"ibsen|gvas": word("namnord", 0),
+		"nn|gvelv": {Utg: ordutgaave,
+			History: &wordHistory{Edition: 1}},
+	})
+	os.WriteFile(filepath.Join(dir, "uppslag.json"), raatt, 0o644)
+	m := lesMinne(dir)
+	for key, want := range map[string]bool{"ibsen|gvin": false,
+		"ibsen|gver": false, "ibsen|gvus": true, "ibsen|gvas": false,
+		"nn|gvelv": true} {
+		if s, _ := m.hent(key); s.History.whole() != want {
+			t.Errorf("%s: %+v", key, s.History)
+		}
 	}
 }
 
@@ -235,5 +315,28 @@ func TestOriginsOfTheOtherClasses(t *testing.T) {
 	if len(o) != 2 || o[0].Word != "å gvelve" || o[1].Class != "namnord" ||
 		o[1].Chain[0].Word != "gvelfr" || len(s.History.Origins) != 1 {
 		t.Errorf("%+v", o)
+	}
+}
+
+// «vor, vort, vore» stend under fana ordet hev i boki, òg naar det er
+// pronomen. Hev ordet ei fane for determinativ, stend dei berre der.
+func TestDanishPossessiveForms(t *testing.T) {
+	table := SogaTabell{Klassa: "determinativ", Spaltor: []string{"dansk"}}
+	for _, r := range [][2]string{{"hankjøn", "gvor"},
+		{"inkjekjøn", "gvort"}, {"fleirtal", "gvore"}} {
+		table.Radar = append(table.Radar, SogaRad{Namn: r[0], Vis: r[0],
+			Ruter: [][]string{{r[1]}}})
+	}
+	story := classStory{class: "gvor", ok: true,
+		soga: Soga{Boygning: []SogaTabell{table}}}
+	for want, stories := range map[string]map[string]classStory{
+		"pronomen":     {"pronomen": story},
+		"determinativ": {"pronomen": story, "determinativ": story},
+	} {
+		b := Soga{}.withDanish(stories).Boygning
+		if len(b) != 1 || b[0].Klassa != want ||
+			!slices.Equal(b[0].Former, []string{"gvor", "gvort", "gvore"}) {
+			t.Errorf("%s: %+v", want, b)
+		}
 	}
 }

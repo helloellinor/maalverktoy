@@ -67,6 +67,7 @@ func gøymd(t *testing.T, namn, ord, tekst string) {
 }
 
 func eigenBuffer(t *testing.T) {
+	t.Setenv("SLAAUPP_WIKTIONARY", "/finst/ikkje")
 	t.Setenv("HOME", t.TempDir())
 	t.Setenv("XDG_CACHE_HOME", t.TempDir())
 }

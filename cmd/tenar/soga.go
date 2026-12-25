@@ -179,9 +179,6 @@ type sogaPost struct {
 	svar  sogaSvar
 	sitat bool      // sitati som kjem etterpaa, er med
 	til   time.Time // ei ordbok vantar: spyr att etter dette
-	// prefetch: ingen hadde trykt paa ordet. Gjer nokon det, og vantar
-	// noko, spyr me att med ein gong, so ordet kjem fremst i køen.
-	prefetch bool
 }
 
 type sogaMinne struct {
@@ -217,16 +214,14 @@ func (b *Bibliotek) soga(ctx context.Context, ord, dict string,
 	sporsmaal := "?quotes=0&frist=" + sogaFrist + "&ord=" +
 		url.QueryEscape(ord)
 	p, ok := b.sogaminne.hent(ord)
-	if !ok || p.prefetch && !p.til.IsZero() && !isPrefetch(ctx) {
-		n := sogaPost{prefetch: isPrefetch(ctx)}
+	if !ok {
+		var n sogaPost
 		err := b.hentJSON(ctx, b.ordbok+"/soga"+sporsmaal, &n.svar)
-		if err != nil && !ok {
+		if err != nil {
 			return Soga{}, false
 		}
-		if err == nil {
-			p = n
-			b.sogaminne.legg(ord, &p, p.svar.Late)
-		}
+		p = n
+		b.sogaminne.legg(ord, &p, p.svar.Late)
 	}
 	if quotes && !p.sitat {
 		var fleire sogaSvar
@@ -265,10 +260,35 @@ func smallWord(class string) bool {
 	return class == "pronomen" || class == "determinativ"
 }
 
+// danishSmallWord segjer um eit smaaord berre hev danske former: «min»
+// er ei form av «jeg» der, og ikkje hjaa oss.
+func (m sogaMatrise) danishSmallWord() bool {
+	danish := false
+	for _, r := range m.Radar {
+		if r.Bolk != "bøygning" {
+			continue
+		}
+		for i, c := range r.Ruter {
+			if i >= len(m.Kolonnor) || c.Tekst == "" {
+				continue
+			}
+			if m.Kolonnor[i].Maal != "dansk" {
+				return false
+			}
+			danish = true
+		}
+	}
+	return danish && smallWord(m.Klassa)
+}
+
 // forBook set bokmaalsformene fyrst i danske og bokmaalsbøker, og lèt
 // upphavet til smaaordi fylgja bokmaalet. svar er i minnet, so det vert
 // ikkje rørt.
 func (svar sogaSvar) forBook(dict string) sogaSvar {
+	if dict != "ibsen" {
+		svar.Matriser = slices.DeleteFunc(slices.Clone(svar.Matriser),
+			sogaMatrise.danishSmallWord)
+	}
 	if dict != "ibsen" && dict != "nb" {
 		return svar
 	}

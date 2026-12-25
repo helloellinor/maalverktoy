@@ -40,23 +40,21 @@ func sogaVeg(tid time.Duration) http.HandlerFunc {
 		if q.Get("quotes") == "0" {
 			valde, _ = delAttpaa(valde)
 		}
-		// Yver nettet gjev ISLEX berre jamningar, og dei er ikkje med
-		// her. Er han burte, skal ikkje svaret vera «late» for det.
-		if _, base := finnIslexBase(); !base {
-			valde = slices.DeleteFunc(valde, func(k kjelde) bool {
-				return k.namn == "islex"
-			})
-		}
+		// ISLEX gjev berre jamningar, og dei er andre ord: «hus» er
+		// «gard» og «hylster». Lesaren skal ikkje hava bøygningi og
+		// upphavet deira under ordet sitt.
+		valde = slices.DeleteFunc(valde, func(k kjelde) bool {
+			return k.namn == "islex"
+		})
 		ctx, stogg := context.WithTimeout(r.Context(),
 			fristAv(q.Get("frist"), tid))
 		defer stogg()
 		ctx = articlesParam(ctx, q)
 
 		jamfor := strings.TrimSpace(q.Get("jamfor"))
-		knippen, _ := finnKnippe(ord, jamfor)
+		knippen := []Knippe{uankraKnippe(ord)}
 		svar := spyrAlle(ctx, valde, ord)
 		andreSvar(ctx, valde, svar, ord)
-		knippeUmgangen(ctx, valde, svar, ord, knippen)
 		norroentUmgangen(ctx, valde, svar, ord)
 
 		ut := SogaSvar{

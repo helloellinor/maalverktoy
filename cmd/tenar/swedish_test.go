@@ -10,7 +10,7 @@ import (
 )
 
 // A Swedish word is explained in Swedish first, by the base form that
-// Wiktionary gives, and in English after that.
+// Wiktionary gives: today's dictionary, then Dalin. English comes last.
 func TestSwedishLookup(t *testing.T) {
 	var asked []string
 	refuse, silent, refuseBase := false, false, false
@@ -22,9 +22,15 @@ func TestSwedishLookup(t *testing.T) {
 			asked = append(asked, q.Get("ord")+" "+q.Get("kjelder"))
 			switch {
 			case silent:
-				io.WriteString(w, `{"kjelder":[],"late":["svenska"]}`)
+				io.WriteString(w, `{"kjelder":[{"kjelde":"dalin",`+
+					`"uppslag":[{"lemma":"gvicka","klassa":"namnord",`+
+					`"ordbok":"Dalin","tydingar":["Liten gva."]}]}],`+
+					`"late":["svenska"]}`)
 			case q.Get("ord") == "gvicka":
-				io.WriteString(w, `{"kjelder":[{"kjelde":"svenska",`+
+				io.WriteString(w, `{"kjelder":[{"kjelde":"dalin",`+
+					`"uppslag":[{"lemma":"gvicka","klassa":"namnord",`+
+					`"ordbok":"Dalin","tydingar":["Liten gva."]}]},`+
+					`{"kjelde":"svenska",`+
 					`"uppslag":[{"lemma":"gvicka",`+
 					`"klassa":"gjerningord","ordbok":"SAOL",`+
 					`"tydingar":["laga gvor"]},{"lemma":"gvicka",`+
@@ -35,6 +41,9 @@ func TestSwedishLookup(t *testing.T) {
 				io.WriteString(w, `{"kjelder":[]}`)
 			}
 		case "/wiktionary":
+			if q.Get("lang") == "" {
+				t.Errorf("lang: %s", r.URL)
+			}
 			switch {
 			case refuse, refuseBase && q.Get("word") == "gvicka":
 				http.Error(w, "", http.StatusServiceUnavailable)
@@ -62,15 +71,14 @@ func TestSwedishLookup(t *testing.T) {
 	}
 
 	p := look("gvickan", "sv")
-	if len(p.Kjelder) != 2 || p.Kjelder[0].Kjelde != "svenska" ||
-		p.Kjelder[1].Kjelde != "wiktionary" || p.Late {
+	if sources(p) != "svenska dalin wiktionary" || p.Late {
 		t.Fatalf("%+v", p)
 	}
 	u := p.Kjelder[0].Uppslag
 	if u[0].Tydingar[0] != "en liten gva" || len(u[0].Doeme) != 1 {
 		t.Errorf("Svensk ordbok is not first: %+v", u)
 	}
-	if l := strings.Join(asked, ","); l != "gvicka svenska" {
+	if l := strings.Join(asked, ","); l != "gvicka svenska,dalin" {
 		t.Errorf("asked for %s", l)
 	}
 	if pl := p.Plator(); pl[0].Tyding != "en liten gva" {
@@ -81,23 +89,32 @@ func TestSwedishLookup(t *testing.T) {
 	}
 
 	silent = true
-	if p = look("gvickan", "sv"); !p.Late || len(p.Kjelder) != 1 {
+	if p = look("gvickan", "sv"); !p.Late ||
+		sources(p) != "dalin wiktionary" {
 		t.Errorf("svenska.se was silent: %+v", p)
 	}
 	silent, refuse = false, true
 	if p = look("gvicka", "sv"); !p.Late || p.Feil != "" ||
-		len(p.Kjelder) != 1 || p.Kjelder[0].Kjelde != "svenska" {
+		sources(p) != "svenska dalin" {
 		t.Errorf("Wiktionary refused: %+v", p)
 	}
 	refuse, refuseBase = false, true
 	if p = look("gvickan", "sv"); !p.Late || p.Form != "gvicka" ||
-		len(p.Kjelder) != 1 || p.Kjelder[0].Kjelde != "svenska" {
+		sources(p) != "svenska dalin" {
 		t.Errorf("Wiktionary gave the base form, and no more: %+v", p)
 	}
 	refuse = true
 	if p = look("gvok", "sv"); p.Feil != noAnswer {
 		t.Errorf("no one knew it, and one refused: %+v", p)
 	}
+}
+
+func sources(p Ordside) string {
+	var ut []string
+	for _, k := range p.Kjelder {
+		ut = append(ut, k.Kjelde)
+	}
+	return strings.Join(ut, " ")
 }
 
 // Stored answers that lack the Swedish dictionary, or have an origin that

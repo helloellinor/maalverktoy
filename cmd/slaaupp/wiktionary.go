@@ -44,25 +44,50 @@ const wiktionaryMaksTydingar = 4
 const wiktionaryMaksDøme = 2
 
 type wiktionaryArtikkel struct {
-	PartOfSpeech string `json:"partOfSpeech"`
-	Language     string `json:"language"`
-	Definitions  []struct {
-		Definition     string `json:"definition"`
-		ParsedExamples []struct {
-			Example     string `json:"example"`
-			Translation string `json:"translation"`
-		} `json:"parsedExamples"`
-	} `json:"definitions"`
+	PartOfSpeech string             `json:"partOfSpeech"`
+	Language     string             `json:"language"`
+	Definitions  []wiktionaryTyding `json:"definitions"`
+}
+
+type wiktionaryTyding struct {
+	Definition     string           `json:"definition"`
+	ParsedExamples []wiktionaryDøme `json:"parsedExamples"`
+}
+
+type wiktionaryDøme struct {
+	Example     string `json:"example"`
+	Translation string `json:"translation"`
+}
+
+// wiktionaryFunn er det me hev lese um eit ord, fraa nettet eller fraa
+// disken, for kvart maal.
+type wiktionaryFunn struct {
+	ord      string
+	artiklar map[string][]wiktionaryArtikkel
+	upphav   map[string]string
+	fleire   map[string]bool // meir enn ein etymologibolk
+	// originClass er ordklassa upphavet høyrer til. Berre disken veit det.
+	originClass map[string]ordklassa
+	former      map[string]map[ordklassa]map[slot][]string
+	kjoen       map[string]string
+	feil        error // etymologi og bøygning kom ikkje
 }
 
 // sokWiktionary hentar tydingarne for ordet og siktar deim ned til dei
 // maali som er verde noko for landsmaalet.
+//
+// Norrønt og nynorsk kjem fraa disken naar ordet ligg der. Nettet svarar for
+// dei hine maali.
 func sokWiktionary(ctx context.Context, ord string) (Svar, error) {
+	disk := wiktionaryFunnPaaDisk(ord)
 	raatt, err := wiktionaryTydingar(ctx, ord)
 	if err != nil {
 		return Svar{}, err
 	}
 	if len(raatt) == 0 {
+		if len(disk.artiklar) > 0 {
+			return disk.svar(), nil
+		}
 		return Svar{Merknad: "ikkje funne"}, nil
 	}
 	// Svaret er ein tabell nykla paa wiki-koden; alle artiklarne ligg samla
@@ -72,33 +97,19 @@ func sokWiktionary(ctx context.Context, ord string) (Svar, error) {
 		return Svar{}, fmt.Errorf("tolka svaret: %w", err)
 	}
 
-	vil := map[string]int{}
-	for i, m := range wiktionaryMaal {
-		vil[m] = i
-	}
-
-	// Samla artiklarne per maal, og hald maali i den rekkjefylgdi me sette
-	// deim upp i — nynorsk fyrst, so dei gamle stigi, so grannarne.
-	type gruppa struct {
-		rang     int
-		artiklar []wiktionaryArtikkel
-	}
-	grupper := map[string]*gruppa{}
+	f := wiktionaryFunn{ord: ord, artiklar: map[string][]wiktionaryArtikkel{}}
 	for _, artiklar := range etter {
 		for _, a := range artiklar {
-			rang, ok := vil[a.Language]
-			if !ok {
-				continue
+			if finst(wiktionaryMaal, a.Language) &&
+				len(disk.artiklar[a.Language]) == 0 {
+				f.artiklar[a.Language] = append(f.artiklar[a.Language], a)
 			}
-			g := grupper[a.Language]
-			if g == nil {
-				g = &gruppa{rang: rang}
-				grupper[a.Language] = g
-			}
-			g.artiklar = append(g.artiklar, a)
 		}
 	}
-	if len(grupper) == 0 {
+	if len(f.artiklar) == 0 {
+		if len(disk.artiklar) > 0 {
+			return disk.svar(), nil
+		}
 		return Svar{Merknad: "inkje paa noko nordisk eller germansk maal"}, nil
 	}
 
@@ -106,15 +117,19 @@ func sokWiktionary(ctx context.Context, ord string) (Svar, error) {
 	// hentast for seg. Feilar det, gjeng resten sin gang.
 	// Eitt kall gjev baade wikiteksti (etymologien) og den teikna sida
 	// (bøygningstabellane), og svaret vert lagt i buffermappa.
-	var upphav map[string]string
-	var fleireUpphav map[string]bool
-	var former map[string]map[ordklassa]map[slot][]string
-	var formkjoen map[string]string
 	sida, sidaFeil := wiktionaryParse(ctx, ord)
-	if sidaFeil == nil {
-		upphav, fleireUpphav = wiktionaryEtymologi(sida)
-		former, formkjoen = wiktionaryFormer(sida, ord)
+	if f.feil = sidaFeil; sidaFeil == nil {
+		f.upphav, f.fleire = wiktionaryEtymologi(sida)
+		f.former, f.kjoen = wiktionaryFormer(sida, ord)
 	}
+	f.legg(disk)
+	return f.svar(), nil
+}
+
+// svar set upp svaret, med maali i rekkja fraa wiktionaryMaal: nynorsk
+// fyrst, so dei gamle stigi, so grannarne.
+func (f wiktionaryFunn) svar() Svar {
+	ord, upphav, sidaFeil := f.ord, f.upphav, f.feil
 	// Etymologien gjeld eitt ord, ikkje ei sida. «Gås» er ein fugl paa
 	// svensk og dansk, men ogso presens passiv av «gå» — og upphavet til
 	// fuglen hev ingen ting med verbet aa gjera. Difor berre ein gong per
@@ -123,11 +138,7 @@ func sokWiktionary(ctx context.Context, ord string) (Svar, error) {
 
 	var svar Svar
 	for _, maal := range wiktionaryMaal {
-		g := grupper[maal]
-		if g == nil {
-			continue
-		}
-		for _, a := range g.artiklar {
+		for _, a := range f.artiklar[maal] {
 			if b, ok := wiktionaryBolk(maal, a); ok {
 				svar.Bolkar = append(svar.Bolkar, b)
 			}
@@ -136,13 +147,13 @@ func sokWiktionary(ctx context.Context, ord string) (Svar, error) {
 				// deim, og daa fekk verbet ingen ting medan namnordet
 				// fekk alt — partisippbøygningi med.
 				if fm, ja := wiktionaryFormmaal[maal]; ja {
-					for s, v := range former[fm.maal][u.Klassa] {
-						for _, f := range v {
-							u.legg(s, f)
+					for s, v := range f.former[fm.maal][u.Klassa] {
+						for _, form := range v {
+							u.legg(s, form)
 						}
 					}
 					if u.Kjoen == "" && u.Klassa == klasseNamnord {
-						u.Kjoen = formkjoen[fm.maal]
+						u.Kjoen = f.kjoen[fm.maal]
 					}
 				}
 				svar.Uppslag = append(svar.Uppslag, *u)
@@ -150,9 +161,10 @@ func sokWiktionary(ctx context.Context, ord string) (Svar, error) {
 			// Upphavet gjeng i kolonna til maalet sjølv — svensk etymologi
 			// i den svenske kolonna, ikkje i ei eigi Wiktionary-kolonna.
 			if m, vil := wiktionaryUpphavsmaal[maal]; vil && upphav[maal] != "" &&
-				!upphavLagt[maal] && !fleireUpphav[maal] {
+				!upphavLagt[maal] && !f.fleire[maal] {
 				klassa := lesKlassa(a.PartOfSpeech)
-				if klassa != klasseUkjend {
+				of, known := f.originClass[maal]
+				if klassa != klasseUkjend && (!known || klassa == of) {
 					u := nyttUppslag(m.maal, "Wiktionary", ord, klassa, m.rang)
 					u.leggUpphav(upphav[maal])
 					svar.Uppslag = append(svar.Uppslag, *u)
@@ -181,7 +193,7 @@ func sokWiktionary(ctx context.Context, ord string) (Svar, error) {
 	if len(svar.Bolkar) == 0 {
 		svar.Merknad = "inkje paa noko nordisk eller germansk maal"
 	}
-	return svar, nil
+	return svar
 }
 
 // wiktionaryTydingar hentar tydingane frå REST-endepunktet, or

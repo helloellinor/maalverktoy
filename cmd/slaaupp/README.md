@@ -45,7 +45,7 @@ slaaupp tilfang
 | `maallekken` | Dataordlista, Uppnorskingsordlista, Norskdansk-lista | `ivaraasen.no` | ja |
 | `svenska` | SAOL og Svensk ordbok | `svenska.se/api` | ja |
 | `dansk` | DDO, DanNet og ODS | `korpus.dsl.dk`, DanNet (lokal kopi) | fyrste gong |
-| `islex` | ISLEX — islensk-nordisk ordbok, jamningar paa nynorsk, bokmaal, dansk, svensk, føroysk og finsk | `islex.arnastofnun.is` | ja |
+| `islex` | ISLEX — islensk-nordisk ordbok, jamningar paa nynorsk, bokmaal, dansk, svensk, føroysk og finsk | `bøker/nedlasta/islex/` (`cmd/tolkislex`); elles `islex.arnastofnun.is` | nei |
 | `sprotin` | Føroysk orðabók — heilt kasusparadigme, nummererte tydingar og bruksdøme | `sprotin.fo` | ja |
 
 ### DDO-upphav: `-ddo-mottak`
@@ -71,7 +71,9 @@ Ingi kake gjeng ut or lesaren, og ingen ting gjeng gjenom ein tridje part.
 ordnet.dk byrjar aa svara 202 med ei bot-utfordring naar ein spør for
 tett. Baade snutten og mottaket kjenner det att og nektar aa lagra ei
 side utan «Oprindelse» — ein tom buffer er betre enn ein gal.
-| `wiktionary` | nordiske og germanske maal | `en.wiktionary.org` | ja |
+| `wiktionary` | nordiske og germanske maal | norrønt, nynorsk, dansk, svensk og islandsk i `bøker/nedlasta/wiktionary/` (`cmd/tolkwiktionary`); `en.wiktionary.org` for ord fila ikkje hev | ja |
+| `dalin` | Dalin, svensk 1850–53 — kviler | `bøker/nedlasta/svensk/` (`cmd/tolksvensk`) | nei |
+| `soederwall` | Söderwall, gamalsvensk — kviler | same staden | nei |
 
 Aasen stend fyrst av di han er domar. Ordbanken kodar statsnynorsk — han er
 formsamling og kandidatrom, ikkje fasit. So kjem dei moderne norske
@@ -492,6 +494,21 @@ Verktøyet finn ordboki ved å ganga uppover frå mappa si, so det verkar same
 kvar det vert kalla frå. Ho ligg i `bøker/ordbok/aasen-tolka.ndjson`, og
 ikkje i git; `cmd/tolkaasen` byggjer henne. `-aasen` yverstyrer staden, og
 dernæst `SLAAUPP_AASEN`. Tenaren skriv i loggen kva fil han les.
+
+ISLEX byggjer du med `go run ./cmd/tolkislex`; `SLAAUPP_ISLEX` yverstyrer
+staden. Norrønt, nynorsk, dansk, svensk og islandsk or den engelske
+Wiktionary byggjer du med `go run ./cmd/tolkwiktionary`
+(`SLAAUPP_WIKTIONARY`): hev fila ordet, vert ikkje nettet spurt. `go run ./cmd/tolksvensk`
+(`SLAAUPP_SVENSK`) byggjer Dalin, Söderwall og ei lista som gjev
+grunnformi til kvar svensk form: `svenska` og `dalin` finn daa «flytta»
+naar du slær upp «flyttat», utan Wiktionary. Zoëga (norrønt til engelsk, 1910) er ei fil aa henta:
+
+```sh
+curl -o bøker/ordbok/zoega.xml --create-dirs https://raw.githubusercontent.com/clemsciences/old_norse_dictionary_zoega/master/zoegas/dictionary.xml
+```
+
+`SLAAUPP_ZOEGA` yverstyrer staden. Han kviler i vanlege uppslag; lesaren
+spyr honom naar teksten er norrøn, og `-berre zoega` kallar honom fram.
 
 Fullformlista til Norsk ordbank (`fullform_nn.txt.xz`) ligg ikkje i git.
 Verktøyet tek den fyrste av desse som er sett eller finst:
