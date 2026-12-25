@@ -179,6 +179,7 @@ func (f *wiktionaryFunn) legg(disk wiktionaryFunn) {
 		f.former = map[string]map[ordklassa]map[slot][]string{}
 		f.kjoen = map[string]string{}
 	}
+	f.originClass = disk.originClass
 	for maal, a := range disk.artiklar {
 		f.artiklar[maal] = a
 		f.upphav[maal], f.fleire[maal] = disk.upphav[maal], disk.fleire[maal]
@@ -193,8 +194,9 @@ func wiktionaryFunnPaaDisk(ord string) wiktionaryFunn {
 	sida := wiktionaryFunn{ord: ord,
 		artiklar: map[string][]wiktionaryArtikkel{},
 		upphav:   map[string]string{}, fleire: map[string]bool{},
-		former: map[string]map[ordklassa]map[slot][]string{},
-		kjoen:  map[string]string{}}
+		originClass: map[string]ordklassa{},
+		former:      map[string]map[ordklassa]map[slot][]string{},
+		kjoen:       map[string]string{}}
 	for _, maal := range wiktionaryMaal {
 		alle, _ := wiktionaryPaaDisk(maal, ord)
 		for _, a := range alle {
@@ -206,6 +208,7 @@ func wiktionaryFunnPaaDisk(ord string) wiktionaryFunn {
 			if sida.upphav[maal] == "" {
 				if u := diskUpphav(a); u != "" {
 					sida.upphav[maal] = u
+					sida.originClass[maal] = lesKlassa(a.Pos)
 				}
 			}
 			m, vil := wiktionaryFormmaal[maal]

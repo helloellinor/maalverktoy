@@ -20,7 +20,9 @@ const prøveKaikki = `{"word":"gvelfr","lang":"Old Norse","lang_code":"non","pos
 {"word":"snurpa","lang":"Old Norse","lang_code":"non","pos":"verb","forms":[{"form":"","source":"conjugation","tags":["table-tags"]},{"form":"snurpa","source":"conjugation","tags":["infinitive"]},{"form":"snurpr","source":"conjugation","tags":["indicative","present","singular","third-person"]},{"form":"snurp","source":"conjugation","tags":["present","second-person","singular"]},{"form":"","source":"conjugation","tags":["table-tags"]},{"form":"snurpask","source":"conjugation","tags":["infinitive"]},{"form":"snurpisk","source":"conjugation","tags":["indicative","present","singular","third-person"]}],"senses":[{"glosses":["to purse"]}]}
 {"word":"gvek","lang":"Old Norse","lang_code":"non","pos":"pron","forms":[{"form":"","source":"declension","tags":["table-tags"]},{"form":"gvek","source":"declension","tags":["nominative","first-person","singular"]},{"form":"gvu","source":"declension","tags":["nominative","second-person","singular"]},{"form":"gvit","source":"declension","tags":["nominative","first-person","dual"]},{"form":"gver","source":"declension","tags":["nominative","first-person","plural"]}],"senses":[{"glosses":["I"]}]}
 {"word":"gvelv","lang":"Norwegian Nynorsk","lang_code":"nn","pos":"noun","etymology_templates":[{"name":"inh","args":{"1":"nn","2":"non","3":"gvelfr"}}],"senses":[{"glosses":["a vault"]}]}
-{"word":"Gvelv","lang":"Norwegian Nynorsk","lang_code":"nn","pos":"name","senses":[{"glosses":["a place"]}]}`
+{"word":"Gvelv","lang":"Norwegian Nynorsk","lang_code":"nn","pos":"name","senses":[{"glosses":["a place"]}]}
+{"word":"gver","lang":"Old Norse","lang_code":"non","pos":"noun","senses":[{"glosses":["accusative of gverr"]}]}
+{"word":"gver","lang":"Old Norse","lang_code":"non","pos":"pron","etymology_templates":[{"name":"inh","args":{"1":"non","2":"gem-pro","3":"*gvaz"}}],"senses":[{"glosses":["who"]}]}`
 
 func prøveWiktionary(t *testing.T) {
 	t.Helper()
@@ -68,6 +70,14 @@ func TestWiktionaryPaaDisk(t *testing.T) {
 		!slices.Equal(u[0].Former[datFleirUb], []string{"gvelfum"}) ||
 		u[1].Upphav[0].Tekst != "arva frå urgermansk «*gvelfaz»" {
 		t.Errorf("gvelfr: %+v", u)
+	}
+
+	// Upphavet stend paa pronomenet, og ikkje paa den fyrste ordklassa.
+	for _, u := range sok("gver").Uppslag {
+		if (len(u.Upphav) > 0) != (u.Klassa == klassePronomen &&
+			len(u.Tydingar) == 0) {
+			t.Errorf("gver: %+v", u)
+		}
 	}
 
 	// Midmyndi er eit anna ord, og skal ikkje inn i tabellen.

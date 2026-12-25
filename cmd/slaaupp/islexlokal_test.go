@@ -2,8 +2,10 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -54,6 +56,33 @@ func prøveIslex(t *testing.T) string {
 	t.Cleanup(func() { islexKlient = gamal })
 	islexKlient = &http.Client{Transport: stengt{t}}
 	return stig
+}
+
+// Dei hine namni ISLEX hev paa tingen, er andre ord. Bøygningi og upphavet
+// deira skal ikkje standa under ordet hjaa lesaren.
+func TestSogaUtanIslex(t *testing.T) {
+	prøveIslex(t)
+	gamle := kjeldor
+	t.Cleanup(func() { kjeldor = gamle })
+	var spurde []string
+	kjeldor = []kjelde{{namn: "ordbokapi", tittel: "O", sok: func(
+		_ context.Context, ord string) (Svar, error) {
+		spurde = append(spurde, ord)
+		u := nyttUppslag("nynorsk", "O", ord, klasseNamnord, 1)
+		u.leggTyding("ting av tre")
+		return Svar{Bolkar: []Bolk{{Yverskrift: ord}},
+			Uppslag: []Uppslag{*u}}, nil
+	}}, {namn: "islex", tittel: "ISLEX", sok: sokIslex}}
+	w := httptest.NewRecorder()
+	sogaVeg(time.Minute)(w,
+		httptest.NewRequest("GET", "/soga?quotes=0&ord=gvelv", nil))
+	var s SogaSvar
+	if err := json.Unmarshal(w.Body.Bytes(), &s); err != nil {
+		t.Fatal(err)
+	}
+	if len(s.Matriser) != 1 || len(spurde) != 1 {
+		t.Errorf("spurde %v: %+v", spurde, s.Matriser)
+	}
 }
 
 type stengt struct{ t *testing.T }

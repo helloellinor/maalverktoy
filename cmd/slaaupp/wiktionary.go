@@ -66,9 +66,11 @@ type wiktionaryFunn struct {
 	artiklar map[string][]wiktionaryArtikkel
 	upphav   map[string]string
 	fleire   map[string]bool // meir enn ein etymologibolk
-	former   map[string]map[ordklassa]map[slot][]string
-	kjoen    map[string]string
-	feil     error // etymologi og bøygning kom ikkje
+	// originClass er ordklassa upphavet høyrer til. Berre disken veit det.
+	originClass map[string]ordklassa
+	former      map[string]map[ordklassa]map[slot][]string
+	kjoen       map[string]string
+	feil        error // etymologi og bøygning kom ikkje
 }
 
 // sokWiktionary hentar tydingarne for ordet og siktar deim ned til dei
@@ -161,7 +163,8 @@ func (f wiktionaryFunn) svar() Svar {
 			if m, vil := wiktionaryUpphavsmaal[maal]; vil && upphav[maal] != "" &&
 				!upphavLagt[maal] && !f.fleire[maal] {
 				klassa := lesKlassa(a.PartOfSpeech)
-				if klassa != klasseUkjend {
+				of, known := f.originClass[maal]
+				if klassa != klasseUkjend && (!known || klassa == of) {
 					u := nyttUppslag(m.maal, "Wiktionary", ord, klassa, m.rang)
 					u.leggUpphav(upphav[maal])
 					svar.Uppslag = append(svar.Uppslag, *u)
