@@ -17,7 +17,7 @@ import (
 	"aasen/internal/drill"
 )
 
-// Working labels: the user has not chosen the names yet.
+// The user chose these names.
 const (
 	marksName   = "Merke"
 	excerptName = "Sitat"

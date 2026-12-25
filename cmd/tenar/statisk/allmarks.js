@@ -118,13 +118,13 @@
     });
     const quotes = chosen(), n = quotes.length;
     send.hidden = !picking;
-    $("count").textContent = n + " merke";
+    $("count").textContent = n + " sitat";
     withNotes.hidden = !quotes.some((q) => q.note);
     const long = Quotes.words(quotes) > Quotes.MOST_WORDS;
     send.querySelectorAll("[data-way]").forEach((b) => {
       b.disabled = !n || long;
     });
-    say(long ? "For langt å sende. Vel færre merke." : "");
+    say(long ? "For langt å dele. Vel færre merke." : "");
   }
 
   // forget the choice of notes: it is made anew for each sending.

@@ -576,8 +576,8 @@ mark if the book has them there too. The log is never changed.
 
 ## Excerpts
 
-An excerpt is the words of a mark, sent to someone. The names on the
-buttons are not chosen yet; the shapes here do not depend on them.
+An excerpt is the words of a mark, sent to someone. The reader sees it as
+«Sitat», the page with all the marks as «Merke», and sending as «Del».
 
 ### As text
 
