@@ -344,6 +344,11 @@ dictionary has the word and every `lemma` is Norwegian: `snig`, where NAOB
 has `snik`. For a class that is not in it, and when the field is missing,
 use `lemma` as before. In other editions the `lemma` is already right.
 
+Danish dictionaries call `min` and `hver` a `pronomen`, and most Norwegian
+ones a `determinativ`. In a Danish edition such a word comes under
+`determinativ` from all of them, so it is on one tab. `den` and `de` are both
+in Danish too, and stay so.
+
 `dictionary` is the dictionary's own name. `src` says who answered, and
 `ordbokapi` answers for three: Nynorskordboka, Bokmålsordboka and Norsk
 Ordbok, and `dansk` for two: Den Danske Ordbog first, and then Ordbog over

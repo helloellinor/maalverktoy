@@ -171,6 +171,11 @@ func (b *Bibliotek) lookUpDanish(ctx context.Context, side *Ordside,
 		if len(k) == 0 && len(d) == 0 {
 			continue
 		}
+		if splitClasses(l, lemmas, d, k) {
+			l.Class = "determinativ"
+			asDeterminer(d)
+			asDeterminer(k)
+		}
 		heile = heile || !l.Tail
 		if len(side.Lemmas) == 0 {
 			side.Norwegian = word
@@ -213,6 +218,56 @@ func (b *Bibliotek) lookUpDanish(ctx context.Context, side *Ordside,
 		side.Form = side.Lemmas[0]
 	}
 	return true
+}
+
+// splitClasses segjer um ordbøkene deler l paa tvo faner, endaa det er det
+// same ordet: dei danske kallar «min» og «hver» pronomen, og dei fleste
+// norske determinativ. «den» og «de» er baae delar paa dansk òg.
+func splitClasses(l danishLemma, alle []danishLemma,
+	d, k []Ordkjelda) bool {
+	return l.Class == "pronomen" && hasClass(k, "determinativ") &&
+		!hasClass(d, "determinativ") &&
+		!slices.ContainsFunc(alle, func(x danishLemma) bool {
+			return x.Class == "determinativ" && sameLemma(x.Lemma, l.Lemma)
+		})
+}
+
+func hasClass(k []Ordkjelda, class string) bool {
+	return slices.ContainsFunc(k, func(k Ordkjelda) bool {
+		return slices.ContainsFunc(k.Uppslag, func(u Uppslag) bool {
+			return u.Klassa == class
+		})
+	})
+}
+
+// asDeterminer set pronomeni i k under determinativ. k er fraa onlyLemma,
+// so uppslagi er vaare eigne.
+func asDeterminer(k []Ordkjelda) {
+	for _, x := range k {
+		for i := range x.Uppslag {
+			if x.Uppslag[i].Klassa == "pronomen" {
+				x.Uppslag[i].Klassa = "determinativ"
+			}
+		}
+	}
+}
+
+// savedSplit segjer um eit gøymt svar er fraa fyrr splitClasses.
+func (s Ordside) savedSplit() bool {
+	head, there := s.Heads["determinativ"]
+	if !there || !sameLemma(s.Heads["pronomen"].Danish, head.Danish) {
+		return false
+	}
+	pronoun, determiner := false, false
+	for _, k := range s.Kjelder {
+		for _, u := range k.Uppslag {
+			if k.Kjelde == "dansk" && sameLemma(u.Lemma, head.Danish) {
+				pronoun = pronoun || u.Klassa == "pronomen"
+				determiner = determiner || u.Klassa == "determinativ"
+			}
+		}
+	}
+	return pronoun && !determiner
 }
 
 // danishWiktionary spyr Wiktionary um dei danske ordi, naar alle dei andre

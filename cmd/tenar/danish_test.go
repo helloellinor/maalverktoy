@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"aasen/internal/bok"
 	"aasen/internal/epub"
@@ -29,10 +30,24 @@ func danishBooks(t *testing.T, danish bool) *Bibliotek {
 		"naob|snig":  entry("snig", "namnord", "kvist", "norrønt sníg"),
 		"dansk|snig": entry("snig", "namnord", "falskhed", ""),
 		"naob|snige": entry("snige", "gjerningord", "aa bøya", ""),
+		"dansk|gvar": entry("gvar", "pronomen", "enhver", ""),
+		"dansk|gveg": entry("gveg", "pronomen", "den der taler", ""),
+		"naob|gveg":  entry("gveg", "pronomen", "talaren", ""),
+		"naob|gvår":  entry("gvår", "determinativ", "kvar ein", ""),
+		"aasen|gvår": entry("gvår", "pronomen", "kvar", ""),
+		"dansk|gvon": entry("gvon", "pronomen", "han der", "") + "," +
+			entry("gvon", "determinativ", "den der", ""),
+		"naob|gvon": entry("gvon", "pronomen", "han", "") + "," +
+			entry("gvon", "determinativ", "den", ""),
 		"ordbokapi|gvelv": entry("gvelv", "namnord", "tak", "") + "," +
 			entry("gvelve", "gjerningord", "aa gvelva", ""),
 	}
 	lemmas := map[string]string{
+		"gvar": `{"lemma":"gvar","class":"pronomen",` +
+			`"norwegian":["gvår"]},{"lemma":"gveg",` +
+			`"class":"pronomen","norwegian":["gveg"]}`,
+		"gvon": `{"lemma":"gvon","class":"pronomen",` +
+			`"norwegian":["gvon"]}`,
 		"snig": `{"lemma":"snig","class":"namnord",` +
 			`"norwegian":["snik","snig"]}`,
 		"gvankesnigen": `{"lemma":"gvankesnig","class":"namnord",` +
@@ -103,6 +118,72 @@ func TestDanishWord(t *testing.T) {
 	}
 }
 
+// Danske ordbøker kallar «min» pronomen, og norske determinativ. Det er det
+// same ordet, og stend paa éi fana med den danske tydingi fyrst. «jeg», som
+// òg er eit svar paa «min», held fram som pronomen, og eit ord som er baae
+// delar paa dansk, vert ikkje rørt.
+func TestOneTabForAPossessive(t *testing.T) {
+	b := danishBooks(t, true)
+	tabs := func(word string) (ut string, s Ordside) {
+		s = b.slaaUpp(context.Background(), word, "", "ibsen")
+		for _, p := range s.Plator() {
+			ut += p.Klassa + " " + p.Lemma + " " + p.Tyding + "; "
+		}
+		return ut, s
+	}
+	got, s := tabs("gvar")
+	if got != "determinativ gvar enhver; pronomen gveg den der taler; " {
+		t.Error(got)
+	}
+	if s.Heads["determinativ"] != (danishHead{"gvar", "gvår"}) ||
+		s.Heads["pronomen"] != (danishHead{"gveg", "gveg"}) {
+		t.Errorf("%+v", s.Heads)
+	}
+	n := 0
+	for _, k := range s.Kjelder {
+		for _, u := range k.Uppslag {
+			if u.Klassa == "determinativ" {
+				n++
+			}
+		}
+	}
+	if n != 3 { // den danske, NAOB og Aasen
+		t.Errorf("%d uppslag under determinativ: %+v", n, s.Kjelder)
+	}
+	if s.savedSplit() {
+		t.Error("eit nytt svar vert rekna for gamalt")
+	}
+	if got, s = tabs("gvon"); got != "pronomen gvon han der; "+
+		"determinativ gvon den der; " || s.savedSplit() {
+		t.Error(got)
+	}
+}
+
+// Eit gøymt svar med «min» paa tvo faner vert henta att ved neste trykk,
+// med upphavet.
+func TestSavedPossessiveIsFetchedAgain(t *testing.T) {
+	saved := func(danish string) string {
+		return `{"Utg":10,"Lemmas":["min"],"Heads":{"pronomen":` +
+			`{"danish":"min"},"determinativ":{"danish":"min"}},` +
+			`"History":{"edition":3},"Kjelder":[{"kjelde":"dansk",` +
+			`"uppslag":[` + danish + `]}]}`
+	}
+	const pronoun = `{"lemma":"min","klassa":"pronomen"}`
+	path := filepath.Join(t.TempDir(), "uppslag.json")
+	if err := os.WriteFile(path, []byte(`{"ibsen|min":`+saved(pronoun)+
+		`,"ibsen|den":`+saved(pronoun+
+		`,{"lemma":"min","klassa":"determinativ"}`)+`}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	m := readStore(path, time.Hour)
+	if s, _ := m.hent("ibsen|min"); s.heil() || s.History.Edition != 0 {
+		t.Errorf("%+v", s)
+	}
+	if s, _ := m.hent("ibsen|den"); !s.heil() {
+		t.Errorf("%+v", s)
+	}
+}
+
 // Den danske bøygningi er fremst, og dei norske stend attum.
 func TestDanishFormsFirst(t *testing.T) {
 	row := func(name string, cells ...[]string) SogaRad {
@@ -135,8 +216,6 @@ func TestDanishFormsFirst(t *testing.T) {
 	}
 }
 
-// Maalet høyrer til utgaava: det same verket kann vera dansk i ei og
-// norsk i ei onnor, og kvar fær sine ordbøker.
 // Danske former av eit anna ord skal aldri standa under ordet.
 func TestDanishFormsAreOfTheWord(t *testing.T) {
 	table := func(class string, langs []string, rows ...[][]string,
@@ -214,6 +293,8 @@ func TestSavedFormsOfAnotherWord(t *testing.T) {
 	}
 }
 
+// Maalet høyrer til utgaava: det same verket kann vera dansk i ei og
+// norsk i ei onnor, og kvar fær sine ordbøker.
 func TestLanguageIsPerEdition(t *testing.T) {
 	danish := "Jeg gik ud af Hvælvet, og de saa ikke paa Loket af Træ. "
 	modern := "Jeg gikk ut av hvelvet, og de så ikke på lokket av tre. "
