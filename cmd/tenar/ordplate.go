@@ -46,6 +46,7 @@ var kjeldenamn = map[string]string{
 	"naob":       "NAOB",
 	"maallekken": "Mållekken",
 	"svenska":    "Svenska Akademien",
+	"dalin":      "Dalin",
 	"dansk":      "Danske ordbøker",
 	"wiktionary": "Wiktionary",
 	"ordbank":    "Norsk Ordbank",

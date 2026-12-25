@@ -38,6 +38,10 @@ var foreignChains = map[string][]string{
 // language itself: Svensk ordbok and SAOL.
 var ownDictionary = map[string]string{"sv": "svenska"}
 
+// olderDictionary explains it as it was: Dalin, 1850–53. It lies on
+// slaaupp's own disk, so it answers when the other does not.
+var olderDictionary = map[string]string{"sv": "dalin"}
+
 // fullDictionary explains every word. SAOL is a spelling list, and has a
 // meaning only where the word is rare.
 const fullDictionary = "Svensk ordbok"
@@ -131,9 +135,13 @@ func (b *Bibliotek) lookUpForeign(ctx context.Context, word,
 // base forms only, so Wiktionary's lemma is asked for before the word.
 func (b *Bibliotek) askOwn(ctx context.Context, page *Ordside,
 	lang string) {
-	source := ownDictionary[lang]
+	source, older := ownDictionary[lang], olderDictionary[lang]
 	if source == "" {
 		return
+	}
+	sources := source
+	if older != "" {
+		sources += "," + older
 	}
 	forms := foreignForms(page.Ord)
 	if page.Form != "" {
@@ -141,7 +149,7 @@ func (b *Bibliotek) askOwn(ctx context.Context, page *Ordside,
 	}
 	var late atomic.Bool
 	for _, form := range forms {
-		found, err := b.tydingar(ctx, form, source, &late)
+		found, err := b.tydingar(ctx, form, sources, &late)
 		if err != nil {
 			late.Store(true)
 			break
@@ -155,7 +163,7 @@ func (b *Bibliotek) askOwn(ctx context.Context, page *Ordside,
 			})
 		}
 		page.Kjelder = ordna(append(found, page.Kjelder...),
-			[]string{source, "wiktionary"})
+			[]string{source, older, "wiktionary"})
 		break
 	}
 	if late.Load() {
