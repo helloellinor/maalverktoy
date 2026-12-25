@@ -573,6 +573,62 @@ are not within `near` letters of the old place:
 Signs at the ends of `text`, such as a comma or a quotation mark, are in the
 mark if the book has them there too. The log is never changed.
 
+## Excerpts
+
+An excerpt is the words of a mark, sent to someone. The names on the
+buttons are not chosen yet; the shapes here do not depend on them.
+
+### As text
+
+    «Havet lyer lenge før det svarar.»
+    Ingvild Straumnes, Fyrvaktaren si dotter, s. 9
+
+- Line 1 is `text` of the mark in « », with ſ as s. Words that already are
+  one whole quotation, from « to », keep their own marks and get no more. A
+  `\n` between blocks stays.
+- Line 2 is author, title and place with `, ` between; what is missing is
+  left out. The place is the number the book counts by: `s. 9`, `§ 112`,
+  `strofe 7`. If all three are missing there is no line 2.
+- An article has its web address on a line of its own after that.
+- The reader's note only when the reader chose it for this sending, never
+  by itself: a line of its own, last, `Merknad: ` and the note.
+- Several excerpts have one empty line between them, in the order they
+  stand in the list.
+
+It is plain text, without markup. The words of all the excerpts sent at once
+are at most 3000 UTF-16 units, and the whole text at most 8000. A longer one
+is refused with a word about why; it is never cut.
+
+### Into a chat in Svar
+
+The text above goes into the field where one writes, in the chat the reader
+picks, and is not sent until they press send. Whatever opens Svar this way is
+not to be trusted: any web page can do it. So it never sends by itself, and a
+text over 8000 units is refused.
+
+- **On the phone**: `ACTION_SEND`, `text/plain`, with the text in
+  `EXTRA_TEXT` and no subject. The phone's reader sends it so, and so does
+  the browser when the web calls `navigator.share({text})`.
+- **On the Mac**: `eg.svar:/share?text=…`, the text in UTF-8 and
+  percent-encoded: a space is `%20`, a new line `%0A`, a plus `%2B`; `+` is
+  only a plus. Unknown parameters are ignored. The web copies the text
+  first, so nothing is lost where no Svar answers.
+
+### Back to the place
+
+    GET /place/{book}/{block}
+
+sends a signed-in reader on to the page the block is on now, or to the
+title page when the block is gone; 404 for a book they don't have. It is the
+same address for every kind of book, and lasts when the parts are renumbered.
+
+It is not in the text above: a friend has no way in, and an excerpt gives
+none. It is for the reader's own use, as in a chat with oneself, and then
+stands on a line of its own, last. When a message in Svar has an address that
+begins with the library's own and `/place/`, a tap opens the reader there. If
+the book is not on the phone it is fetched first; if it can't be, the address
+opens in the browser.
+
 ## Cards
 
 - `word:<book>:<form>`, the form in lower case: which word is missing.
