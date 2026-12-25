@@ -95,6 +95,28 @@ func child(n *html.Node, slag atom.Atom) *html.Node {
 	return nil
 }
 
+// trueParts er dei bolkane som opens godtek, og som verkeleg er bolkar.
+// «1. Jord» kann like godt vera eit kapittel med underkapittel. Ein bolk
+// med berre eit nummer fremst gjeld difor naar boki hev tvo av dei eller
+// fleire, med talde kapittel under. Ein med namn, eller «Fyrste del»,
+// gjeld alltid. Telefonen hev same regelen (BookParts.kt).
+func trueParts(parts []contentsPart,
+	opens func(contentsPart) bool) (ut []contentsPart) {
+	counted := 0
+	for _, bo := range parts {
+		if opens(bo) && bok.IsNumbered(bo.title) &&
+			bok.IsCountedChapter(bo.names[0]) {
+			counted++
+		}
+	}
+	for _, bo := range parts {
+		if opens(bo) && (counted > 1 || !bok.IsNumbered(bo.title)) {
+			ut = append(ut, bo)
+		}
+	}
+	return ut
+}
+
 // setParts set bolken paa kapitli hans. Det fyrste lyt opna med tvo
 // yverskrifter: bolken, og so kapitlet. files er fili til kvart kapittel.
 func (b *Bok) setParts(parts []contentsPart, files []string) {
@@ -102,18 +124,19 @@ func (b *Bok) setParts(parts []contentsPart, files []string) {
 	for i, f := range files {
 		stad[f] = i
 	}
-	for _, bo := range parts {
+	opens := func(bo contentsPart) bool {
 		i, ok := stad[bo.files[0]]
 		if !ok {
-			continue
+			return false
 		}
 		bb := b.Kapittel[i].Blokker
-		if len(bb) < 2 || bb[0].Slag != bok.Yverskrift ||
-			bb[1].Slag != bok.Yverskrift || text(bb[0]) != bo.title ||
-			text(bb[1]) != bo.names[0] {
-			continue
-		}
-		bb[0].Nivaa = 1
+		return len(bb) > 1 && bb[0].Slag == bok.Yverskrift &&
+			bb[1].Slag == bok.Yverskrift && text(bb[0]) == bo.title &&
+			text(bb[1]) == bo.names[0]
+	}
+	for _, bo := range trueParts(parts, opens) {
+		i := stad[bo.files[0]]
+		b.Kapittel[i].Blokker[0].Nivaa = 1
 		b.Kapittel[i].Tittel = bo.names[0]
 		for _, f := range bo.files {
 			if j, ok := stad[f]; ok {

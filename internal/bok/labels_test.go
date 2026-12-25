@@ -83,3 +83,14 @@ func TestRomanNumber(t *testing.T) {
 		}
 	}
 }
+
+func TestIsCountedChapter(t *testing.T) {
+	for s, want := range map[string]bool{"1": true, "2.": true,
+		"1. Kari": true, "3 kyr": true, "Kapittel 1": true,
+		"Chapter One: Kari": true, "1.1 Kari": false, "I": false,
+		"Kapitlet": false, "Kari": false, "": false} {
+		if got := IsCountedChapter(s); got != want {
+			t.Errorf("%q: %v", s, got)
+		}
+	}
+}

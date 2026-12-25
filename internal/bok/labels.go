@@ -23,7 +23,10 @@ var (
 	reCountedPart = regexp.MustCompile(`(?i)^del (\pL+)\.?$`)
 	rePartWord    = regexp.MustCompile(`(?i)^(?:del|part) \w+\.?$`)
 	reChapterWord = regexp.MustCompile(`(?i)^(?:chapter|kapit\w+) \S+$`)
-	ordinals      = map[string]int{"første": 1, "fyrste": 1, "andre": 2,
+	// «1», «1. Siss» og «Chapter One: Siss», men ikkje «1.1 Siss».
+	reCountedChapter = regexp.MustCompile(
+		`(?i)^(?:(?:kapit\pL*|chapter)\s+\S|\d+\.?(?:\s|$))`)
+	ordinals = map[string]int{"første": 1, "fyrste": 1, "andre": 2,
 		"anden": 2, "annen": 2, "annan": 2, "tredje": 3, "fjerde": 4,
 		"femte": 5, "sjette": 6, "sjuande": 7}
 	counts = map[string]int{"ein": 1, "en": 1, "to": 2, "tre": 3,
@@ -43,6 +46,17 @@ func numbered(s string) (n int, name string) {
 		return 0, ""
 	}
 	return n, m[2]
+}
+
+// IsNumbered segjer um s er «I», «1» eller «1. Jord».
+func IsNumbered(s string) bool {
+	n, _ := numbered(s)
+	return n > 0
+}
+
+// IsCountedChapter segjer um s er eit kapittel med nummeret sitt.
+func IsCountedChapter(s string) bool {
+	return reCountedChapter.MatchString(s)
 }
 
 // romanNumber er 0 naar s ikkje er skrive som eit romartal skal.
