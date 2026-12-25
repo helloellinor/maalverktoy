@@ -93,6 +93,10 @@ type kjelde struct {
 	// sokDisk svarar for noko av kjelda utan nett: for -utan-nett, og
 	// naar ho ikkje svarar.
 	sokDisk func(context.Context, string) (Svar, error)
+	// heil segjer um disken aaleine kann svara for ordet. Daa vert ikkje
+	// nettet spurt; sokHeil svarar.
+	heil    func(ord string) bool
+	sokHeil func(context.Context, string) (Svar, error)
 	// kviler segjer at kjelda ikkje vert spurd med det fyrste. Ho er
 	// ikkje teki burt — ho stend i lista og kann kallast fram med
 	// `-berre <namn>` — men ho er ikkje med i eit vanlegt uppslag.
@@ -156,7 +160,8 @@ var kjeldor = []kjelde{
 	// og bruksdøme. ISLEX gav oss ordet; Sprotin gjev oss artikkelen.
 	{namn: "sprotin", tittel: "Føroysk orðabók (Sprotin)", nett: true, sok: sokSprotin},
 	{namn: "wiktionary", tittel: "Wiktionary", nett: true,
-		sokDisk: sokWiktionaryPaaDisk, sok: sokWiktionary},
+		sokDisk: sokWiktionaryPaaDisk, sok: sokWiktionary,
+		heil: wiktionaryHeil, sokHeil: sokWiktionaryHeil},
 	// Zoëga svarar paa norrønt og paa engelsk. I eit uppslag paa eit
 	// norsk ord vert han støy; lesaren kallar honom naar teksten er
 	// norrøn.

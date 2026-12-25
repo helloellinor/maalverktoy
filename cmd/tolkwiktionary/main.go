@@ -1,6 +1,6 @@
-// tolkwiktionary downloads the Old Norse and Nynorsk parts of the English
-// Wiktionary from kaikki.org, and writes the files slaaupp looks words up
-// in; see README.md.
+// tolkwiktionary downloads the Old Norse, Nynorsk, Danish, Swedish and
+// Icelandic parts of the English Wiktionary from kaikki.org, and writes the
+// files slaaupp looks words up in; see README.md.
 //
 //	go run ./cmd/tolkwiktionary
 package main
@@ -25,6 +25,9 @@ var parts = []struct{ file, url string }{
 	{"non.jsonl", "Old%20Norse/kaikki.org-dictionary-OldNorse.jsonl"},
 	{"nn.jsonl", "Norwegian%20Nynorsk/" +
 		"kaikki.org-dictionary-NorwegianNynorsk.jsonl"},
+	{"da.jsonl", "Danish/kaikki.org-dictionary-Danish.jsonl"},
+	{"sv.jsonl", "Swedish/kaikki.org-dictionary-Swedish.jsonl"},
+	{"is.jsonl", "Icelandic/kaikki.org-dictionary-Icelandic.jsonl"},
 }
 
 func main() {

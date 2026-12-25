@@ -41,6 +41,9 @@ func TestSwedishLookup(t *testing.T) {
 				io.WriteString(w, `{"kjelder":[]}`)
 			}
 		case "/wiktionary":
+			if q.Get("lang") == "" {
+				t.Errorf("lang: %s", r.URL)
+			}
 			switch {
 			case refuse, refuseBase && q.Get("word") == "gvicka":
 				http.Error(w, "", http.StatusServiceUnavailable)

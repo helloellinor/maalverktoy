@@ -1,18 +1,24 @@
 package main
 
-// Norrønt og nynorsk fraa den engelske Wiktionary, paa disken. Fila er
-// laga av cmd/tolkwiktionary.
+// Norrønt, nynorsk, dansk, svensk og islandsk fraa den engelske Wiktionary,
+// paa disken. Fila er laga av cmd/tolkwiktionary.
 //
 // Wiktionary paa nettet svarar 429 etter eit titals ord, og eit uppslag
 // spurde han fleire gonger um dei norrøne ordi: ein gong for spalta og
-// tvo for roti. Dei kjem no herifraa. Dei hine maali (dansk, svensk,
-// islandsk) stend berre paa nettet, so sokWiktionary spyrr framleis der —
-// men naar han ikkje svarar, fær lesaren det som ligg her.
+// tvo for roti. Hev fila ordet i eitt av dei fem maali, vert ikkje nettet
+// spurt. Dei hine maali (bokmål, føroysk, gamalsvensk …) kjem daa berre med
+// naar sida alt er gøymd.
+//
+// Ei fil fraa fyrr hev berre norrønt og nynorsk. Med henne spyrr
+// sokWiktionary nettet um resten, og naar det ikkje svarar, fær lesaren det
+// som ligg her.
 
 import (
 	"cmp"
 	"context"
+	"encoding/json"
 	"html"
+	"io"
 	"os"
 	"reflect"
 	"slices"
@@ -27,6 +33,7 @@ const wiktionaryNedlastingStig = "bøker/nedlasta/wiktionary/" +
 // wiktionaryKodar er dei maali fila hev, med koden i indeksen.
 var wiktionaryKodar = map[string]string{
 	"Old Norse": "non", "Norwegian Nynorsk": "nn",
+	"Danish": "da", "Swedish": "sv", "Icelandic": "is",
 }
 
 func finnWiktionaryBase() (islexbase, bool) {
@@ -47,10 +54,81 @@ func harWiktionaryBase() bool {
 
 func wiktionaryMelding() string {
 	if b, ja := finnWiktionaryBase(); ja {
+		if !b.hevGrannar() {
+			return b.ndjson + " (gamal: berre norrønt og nynorsk; " +
+				"køyr cmd/tolkwiktionary att)"
+		}
 		return b.ndjson
 	}
 	return "vantar, spyr nettet; køyr cmd/tolkwiktionary, " +
 		"eller set SLAAUPP_WIKTIONARY"
+}
+
+// hevGrannar segjer um fila hev dansk, svensk og islandsk òg. Indeksen er
+// sortera, so daa byrjar han med dansk.
+func (b islexbase) hevGrannar() bool {
+	f, err := os.Open(b.idx)
+	if err != nil {
+		return false
+	}
+	defer f.Close()
+	fyrst := make([]byte, 3)
+	_, err = io.ReadFull(f, fyrst)
+	return err == nil && string(fyrst) == "da\t"
+}
+
+// wiktionaryHeil segjer um disken aaleine kann svara for ordet.
+func wiktionaryHeil(ord string) bool {
+	if b, ja := finnWiktionaryBase(); !ja || !b.hevGrannar() {
+		return false
+	}
+	for maal := range wiktionaryKodar {
+		alle, _ := wiktionaryPaaDisk(maal, ord)
+		if slices.ContainsFunc(alle, func(a kaikki.Article) bool {
+			return a.Word == ord || a.Word == strings.ToLower(ord)
+		}) {
+			return true
+		}
+	}
+	return false
+}
+
+// sokWiktionaryHeil svarar for eit ord wiktionaryHeil godtek. Er sida gøymd
+// fraa fyrr, er dei hine maali med.
+func sokWiktionaryHeil(ctx context.Context, ord string) (Svar, error) {
+	if wiktionaryGøymt(ord) {
+		if svar, err := sokWiktionary(ctx, ord); err == nil {
+			return svar, nil
+		}
+	}
+	return sokWiktionaryPaaDisk(ctx, ord)
+}
+
+// wiktionaryRaatt er svaret paa /wiktionary for eitt maal, so som nettet
+// skriv det. ja er falsk naar nettet lyt svara. Tomt svar tyder at ordet
+// berre finst med andre store bokstavar.
+func wiktionaryRaatt(kode, ord string) (raatt []byte, ja bool) {
+	for maal, k := range wiktionaryKodar {
+		if k != kode {
+			continue
+		}
+		alle, _ := wiktionaryPaaDisk(maal, ord)
+		if len(alle) == 0 {
+			return nil, false
+		}
+		var ut []wiktionaryArtikkel
+		for _, a := range alle {
+			if a.Word == ord {
+				ut = append(ut, restArtikkel(a))
+			}
+		}
+		if len(ut) == 0 {
+			return nil, true
+		}
+		raatt, err := json.Marshal(map[string]any{kode: ut})
+		return raatt, err == nil
+	}
+	return nil, false
 }
 
 // wiktionaryPaaDisk gjev artiklane i eitt maal. Andre verdien er falsk naar
@@ -59,7 +137,8 @@ func wiktionaryMelding() string {
 func wiktionaryPaaDisk(maal, ord string) ([]kaikki.Article, bool) {
 	kode := wiktionaryKodar[maal]
 	b, ja := finnWiktionaryBase()
-	if kode == "" || !ja {
+	if kode == "" || !ja ||
+		kode != "non" && kode != "nn" && !b.hevGrannar() {
 		return nil, false
 	}
 	stader, err := b.finnStader(kode, strings.ToLower(ord))
@@ -75,6 +154,13 @@ func wiktionaryPaaDisk(maal, ord string) ([]kaikki.Article, bool) {
 		func(a kaikki.Article) bool { return a.Word != ord })
 	if len(beint) > 0 {
 		return beint, true
+	}
+	// Men «i» er ikkje «I». Den danske fila hev berre bokstaven, og daa
+	// lyt nettet svara for ordet.
+	if kode != "non" && kode != "nn" {
+		alle = slices.DeleteFunc(alle, func(a kaikki.Article) bool {
+			return a.Word != strings.ToLower(ord)
+		})
 	}
 	return alle, true
 }
@@ -150,7 +236,7 @@ func wiktionaryFunnPaaDisk(ord string) wiktionaryFunn {
 func restArtikkel(a kaikki.Article) wiktionaryArtikkel {
 	ut := wiktionaryArtikkel{PartOfSpeech: a.Pos, Language: a.Lang}
 	for _, s := range a.Senses {
-		t := wiktionaryTyding{Definition: html.EscapeString(s.Gloss)}
+		t := wiktionaryTyding{Definition: restTyding(s)}
 		for _, d := range s.Examples {
 			t.ParsedExamples = append(t.ParsedExamples,
 				wiktionaryDøme{Example: html.EscapeString(d)})
@@ -158,6 +244,18 @@ func restArtikkel(a kaikki.Article) wiktionaryArtikkel {
 		ut.Definitions = append(ut.Definitions, t)
 	}
 	return ut
+}
+
+// restTyding merkjer grunnordet i «plural of hest», so lesaren finn det.
+func restTyding(s kaikki.Sense) string {
+	i := strings.LastIndex(s.Gloss, s.FormOf)
+	if s.FormOf == "" || i < 0 {
+		return html.EscapeString(s.Gloss)
+	}
+	return html.EscapeString(s.Gloss[:i]) +
+		`<span class="form-of-definition-link">` +
+		html.EscapeString(s.FormOf) + "</span>" +
+		html.EscapeString(s.Gloss[i+len(s.FormOf):])
 }
 
 func diskUpphav(a kaikki.Article) string {
@@ -180,7 +278,8 @@ func diskMalar(a kaikki.Article) []string {
 
 // kjederPaaDisk gjev kjedone i dei av maali som ligg paa disken. nok er
 // sann naar det beste maalet med ei kjeda er eit av deim, so ingen treng
-// spyrja nettet. maal er namni fraa /kjede, skilde med komma; tomt gjev
+// spyrja nettet, og naar fyrste maalet hev ordet utan kjeda og sida ikkje
+// er gøymd. maal er namni fraa /kjede, skilde med komma; tomt gjev
 // ingen ting.
 func kjederPaaDisk(ord, maal string) (ut []Kjede, nok bool) {
 	paa := true // alle maali so langt ligg paa disken
@@ -201,6 +300,9 @@ func kjederPaaDisk(ord, maal string) (ut []Kjede, nok bool) {
 		if !ja {
 			paa = false
 			continue
+		}
+		if len(sedd) == 1 && len(alle) > 0 && !wiktionarySidaGøymd(ord) {
+			nok = true
 		}
 		for _, a := range alle {
 			k := lesKjede(strings.Join(diskMalar(a), " "))

@@ -24,10 +24,15 @@ const prøveKaikki = `{"word":"gvelfr","lang":"Old Norse","lang_code":"non","pos
 
 func prøveWiktionary(t *testing.T) {
 	t.Helper()
+	prøveKaikkifil(t, prøveKaikki)
+}
+
+func prøveKaikkifil(t *testing.T, linor string) {
+	t.Helper()
 	eigenBuffer(t)
 	var artiklar, indeks strings.Builder
 	if _, err := kaikki.Write([]io.Reader{
-		strings.NewReader(prøveKaikki)}, &artiklar, &indeks); err != nil {
+		strings.NewReader(linor)}, &artiklar, &indeks); err != nil {
 		t.Fatal(err)
 	}
 	stig := filepath.Join(t.TempDir(), "w.ndjson")

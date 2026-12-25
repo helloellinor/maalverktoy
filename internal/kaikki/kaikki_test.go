@@ -46,6 +46,35 @@ func TestRead(t *testing.T) {
 	}
 }
 
+// Danish tables are not used. An Icelandic verb has its principal parts
+// from the heading, as the extract has lost what the cells mean. A participle's
+// table is no help.
+func TestReadNeighbours(t *testing.T) {
+	const in = `{"word":"gvelve","lang":"Danish","lang_code":"da","pos":"noun","forms":[{"form":"","source":"declension","tags":["table-tags"]},{"form":"gvelves","source":"declension","tags":["genitive"]}],"senses":[{"glosses":["plural of gvelv"],"form_of":[{"word":"gvelv"}]}]}
+{"word":"gvelva","lang":"Icelandic","lang_code":"is","pos":"verb","forms":[{"form":"gvelvdi","tags":["indicative","past","singular","third-person"]},{"form":"gvolf","tags":["alternative","past"]},{"form":"gvelft","tags":["supine"]},{"form":"","source":"conjugation","tags":["table-tags"]},{"form":"gvelvi","source":"conjugation","tags":["error-unrecognized-form","singular"]},{"form":"gvelfdur","source":"conjugation","tags":["masculine","nominative","singular"]}]}
+{"word":"gvulva","lang":"Icelandic","lang_code":"is","pos":"verb","forms":[{"form":"gvulvdi","tags":["past"]},{"form":"","source":"conjugation","tags":["table-tags"]},{"form":"gvulvar","source":"conjugation","tags":["indicative","present"]}]}`
+	var got []Article
+	if err := Read(strings.NewReader(in), func(a Article) error {
+		got = append(got, a)
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if a := got[0]; a.Tables != nil || a.Senses[0].FormOf != "gvelv" {
+		t.Errorf("gvelve: %+v", a)
+	}
+	want := [][]Form{{{"gvelva", []string{"infinitive"}},
+		{"gvelvdi", []string{"indicative", "past", "singular",
+			"third-person"}}, {"gvelft", []string{"supine"}}}}
+	if !reflect.DeepEqual(got[1].Tables, want) {
+		t.Errorf("gvelva: %+v", got[1].Tables)
+	}
+	want = [][]Form{{{"gvulvar", []string{"indicative", "present"}}}}
+	if !reflect.DeepEqual(got[2].Tables, want) {
+		t.Errorf("gvulva: %+v", got[2].Tables)
+	}
+}
+
 func TestWrite(t *testing.T) {
 	var articles, index strings.Builder
 	count, err := Write([]io.Reader{strings.NewReader(sample)},
