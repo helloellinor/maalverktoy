@@ -30,6 +30,8 @@ func danishBooks(t *testing.T, danish bool) *Bibliotek {
 		"naob|snig":  entry("snig", "namnord", "kvist", "norrønt sníg"),
 		"dansk|snig": entry("snig", "namnord", "falskhed", ""),
 		"naob|snige": entry("snige", "gjerningord", "aa bøya", ""),
+		"dansk|gvim": entry("gvim", "namnord", "ein ting", ""),
+		"naob|gvem":  entry("gvem", "namnord", "tingen", ""),
 		"dansk|gvar": entry("gvar", "pronomen", "enhver", ""),
 		"dansk|gveg": entry("gveg", "pronomen", "den der taler", ""),
 		"naob|gveg":  entry("gveg", "pronomen", "talaren", ""),
@@ -48,6 +50,8 @@ func danishBooks(t *testing.T, danish bool) *Bibliotek {
 			`"class":"pronomen","norwegian":["gveg"]}`,
 		"gvon": `{"lemma":"gvon","class":"pronomen",` +
 			`"norwegian":["gvon"]}`,
+		"gvim": `{"lemma":"gvim","class":"namnord",` +
+			`"norwegian":["gvem"]}`,
 		"snig": `{"lemma":"snig","class":"namnord",` +
 			`"norwegian":["snik","snig"]}`,
 		"gvankesnigen": `{"lemma":"gvankesnig","class":"namnord",` +
@@ -83,6 +87,17 @@ func danishBooks(t *testing.T, danish bool) *Bibliotek {
 			}
 			io.WriteString(w, `{}`)
 		case "/soga":
+			if q.Get("ord") == "gvim" {
+				io.WriteString(w, `{"ord":"gvim","matriser":[`+
+					`{"klassa":"namnord","kolonnor":[`+
+					`{"maal":"bokmål"},{"maal":"dansk"}],`+
+					`"radar":[{"namn":"eintal ubunde",`+
+					`"bolk":"bøygning","ruter":[{},`+
+					`{"tekst":"gvim"}]},{"namn":`+
+					`"eintal bunde","bolk":"bøygning",`+
+					`"ruter":[{},{"tekst":"gvimen"}]}]}]}`)
+				return
+			}
 			io.WriteString(w, `{}`)
 		}
 	}))

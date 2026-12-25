@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"hash/fnv"
 	"log"
+	"maps"
 	"os"
 	"os/signal"
 	"path/filepath"
@@ -353,6 +354,14 @@ func (m *uppslagsminne) legg(nykel string, s Ordside) Ordside {
 	}
 	if s.History == nil && old.grunnform() == s.grunnform() {
 		s.History = old.History
+		// Endingane fylgjer dei danske grunnordi. Er dei nye, lyt me
+		// spyrja att, og det gamle stend so lenge.
+		if h := old.History; h != nil &&
+			!maps.Equal(old.Heads, s.Heads) {
+			again := *h
+			again.Edition = 0
+			s.History = &again
+		}
 	}
 	if m.stamps {
 		s = m.stamp(old, s)
