@@ -10,12 +10,11 @@ import (
 	"flag"
 	"fmt"
 	"io"
-	"net/http"
 	"os"
-	"path/filepath"
 	"strings"
 
 	"aasen/internal/islex"
+	"aasen/internal/nedlasting"
 )
 
 const (
@@ -40,11 +39,8 @@ func main() {
 }
 
 func run(in, out string) (int, error) {
-	if _, err := os.Stat(in); os.IsNotExist(err) {
-		fmt.Fprintln(os.Stderr, "downloading", source)
-		if err := download(source, in); err != nil {
-			return 0, err
-		}
+	if err := nedlasting.Fetch(source, in); err != nil {
+		return 0, err
 	}
 	z, err := zip.OpenReader(in)
 	if err != nil {
@@ -59,72 +55,18 @@ func run(in, out string) (int, error) {
 	return 0, fmt.Errorf("no XML file in %s", in)
 }
 
-// convert writes to temporary names first, so a running slaaupp never
-// reads half a dictionary.
-func convert(f *zip.File, out string) (int, error) {
+func convert(f *zip.File, out string) (n int, err error) {
 	xml, err := f.Open()
 	if err != nil {
 		return 0, err
 	}
 	defer xml.Close()
-	if err := os.MkdirAll(filepath.Dir(out), 0o755); err != nil {
-		return 0, err
-	}
-	articles, err := os.Create(out + ".tmp")
-	if err != nil {
-		return 0, err
-	}
-	defer os.Remove(articles.Name())
-	defer articles.Close()
-	index, err := os.Create(out + ".idx.tmp")
-	if err != nil {
-		return 0, err
-	}
-	defer os.Remove(index.Name())
-	defer index.Close()
-
-	n, err := islex.Write(xml, articles, index)
-	if err != nil {
-		return 0, err
-	}
-	if n == 0 {
-		return 0, fmt.Errorf("no articles in %s", f.Name)
-	}
-	if err := articles.Close(); err != nil {
-		return 0, err
-	}
-	if err := index.Close(); err != nil {
-		return 0, err
-	}
-	if err := os.Rename(articles.Name(), out); err != nil {
-		return 0, err
-	}
-	return n, os.Rename(index.Name(), out+".idx")
-}
-
-func download(url, to string) error {
-	if err := os.MkdirAll(filepath.Dir(to), 0o755); err != nil {
+	err = nedlasting.WritePair(out, func(articles, index io.Writer) error {
+		n, err = islex.Write(xml, articles, index)
+		if err == nil && n == 0 {
+			err = fmt.Errorf("no articles in %s", f.Name)
+		}
 		return err
-	}
-	resp, err := http.Get(url)
-	if err != nil {
-		return err
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("%s: %s", url, resp.Status)
-	}
-	f, err := os.Create(to + ".tmp")
-	if err != nil {
-		return err
-	}
-	defer os.Remove(f.Name())
-	defer f.Close()
-	if _, err := io.Copy(f, resp.Body); err != nil {
-		return err
-	}
-	if err := f.Close(); err != nil {
-		return err
-	}
-	return os.Rename(f.Name(), to)
+	})
+	return n, err
 }

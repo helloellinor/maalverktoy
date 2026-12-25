@@ -177,6 +177,15 @@ func (k kjelde) spyr(ctx context.Context, ord string) (Svar, error) {
 	if k.namn == "wiktionary" && erSein(feil) {
 		later.add(ctx, laterWord{word: ord}) // han kann kvila, òg
 	}
+	// Det som ligg paa disken er betre enn ingen ting. Svaret er framleis
+	// seint: resten av maali vantar.
+	if k.sokDisk != nil && erSein(feil) {
+		disk, err := k.sokDisk(ctx, ord)
+		if err == nil && len(disk.Bolkar) > 0 {
+			disk.Sein = true
+			return disk, nil
+		}
+	}
 	return svar, feil
 }
 

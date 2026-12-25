@@ -100,3 +100,25 @@ func TestTidlegSidaMedGrunnform(t *testing.T) {
 		}
 	}
 }
+
+// Det ei nettkjelda hev paa disken, kjem med paa den tidlege sida.
+func TestTidlegSidaFraaDisken(t *testing.T) {
+	eigiVakt(t, time.Minute, time.Minute)
+	t.Setenv("SLAAUPP_ISLEX", "/finst/ikkje")
+	gamle := kjeldor
+	t.Cleanup(func() { kjeldor = gamle })
+	sein := make(chan struct{})
+	treg := liksomkjelda("wiktionary", "Wiktionary", "gvelv",
+		"fraa nettet", true, sein)
+	treg.sokDisk = liksomkjelda("wiktionary", "Wiktionary", "gvelv",
+		"fraa disken", false, opi()).sok
+	kjeldor = []kjelde{liksomkjelda("aasen", "Aasen", "gvelv",
+		"ting av tre", false, opi()), treg}
+	straum := strøym(t, "/strom?ord=gvelv")
+	sida := fram(t, straum, "early")
+	close(sein)
+	if !strings.Contains(sida, "fraa disken") {
+		t.Errorf("vantar disken: %s", sida)
+	}
+	fram(t, straum, "ferdig")
+}
