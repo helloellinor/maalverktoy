@@ -146,13 +146,17 @@ func TestRefusedHistoryKeepsTheOld(t *testing.T) {
 	b, _ := historyBooks(t, `,"late":["wiktionary"]`, 0)
 	ask := `{"lang":"nn","form":"gvelv"}`
 	askWord(t, b, ask)
+	b.sogaminne.Lock()
 	b.sogaminne.ord = nil
+	b.sogaminne.Unlock()
 	s, _ := b.minne.hent("nn|gvelv")
 	old := *s.History
 	old.Late, old.Edition = false, historyEdition-1
 	old.Origins = append(old.Origins, lineOrigin{Class: "gjerningord"})
 	s.History = &old
+	b.minne.Lock() // the first look-up may still be running
 	b.minne.ord["nn|gvelv"] = s
+	b.minne.Unlock()
 	r, l := askWord(t, b, ask)
 	if len(l.Origins) != 2 || !l.Late || r.Header.Get("X-Late") != "1" {
 		t.Errorf("%v %+v", r.Header, l)
