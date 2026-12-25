@@ -6,7 +6,7 @@
 //	ordbank     Norsk ordbank (nn)        (lokalt, or oslo-bergen-tagger)
 //	ordbokapi   Nynorskordboka, Bokmaalsordboka, NorskOrdbok  (nett)
 //	maallekken  Dataordlista m.fl. paa ivaraasen.no           (nett)
-//	islex       ISLEX, jamningar i alle dei nordiske maali    (nett)
+//	islex       ISLEX, jamningar i alle dei nordiske maali    (lokalt, cmd/tolkislex; elles nett)
 //
 // Bruk:
 //
@@ -87,6 +87,9 @@ type kjelde struct {
 	namn   string
 	tittel string
 	nett   bool
+	// paaDisk segjer um ei nettkjelda ligg paa disken no. Daa er ho
+	// lokal; sjaa medDisk.
+	paaDisk func() bool
 	// kviler segjer at kjelda ikkje vert spurd med det fyrste. Ho er
 	// ikkje teki burt — ho stend i lista og kann kallast fram med
 	// `-berre <namn>` — men ho er ikkje med i eit vanlegt uppslag.
@@ -96,6 +99,15 @@ type kjelde struct {
 	// attpaa: sida ventar ikkje paa kjelda. Sjaa quotes.go.
 	attpaa bool
 	sok    func(context.Context, string) (Svar, error)
+}
+
+// medDisk gjer kjelda lokal naar ordboki hennar ligg paa disken: daa er
+// ho med i -utan-nett, og fær ingi nettfrist.
+func (k kjelde) medDisk() kjelde {
+	if k.paaDisk != nil && k.paaDisk() {
+		k.nett = false
+	}
+	return k
 }
 
 // kjeldor stend i den rekkjefylgdi dei skal skrivast ut i: fyrst norskt —
@@ -118,7 +130,8 @@ var kjeldor = []kjelde{
 		frist: 5 * time.Second, attpaa: true, sok: sokWikiquote},
 	{namn: "svenska", tittel: "Svenska Akademien", nett: true, sok: sokSvenska},
 	{namn: "dansk", tittel: "Danske ordbøker", nett: false, sok: sokDansk},
-	{namn: "islex", tittel: "ISLEX — nordisk jamning", nett: true, sok: sokIslex},
+	{namn: "islex", tittel: "ISLEX — nordisk jamning", nett: true,
+		paaDisk: harIslexBase, sok: sokIslex},
 	// Sprotin er den einaste kjelda som gjev føroysk som eit *maal* og
 	// ikkje som ei jamning: heile kasusparadigmet, nummererte tydingar
 	// og bruksdøme. ISLEX gav oss ordet; Sprotin gjev oss artikkelen.
@@ -452,7 +465,7 @@ Kjeldor:
   wikiquote   kjende sitat paa nn, no, da, sv, is (nett, bufra)
   svenska     SAOL og Svensk ordbok, med bruksdøme (nett)
   dansk       Den Danske Ordbog og ODS, uppslagsord og former (lokalt)
-  islex       ISLEX, jamningar i alle dei nordiske maali (nett, bufra)
+  islex       ISLEX, jamningar i alle dei nordiske maali (lokalt; nett utan basen)
   wiktionary  nordiske og germanske maal, med bruksdøme (nett)
 
   Ei kjelda som KVILAR er ikkje med i eit vanlegt uppslag. Ho stend her,
@@ -465,6 +478,8 @@ Flagg:
 Umgjevnadsvariablar:
   SLAAUPP_AASEN     stig til aasen-tolka.ndjson, som -aasen
   SLAAUPP_ORDBANK   stig til fullform_nn.txt.xz, som -ordbank
+  SLAAUPP_ISLEX     stig til islex-tolka.ndjson; .idx ligg attaat
+  SLAAUPP_ZOEGA     stig til zoega.xml
   SLAAUPP_TENAR     adressa «-t» tek naar han stend aaleine (standard :8073)
 
 Døme:
@@ -503,6 +518,7 @@ func veljKjeldor(berre string, utanNett bool) ([]kjelde, error) {
 
 	var ut []kjelde
 	for _, k := range kjeldor {
+		k = k.medDisk()
 		if len(ynskte) > 0 && !ynskte[k.namn] {
 			continue
 		}
