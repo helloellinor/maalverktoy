@@ -121,20 +121,17 @@ func TestWiktionaryEittMaalFraaDisken(t *testing.T) {
 
 func TestKjedeTilGrannarFraaDisken(t *testing.T) {
 	prøveKaikkifil(t, prøveGrannar)
-	if ut, nok := kjederPaaDisk("gvelv", "dansk,bokmål,nynorsk"); !nok ||
+	if ut, _, nok := kjederPaaDisk("gvelv", "dansk,bokmål,nynorsk"); !nok ||
 		len(ut) != 2 || ut[0].Maal != "dansk" {
 		t.Errorf("gvelv: %v %+v", nok, ut)
 	}
-	// Ordet er der, men hev ingi kjeda: ei gøymd sida kann ha ei.
-	if _, nok := kjederPaaDisk("gvelve", "dansk,bokmål"); !nok {
-		t.Error("gvelve spurde nettet")
-	}
-	gøymd(t, "wiktionary", "gvelve", `{"parse":{"title":"gvelve"}}`)
-	if _, nok := kjederPaaDisk("gvelve", "dansk,bokmål"); nok {
-		t.Error("gvelve: den gøymde sida vart ikkje lesi")
+	// Ordet er der, men hev ingi kjeda: Wiktionary kann ha ei.
+	if _, finst, nok := kjederPaaDisk("gvelve", "dansk,bokmål"); !finst ||
+		nok {
+		t.Error("gvelve:", finst, nok)
 	}
 	// Er maalet til boki ikkje paa disken, vert nettet spurt.
-	if _, nok := kjederPaaDisk("gvelv", "bokmål,dansk"); nok {
+	if _, _, nok := kjederPaaDisk("gvelv", "bokmål,dansk"); nok {
 		t.Error("bokmål fyrst")
 	}
 }

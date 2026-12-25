@@ -195,11 +195,12 @@ func TestKjedeFraaDisken(t *testing.T) {
 	}
 
 	// Naar me byrjar med dansk, lyt nettet svara fyrst.
-	ut, nok := kjederPaaDisk("gvelv", "dansk,nynorsk")
-	if nok || len(ut) != 1 {
+	ut, finst, nok := kjederPaaDisk("gvelv", "dansk,nynorsk")
+	if nok || !finst || len(ut) != 1 {
 		t.Errorf("dansk fyrst: %v %+v", nok, ut)
 	}
-	if ut, nok = kjederPaaDisk("gvelv", ""); nok || ut != nil {
+	if ut, finst, nok = kjederPaaDisk("gvelv", ""); nok || finst ||
+		ut != nil {
 		t.Errorf("utan maal: %v %+v", nok, ut)
 	}
 
@@ -215,6 +216,8 @@ func TestKjedeFraaDisken(t *testing.T) {
 
 func TestKjedeNaarNettetIkkjeSvarar(t *testing.T) {
 	prøveWiktionary(t)
+	eigiVakt(t, time.Minute, time.Minute)
+	fakeWiktionary(t, nil)
 	wiktionaryKlient = &http.Client{Transport: nektar{}}
 	for sporsmaal, vil := range map[string]int{
 		"ord=gvelv&maal=dansk,nynorsk": 200, "ord=gvelv": 502,

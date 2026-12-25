@@ -279,12 +279,11 @@ func diskMalar(a kaikki.Article) []string {
 		func(a, b string) bool { return steg(a) == steg(b) })
 }
 
-// kjederPaaDisk gjev kjedone i dei av maali som ligg paa disken. nok er
-// sann naar det beste maalet med ei kjeda er eit av deim, so ingen treng
-// spyrja nettet, og naar fyrste maalet hev ordet utan kjeda og sida ikkje
-// er gøymd. maal er namni fraa /kjede, skilde med komma; tomt gjev
-// ingen ting.
-func kjederPaaDisk(ord, maal string) (ut []Kjede, nok bool) {
+// kjederPaaDisk gjev kjedone i dei av maali som ligg paa disken. finst er
+// sann naar disken hev ordet paa eit av deim, og nok naar det beste maalet
+// med ei kjeda er eit av deim, so ingen treng spyrja nettet. maal er namni
+// fraa /kjede, skilde med komma; tomt gjev ingen ting.
+func kjederPaaDisk(ord, maal string) (ut []Kjede, finst, nok bool) {
 	paa := true // alle maali so langt ligg paa disken
 	sedd := map[string]bool{}
 	for _, m := range strings.Split(maal, ",") {
@@ -304,9 +303,7 @@ func kjederPaaDisk(ord, maal string) (ut []Kjede, nok bool) {
 			paa = false
 			continue
 		}
-		if len(sedd) == 1 && len(alle) > 0 && !wiktionarySidaGøymd(ord) {
-			nok = true
-		}
+		finst = finst || len(alle) > 0
 		for _, a := range alle {
 			k := lesKjede(strings.Join(diskMalar(a), " "))
 			if len(k.Steg)+len(k.Ledd) == 0 {
@@ -322,7 +319,7 @@ func kjederPaaDisk(ord, maal string) (ut []Kjede, nok bool) {
 			}
 		}
 	}
-	return ut, nok
+	return ut, finst, nok
 }
 
 // diskFormer les bøygningstabellane. Ein tabell til eit anna ord, som

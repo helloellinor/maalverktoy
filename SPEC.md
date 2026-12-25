@@ -437,7 +437,8 @@ minute. Touched words come before the prefetched ones there. A request
 without the header is a touch, so ask again without it when someone touches
 a word that is `late`, and it moves to the front. Danish articles are never
 fetched for a prefetched word: a word whose article the server doesn't have,
-stays `late` until someone touches it. A prefetched word waits
+stays `late` until someone touches it. So does a word whose origin the
+server would have to ask Wiktionary for. A prefetched word waits
 for every dictionary but not for the origin, so its answer is slower and
 more often whole.
 

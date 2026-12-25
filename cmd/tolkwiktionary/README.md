@@ -28,7 +28,8 @@ A file from before, with Old Norse and Nynorsk only, works as it did.
 | A word they lack | the website |
 | The Old Norse root and column | disk; the website for the column when the files lack the word |
 | `-utan-nett` | disk |
-| `/kjede?ord=…&maal=dansk,bokmål,…` | disk, when the first language has the word, or the first origin is on disk; otherwise the website, and the disk marked `late` if that refuses |
+| `/kjede?ord=…&maal=dansk,bokmål,…` | disk, when the first origin is there; otherwise the website, once per word, and the disk marked `late` if that refuses |
+| The same with `X-Prefetch: 1` | as above, but a word the files have without that origin waits, marked `late`, until someone touches it |
 | `/kjede` without `maal` | the website |
 | `/wiktionary?word=…&lang=sv` | disk, when it has the word in that language |
 | `/wiktionary` without `lang`, or for English, German, French … | the website |
