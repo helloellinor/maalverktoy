@@ -102,8 +102,9 @@ func knippeOrd(kjelda, ord string, knippen []Knippe) []knippeSpurnad {
 			}
 			// Wiktionary svarar 429 etter eit titals ord, og daa misser
 			// ordet vaart upphavet sitt. Dei islandske ordi er ikkje
-			// verde det; ISLEX hev deim alt.
-			if kjelda == "wiktionary" && !wiktionaryGøymt(lemma) {
+			// verde det; ISLEX hev deim alt. Fraa disken er dei gratis.
+			if kjelda == "wiktionary" && !wiktionaryGøymt(lemma) &&
+				!wiktionaryHeil(lemma) {
 				continue
 			}
 			i := slices.IndexFunc(ut, func(s knippeSpurnad) bool {
@@ -418,12 +419,22 @@ func knippeUmgangen(ctx context.Context, valde []kjelde, svar []Svar, ord string
 	for i := range valde {
 		spurnader := knippeOrd(valde[i].namn, ord, knippen)
 		if valde[i].nett {
+			// Det som ligg paa disken, kostar ingen ting.
+			var disk, nett []knippeSpurnad
+			for _, s := range spurnader {
+				if valde[i].heil != nil && valde[i].heil(s.lemma) {
+					disk = append(disk, s)
+				} else {
+					nett = append(nett, s)
+				}
+			}
 			// Ei kjelda som var for sein i ein tidlegare umgang, spyr me
 			// ikkje, og ikkje ei som svara med ein feil.
 			if paaFyrehand || svar[i].Sein || svar[i].Feil != "" {
-				continue
+				nett = nil
 			}
-			spurnader = spurnader[:min(len(spurnader), knippeSpurnader)]
+			spurnader = append(disk,
+				nett[:min(len(nett), knippeSpurnader)]...)
 		}
 		vent.Add(1)
 		go func() {

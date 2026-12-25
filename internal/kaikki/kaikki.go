@@ -19,7 +19,7 @@ import (
 // Article is a word in one language and one word class.
 type Article struct {
 	Word   string `json:"word"`
-	Code   string `json:"code"` // Wiktionary's own: non, nn
+	Code   string `json:"code"` // Wiktionary's own: non, nn, da, sv, is
 	Lang   string `json:"lang"` // Old Norse, Norwegian Nynorsk
 	Pos    string `json:"pos"`  // as Wiktionary's headings: Noun, Proper noun
 	Gender string `json:"gender,omitempty"`
@@ -35,6 +35,9 @@ type Article struct {
 type Sense struct {
 	Gloss    string   `json:"gloss"`
 	Examples []string `json:"examples,omitempty"`
+	// FormOf is the word this one is a form or a spelling of. It stands in
+	// the gloss too: «plural of hest».
+	FormOf string `json:"formOf,omitempty"`
 }
 
 // Form is one cell of an inflection table.
@@ -46,6 +49,10 @@ type Form struct {
 type template struct {
 	Name string         `json:"name"`
 	Args map[string]any `json:"args"`
+}
+
+type link struct {
+	Word string `json:"word"`
 }
 
 type entry struct {
@@ -67,6 +74,8 @@ type entry struct {
 		Examples []struct {
 			Text string `json:"text"`
 		} `json:"examples"`
+		FormOf []link `json:"form_of"`
+		AltOf  []link `json:"alt_of"`
 	} `json:"senses"`
 }
 
@@ -106,6 +115,9 @@ func article(e entry) Article {
 				out.Examples = append(out.Examples, x.Text)
 			}
 		}
+		if of := append(s.FormOf, s.AltOf...); len(of) > 0 {
+			out.FormOf = of[0].Word
+		}
 		a.Senses = append(a.Senses, out)
 	}
 	for _, f := range e.Forms {
@@ -121,12 +133,51 @@ func article(e entry) Article {
 			*t = append(*t, Form{f.Form, f.Tags})
 		}
 	}
+	switch {
+	case unused[a.Code]:
+		a.Tables = nil
+	case a.Code == "is" && e.Pos == "verb" && !finite(a.Tables):
+		a.Tables = headForms(e)
+	}
 	if len(a.Tables) == 0 {
 		if t := cells(e.Inflection); len(t) > 0 {
 			a.Tables = [][]Form{t}
 		}
 	}
 	return a
+}
+
+// unused are the languages slaaupp shows no Wiktionary table for.
+var unused = map[string]bool{"da": true, "sv": true}
+
+func finite(tables [][]Form) bool {
+	for _, t := range tables {
+		for _, f := range t {
+			if slices.Contains(f.Tags, "indicative") {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// headForms are the principal parts of an Icelandic verb, from the line
+// under the heading. The extract has lost what the cells of nearly every
+// such table mean, so the present is not known.
+func headForms(e entry) [][]Form {
+	out := []Form{{e.Word, []string{"infinitive"}}}
+	for _, f := range e.Forms {
+		if f.Source == "" && f.Form != "" && f.Form != "-" &&
+			(slices.Contains(f.Tags, "past") ||
+				slices.Contains(f.Tags, "supine")) &&
+			!slices.Contains(f.Tags, "alternative") {
+			out = append(out, Form{f.Form, f.Tags})
+		}
+	}
+	if len(out) == 1 {
+		return nil
+	}
+	return [][]Form{out}
 }
 
 var cellTags = map[byte]string{'n': "nominative", 'a': "accusative",

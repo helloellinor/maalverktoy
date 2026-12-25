@@ -156,6 +156,9 @@ func (k kjelde) spyr(ctx context.Context, ord string) (Svar, error) {
 	if !k.nett {
 		return k.sok(ctx, ord)
 	}
+	if k.heil != nil && k.heil(ord) {
+		return k.sokHeil(ctx, ord)
+	}
 	frist := k.frist
 	if frist == 0 {
 		frist = nettfrist

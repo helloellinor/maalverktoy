@@ -221,7 +221,8 @@ func (b *Bibliotek) foreignChain(ctx context.Context, word,
 func (b *Bibliotek) wiktionary(ctx context.Context, word,
 	lang string) ([]wiktionaryEntry, error) {
 	r, err := http.NewRequestWithContext(ctx, http.MethodGet,
-		b.ordbok+"/wiktionary?word="+url.QueryEscape(word), nil)
+		b.ordbok+"/wiktionary?word="+url.QueryEscape(word)+
+			"&lang="+url.QueryEscape(lang), nil)
 	if err != nil {
 		return nil, err
 	}

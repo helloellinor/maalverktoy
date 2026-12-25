@@ -71,7 +71,7 @@ Ingi kake gjeng ut or lesaren, og ingen ting gjeng gjenom ein tridje part.
 ordnet.dk byrjar aa svara 202 med ei bot-utfordring naar ein spør for
 tett. Baade snutten og mottaket kjenner det att og nektar aa lagra ei
 side utan «Oprindelse» — ein tom buffer er betre enn ein gal.
-| `wiktionary` | nordiske og germanske maal | `en.wiktionary.org`; norrønt og nynorsk òg i `bøker/nedlasta/wiktionary/` (`cmd/tolkwiktionary`) | ja |
+| `wiktionary` | nordiske og germanske maal | norrønt, nynorsk, dansk, svensk og islandsk i `bøker/nedlasta/wiktionary/` (`cmd/tolkwiktionary`); `en.wiktionary.org` for ord fila ikkje hev | ja |
 | `dalin` | Dalin, svensk 1850–53 — kviler | `bøker/nedlasta/svensk/` (`cmd/tolksvensk`) | nei |
 | `soederwall` | Söderwall, gamalsvensk — kviler | same staden | nei |
 
@@ -496,10 +496,9 @@ ikkje i git; `cmd/tolkaasen` byggjer henne. `-aasen` yverstyrer staden, og
 dernæst `SLAAUPP_AASEN`. Tenaren skriv i loggen kva fil han les.
 
 ISLEX byggjer du med `go run ./cmd/tolkislex`; `SLAAUPP_ISLEX` yverstyrer
-staden. Norrønt og nynorsk or den engelske Wiktionary byggjer du med
-`go run ./cmd/tolkwiktionary` (`SLAAUPP_WIKTIONARY`): roti og
-norrønt-kolonna spyr daa ikkje nettet, og nynorsk og norrønt kjem
-jamvel naar Wiktionary svarar 429. `go run ./cmd/tolksvensk`
+staden. Norrønt, nynorsk, dansk, svensk og islandsk or den engelske
+Wiktionary byggjer du med `go run ./cmd/tolkwiktionary`
+(`SLAAUPP_WIKTIONARY`): hev fila ordet, vert ikkje nettet spurt. `go run ./cmd/tolksvensk`
 (`SLAAUPP_SVENSK`) byggjer Dalin, Söderwall og ei lista som gjev
 grunnformi til kvar svensk form: `svenska` og `dalin` finn daa «flytta»
 naar du slær upp «flyttat», utan Wiktionary. Zoëga (norrønt til engelsk, 1910) er ei fil aa henta:
