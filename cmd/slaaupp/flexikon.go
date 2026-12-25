@@ -52,6 +52,11 @@ var flexikonSlott = map[byte]map[int]slot{
 	// 7 komparativ, 9 superlativ.
 	'A': {1: positiv, 3: samInkjekjoen, 5: samFleirtal,
 		7: komparativ, 9: superlativ},
+	// Pronomen: 1 nominativ, 2 dei hine kasus (3 er genitiv), og for dei
+	// som rettar seg etter namnordet: 4 fellekjøn, 6 inkjekjøn,
+	// 8 fleirtal (5/7/9 er genitiv).
+	'O': {1: nominativ, 2: akkusativ,
+		4: samHankjoen, 6: samInkjekjoen, 8: samFleirtal},
 }
 
 var flexikonKlassa = map[byte]ordklassa{
@@ -59,6 +64,15 @@ var flexikonKlassa = map[byte]ordklassa{
 	'V': klasseGjerningord,
 	'A': klasseKjenneord,
 	'D': klasseBiord,
+	'O': klassePronomen,
+}
+
+// agrees segjer um formene rettar seg etter namnordet: «min, mit, mine».
+// Danskane kallar slike ord pronomen, og nordmennene determinativ. I
+// tabellen lyt dei standa i same klassa for aa jamførast.
+func agrees(former map[slot][]string) bool {
+	return len(former[samHankjoen])+len(former[samInkjekjoen])+
+		len(former[samFleirtal]) > 0
 }
 
 // flexikonBlocks gjev ei rad for kvart lemma: lemmaet, ordklassa, og so
@@ -133,6 +147,9 @@ func flexikonUppslag(ctx context.Context, lemma []string) ([]Uppslag, error) {
 					u.legg(s, form)
 				}
 			}
+		}
+		if klassa == klassePronomen && agrees(u.Former) {
+			u.Klassa = klasseDeterminativ
 		}
 		if len(u.Former) > 0 {
 			ut = append(ut, *u)

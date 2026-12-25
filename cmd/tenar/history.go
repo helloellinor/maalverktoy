@@ -28,7 +28,8 @@ type wordHistory struct {
 
 // 1: kvar ordklassa er spurd um etter sitt eige grunnord, og «nom.» er
 // ikkje eit norrønt ord.
-const historyEdition = 1
+// 2: danske pronomen hev formene sine («min, mit, mine»).
+const historyEdition = 2
 
 // whole segjer um me kann bruka svaret utan aa spyrja att.
 func (h *wordHistory) whole() bool {
@@ -274,6 +275,18 @@ func (s Soga) withDanish(stories map[string]classStory) Soga {
 		for _, t := range d.soga.Boygning {
 			if is(t) && len(danish.Radar) == 0 {
 				danish = t.only("dansk").about(d.class)
+			}
+		}
+		// slaaupp set «vor, vort, vore» under determinativ. Kallar alle
+		// ordbøkene ordet pronomen, stend formene der.
+		if class == "pronomen" && len(danish.Radar) == 0 &&
+			stories["determinativ"].class != d.class {
+			for _, t := range d.soga.Boygning {
+				if t.Klassa == "determinativ" &&
+					len(danish.Radar) == 0 {
+					danish = t.only("dansk").about(d.class)
+					danish.Klassa = class
+				}
 			}
 		}
 		if d.ok {
