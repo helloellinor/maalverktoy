@@ -143,6 +143,11 @@ var kjeldor = []kjelde{
 		frist: 5 * time.Second, attpaa: true, sok: sokWikiquote},
 	{namn: "svenska", tittel: "Svenska Akademien", nett: true,
 		grunnformer: svenskeGrunnformer, sok: sokSvenska},
+	// Svensk ordbok, SAOL, Dalin, Wiktionary er den svenske rekkja. Dalin
+	// er til svenske tekster, og ikkje med i eit norskt uppslag.
+	{namn: "dalin", tittel: "Dalin 1850–53", nett: false,
+		kviler:      "kvilar — svensk; -berre dalin",
+		grunnformer: svenskeGrunnformer, sok: sokDalin},
 	{namn: "dansk", tittel: "Danske ordbøker", nett: false, sok: sokDansk},
 	{namn: "islex", tittel: "ISLEX — nordisk jamning", nett: true,
 		paaDisk: harIslexBase, sok: sokIslex},
@@ -158,9 +163,6 @@ var kjeldor = []kjelde{
 	{namn: "zoega", tittel: "Zoëga 1910", nett: false,
 		kviler: "kvilar — norrønt til engelsk; -berre zoega",
 		sok:    sokZoega},
-	{namn: "dalin", tittel: "Dalin 1850–53", nett: false,
-		kviler:      "kvilar — svensk; -berre dalin",
-		grunnformer: svenskeGrunnformer, sok: sokDalin},
 	{namn: "soederwall", tittel: "Söderwall", nett: false,
 		kviler: "kvilar — gamalsvensk; -berre soederwall",
 		sok:    sokSoederwall},

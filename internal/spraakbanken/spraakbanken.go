@@ -53,7 +53,8 @@ func Write(saldo, dalin, soederwall io.Reader,
 	articles, index io.Writer) (count map[string]int, err error) {
 	w := ordindex.New(articles)
 	count = map[string]int{}
-	modern := words{}
+	modern := words{heads: map[string]map[string][]string{},
+		verbs: map[string]string{}}
 	put := func(lang string, a Article, forms []string) error {
 		for _, f := range forms {
 			w.Add(lang, f)
@@ -66,7 +67,7 @@ func Write(saldo, dalin, soederwall io.Reader,
 		if len(forms) == 0 {
 			return nil
 		}
-		modern.add(a)
+		modern.add(a, forms)
 		return put(Forms, a, forms)
 	})
 	if err != nil {
@@ -77,11 +78,27 @@ func Write(saldo, dalin, soederwall io.Reader,
 		if a.Word == "" {
 			return nil
 		}
-		forms := headForms(a.Word)
-		if m := modern.spelling(a); m != "" {
-			forms = append(forms, m)
+		forms, inflected := headForms(a.Word), dalinForms(e)
+		base := Article{Word: a.Word, Pos: a.Pos}
+		if m, head := modern.spelling(a); m != "" {
+			forms = append(forms, m, head)
+			base.Word = head
+			inflected = append(inflected, a.Word)
+			for pos, all := range modern.heads[head] {
+				if pos != a.Pos && modern.has(head, a.Pos) {
+					continue
+				}
+				for _, f := range all {
+					inflected = append(inflected, respell(f, m,
+						strings.ToLower(a.Word)))
+				}
+			}
 		}
-		return put(Dalin, a, forms)
+		if err := put(Dalin, a, forms); err != nil ||
+			len(inflected) == 0 || strings.Contains(a.Word, " ") {
+			return err
+		}
+		return put(Forms, base, inflected)
 	})
 	if err != nil {
 		return nil, fmt.Errorf("dalin: %w", err)
@@ -270,18 +287,31 @@ func readSaldo(e *node) (Article, []string) {
 	return a, forms
 }
 
-// words knows the base forms of today, and their classes.
-type words map[string][]string
+// words knows the base forms of today, with their forms in each class.
+type words struct {
+	heads map[string]map[string][]string
+	verbs map[string]string // from a verb form to its base form
+}
 
-func (w words) add(a Article) {
+func (w words) add(a Article, forms []string) {
 	k := strings.ToLower(a.Word)
-	if !slices.Contains(w[k], a.Pos) {
-		w[k] = append(w[k], a.Pos)
+	if w.heads[k] == nil {
+		w.heads[k] = map[string][]string{}
+	}
+	w.heads[k][a.Pos] = append(w.heads[k][a.Pos], forms...)
+	if a.Pos != "verb" {
+		return
+	}
+	for _, f := range forms {
+		if f = strings.ToLower(f); w.verbs[f] == "" {
+			w.verbs[f] = k
+		}
 	}
 }
 
 func (w words) has(s, pos string) bool {
-	return slices.Contains(w[s], pos)
+	_, there := w.heads[s][pos]
+	return there
 }
 
 var always = strings.NewReplacer("qv", "kv", "hv", "v", "fv", "v")
@@ -289,12 +319,18 @@ var always = strings.NewReplacer("qv", "kv", "hv", "v", "fv", "v")
 // spelling gives the spelling of today when it differs from Dalin's:
 // «hvit» is «vit», «menniska» is «människa». A guess counts only when
 // SALDO has it with the same word class, and lacks Dalin's own spelling.
-func (w words) spelling(a Article) string {
+// Only «hv», «qv» and «fv» are sure enough to do without the class.
+//
+// The head is where SALDO has the word: «hafva» is «hava», under «ha».
+func (w words) spelling(a Article) (modern, head string) {
 	old := strings.ToLower(a.Word)
 	if a.Pos == "" || w.has(old, a.Pos) {
-		return ""
+		return "", ""
 	}
 	guesses := []string{always.Replace(old)}
+	if rest, ok := strings.CutPrefix(old, "afv"); ok {
+		guesses[0] = "avv" + always.Replace(rest) // af + visa
+	}
 	add := func(change func(string) []string) {
 		for _, g := range slices.Clone(guesses) {
 			for _, n := range change(g) {
@@ -324,13 +360,119 @@ func (w words) spelling(a Article) string {
 	})
 	for _, g := range guesses {
 		if g != old && w.has(g, a.Pos) {
-			return g
+			return g, g
 		}
 	}
-	return ""
+	if g := guesses[0]; g != old && w.heads[g] != nil {
+		return g, g
+	}
+	if a.Pos == "verb" {
+		for _, g := range guesses {
+			if h := w.verbs[g]; g != old && h != "" {
+				return g, h
+			}
+		}
+	}
+	return "", ""
+}
+
+// respell puts the old spelling back into a form of today: «kvinnor» is
+// «qvinnor» when «kvinna» is «qvinna».
+func respell(form, modern, old string) string {
+	change := func(s string) string {
+		s = strings.ToLower(s)
+		if strings.Contains(old, "qv") {
+			s = strings.ReplaceAll(s, "kv", "qv")
+		}
+		if strings.HasPrefix(old, "hv") && strings.HasPrefix(s, "v") {
+			s = "h" + s
+		}
+		if strings.Count(old, "f") > strings.Count(modern, "f") {
+			s = oldV(s)
+		}
+		return s
+	}
+	// What is left is a vowel: «värld», «verld».
+	m, o := []rune(change(modern)), []rune(old)
+	for len(m) > 0 && len(o) > 0 && m[len(m)-1] == o[len(o)-1] {
+		m, o = m[:len(m)-1], o[:len(o)-1]
+	}
+	form = change(form)
+	if rest, ok := strings.CutPrefix(form, string(m)); ok {
+		return string(o) + rest
+	}
+	return form
+}
+
+// oldV writes a «v» after a vowel as before 1906: «hafvet», but «haf» and
+// «lefde».
+func oldV(s string) string {
+	const vowels = "aeiouyåäö"
+	r := []rune(s)
+	var out strings.Builder
+	for i, c := range r {
+		switch {
+		case c != 'v' || i == 0 || !strings.ContainsRune(vowels, r[i-1]):
+			out.WriteRune(c)
+		case i+1 < len(r) && strings.ContainsRune(vowels, r[i+1]):
+			out.WriteString("fv")
+		default:
+			out.WriteByte('f')
+		}
+	}
+	return out.String()
 }
 
 // ---- Dalin ----
+
+// dalinForms are the inflected forms Dalin prints, mostly of irregular
+// words: «Äro», «Voro ; pl.». They come in today's spelling too. SALDO
+// lacks the old plurals of verbs.
+func dalinForms(e *node) []string {
+	var out []string
+	var walk func(*node)
+	walk = func(n *node) {
+		for _, f := range n.feats {
+			if f.att != "inflected" {
+				continue
+			}
+			v := printedForm(f.val)
+			if v == "" {
+				continue
+			}
+			out = append(out, v)
+			if m := always.Replace(v); m != v {
+				out = append(out, m)
+			}
+		}
+		for _, k := range n.kids {
+			walk(k)
+		}
+	}
+	walk(e)
+	return out
+}
+
+// printedForm reads the form before its remarks. In lower case with a word
+// after it, it is running text: «har i folkspråket Vurtit».
+func printedForm(s string) string {
+	f := strings.Fields(html.UnescapeString(s))
+	if len(f) == 0 {
+		return ""
+	}
+	v := strings.TrimRight(f[0], ".,:;)")
+	r := []rune(v)
+	if len(r) < 2 || slices.ContainsFunc(r, func(r rune) bool {
+		return !unicode.IsLetter(r)
+	}) {
+		return ""
+	}
+	if unicode.IsLower(r[0]) && len(f) > 1 &&
+		unicode.IsLetter([]rune(f[1])[0]) {
+		return ""
+	}
+	return strings.ToLower(v)
+}
 
 func readDalin(e *node) Article {
 	h := e.head()

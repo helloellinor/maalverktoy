@@ -23,7 +23,7 @@ const (
 <LexicalEntry><Lemma><FormRepresentation><feat att="lemgram" val="dalinm--gvelfva_sig..vb.1"/><feat att="writtenForm" val="gvelfva_sig"/><feat att="gram" val="v. r. 1."/></FormRepresentation></Lemma>
 <Sense id="d1"><Definition><feat att="text" val="Göra rund."/><feat att="text" val="G. ett tak."/></Definition><SenseExample><feat att="text" val="G. in."/></SenseExample><feat att="lbl" val="syn."/><feat att="syn" val="Runda"/><feat att="syn" val=" "/></Sense>
 <Sense id="d2"><feat att="usg" val="(i musik)"/><SenseRelation targets="d1"><feat att="type" val="subSense"/></SenseRelation></Sense></LexicalEntry>
-<LexicalEntry><Lemma><FormRepresentation><feat att="lemgram" val="dalinm--gvelfva..vb.1"/><feat att="writtenForm" val="gvelfva"/><feat att="usg" val="(sjöf.) Vända."/></FormRepresentation></Lemma></LexicalEntry>
+<LexicalEntry><Lemma><FormRepresentation><feat att="lemgram" val="dalinm--gvelfva..vb.1"/><feat att="writtenForm" val="gvelfva"/><feat att="usg" val="(sjöf.) Vända."/></FormRepresentation></Lemma><WordForm><feat att="inflected" val="Gvulfvo ; pl. "/><feat att="inflected" val="har i folkspråket Gvulf"/><feat att="inflected" val="-tiker"/></WordForm></LexicalEntry>
 <LexicalEntry><Lemma><FormRepresentation><feat att="lemgram" val="dalinm--snurf..nn.1"/><feat att="writtenForm" val="snurf"/></FormRepresentation></Lemma><RelatedForm><feat att="se" val="Gvelf"/></RelatedForm></LexicalEntry>
 </Lexicon></LexicalResource>`
 	soederwall = `<LexicalResource><Lexicon>
@@ -42,7 +42,7 @@ func TestWrite(t *testing.T) {
 		t.Fatal(err)
 	}
 	if !reflect.DeepEqual(count,
-		map[string]int{Forms: 3, Dalin: 3, Soederwall: 1}) {
+		map[string]int{Forms: 4, Dalin: 3, Soederwall: 1}) {
 		t.Errorf("count: %v", count)
 	}
 
@@ -65,6 +65,7 @@ func TestWrite(t *testing.T) {
 				Examples: []string{"G. ett tak.", "G. in."}}}},
 		{Word: "gvelfva", Pos: "verb",
 			Senses: []Sense{{Text: "(sjöf.) Vända."}}},
+		{Word: "gvälva", Pos: "verb"},
 		{Word: "snurf", Pos: "substantiv",
 			Senses: []Sense{{Text: "se Gvelf"}}},
 		{Word: "gvälwer", Pos: "substantiv",
@@ -85,9 +86,51 @@ func TestWrite(t *testing.T) {
 	// left alone.
 	if want := []string{"dalin\tgvelfva", "dalin\tgvelfva sig",
 		"dalin\tgvälva", "dalin\tsnurf",
-		"form\tgvälva", "form\tgvälvat", "form\tsnurf", "form\tsnurv",
+		"form\tgvelfva", "form\tgvelfvat", "form\tgvulfvo",
+		"form\tgvulvo", "form\tgvälva", "form\tgvälvat", "form\tsnurf", "form\tsnurv",
 		"soederwall\tgvolfwer", "soederwall\tgvälwer",
 		"soederwall\tgwelffwer"}; !slices.Equal(keys, want) {
 		t.Errorf("index: %q", keys)
+	}
+}
+
+func TestSpelling(t *testing.T) {
+	w := words{heads: map[string]map[string][]string{},
+		verbs: map[string]string{}}
+	for _, a := range [][]string{{"avisa", "verb"}, {"avvisa", "verb"},
+		{"ge", "verb", "giva"}, {"vilken", "pronomen"},
+		{"hel", "adjektiv"}, {"häl", "substantiv"}} {
+		w.add(Article{Word: a[0], Pos: a[1]}, append(a[2:], a[0]))
+	}
+	for _, c := range [][4]string{
+		{"afvisa", "verb", "avvisa", "avvisa"},
+		{"gifva", "verb", "giva", "ge"},
+		{"hvilken", "substantiv", "vilken", "vilken"}, // wrong in the file
+		{"hel", "adjektiv", "", ""},
+		{"gifva", "substantiv", "", ""},
+	} {
+		m, h := w.spelling(Article{Word: c[0], Pos: c[1]})
+		if m != c[2] || h != c[3] {
+			t.Errorf("%s: %s under %s", c[0], m, h)
+		}
+	}
+}
+
+func TestRespell(t *testing.T) {
+	for _, c := range [][4]string{
+		{"kvinnorna", "kvinna", "qvinna", "qvinnorna"},
+		{"vita", "vit", "hvit", "hvita"},
+		{"världen", "värld", "verld", "verlden"},
+		{"havet", "hav", "haf", "hafvet"},
+		{"havs", "hav", "haf", "hafs"},
+		{"levde", "leva", "lefva", "lefde"},
+		{"skrev", "skriva", "skrifva", "skref"},
+		{"övergav", "övergiva", "öfvergifva", "öfvergaf"},
+		{"avvisar", "avvisa", "afvisa", "afvisar"},
+		{"gick", "gäva", "gefva", "gick"},
+	} {
+		if got := respell(c[0], c[1], c[2]); got != c[3] {
+			t.Errorf("%s: %s, want %s", c[0], got, c[3])
+		}
 	}
 }
