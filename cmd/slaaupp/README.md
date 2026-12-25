@@ -45,7 +45,7 @@ slaaupp tilfang
 | `maallekken` | Dataordlista, Uppnorskingsordlista, Norskdansk-lista | `ivaraasen.no` | ja |
 | `svenska` | SAOL og Svensk ordbok | `svenska.se/api` | ja |
 | `dansk` | DDO, DanNet og ODS | `korpus.dsl.dk`, DanNet (lokal kopi) | fyrste gong |
-| `islex` | ISLEX — islensk-nordisk ordbok, jamningar paa nynorsk, bokmaal, dansk, svensk, føroysk og finsk | `islex.arnastofnun.is` | ja |
+| `islex` | ISLEX — islensk-nordisk ordbok, jamningar paa nynorsk, bokmaal, dansk, svensk, føroysk og finsk | `bøker/nedlasta/islex/` (`cmd/tolkislex`); elles `islex.arnastofnun.is` | nei |
 | `sprotin` | Føroysk orðabók — heilt kasusparadigme, nummererte tydingar og bruksdøme | `sprotin.fo` | ja |
 
 ### DDO-upphav: `-ddo-mottak`
@@ -492,6 +492,16 @@ Verktøyet finn ordboki ved å ganga uppover frå mappa si, so det verkar same
 kvar det vert kalla frå. Ho ligg i `bøker/ordbok/aasen-tolka.ndjson`, og
 ikkje i git; `cmd/tolkaasen` byggjer henne. `-aasen` yverstyrer staden, og
 dernæst `SLAAUPP_AASEN`. Tenaren skriv i loggen kva fil han les.
+
+ISLEX byggjer du med `go run ./cmd/tolkislex`; `SLAAUPP_ISLEX` yverstyrer
+staden. Zoëga (norrønt til engelsk, 1910) er ei fil aa henta:
+
+```sh
+curl -o bøker/ordbok/zoega.xml --create-dirs https://raw.githubusercontent.com/clemsciences/old_norse_dictionary_zoega/master/zoegas/dictionary.xml
+```
+
+`SLAAUPP_ZOEGA` yverstyrer staden. Han kviler i vanlege uppslag; lesaren
+spyr honom naar teksten er norrøn, og `-berre zoega` kallar honom fram.
 
 Fullformlista til Norsk ordbank (`fullform_nn.txt.xz`) ligg ikkje i git.
 Verktøyet tek den fyrste av desse som er sett eller finst:

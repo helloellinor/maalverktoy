@@ -2,13 +2,17 @@ package main
 
 import (
 	"bufio"
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"io"
 	"os"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
+
+	"aasen/internal/islex"
 )
 
 // ---- ISLEX-basen paa disk ----
@@ -42,36 +46,17 @@ import (
 //
 // Bygg honom med:
 //
-//	verktoy/hentislex  &&  verktoy/tolkislex
+//	go run ./cmd/tolkislex
 
-// islexBaseStig er stigen inne i skrivc-treet til den tolka basen.
-const islexNedlastingStig = "verktoy/tolkislex/islex-tolka.ndjson"
+// islexNedlastingStig er der cmd/tolkislex legg den tolka basen.
+const islexNedlastingStig = "bøker/nedlasta/islex/islex-tolka.ndjson"
 
-// islexArtikkel er eitt islenskt uppslag, slik tolkislex skreiv det.
-type islexArtikkel struct {
-	Flid      int           `json:"flid"`
-	Ord       string        `json:"ord"`
-	Ordklasse string        `json:"ordklasse,omitempty"`
-	Kjoen     string        `json:"kjoen,omitempty"`
-	Former    []string      `json:"former,omitempty"`
-	Tydingar  []islexTyding `json:"tydingar,omitempty"`
-}
-
-// islexTyding er ei tyding med jamningarne sine. Nøstingi er heile
-// poenget — sjaa toppen av fila.
-type islexTyding struct {
-	Tekst     string              `json:"tekst,omitempty"`
-	Merke     string              `json:"merke,omitempty"`
-	Jamningar map[string][]string `json:"jamningar,omitempty"`
-	Doeme     []islexDoeme        `json:"doeme,omitempty"`
-	Under     []islexTyding       `json:"under,omitempty"`
-}
-
-// islexDoeme er ei setning med same setningi i dei hine maali.
-type islexDoeme struct {
-	Isl       string            `json:"isl,omitempty"`
-	Jamningar map[string]string `json:"jamningar,omitempty"`
-}
+// Formi paa artiklarne stend i internal/islex, som skriv fila.
+type (
+	islexArtikkel = islex.Article
+	islexTyding   = islex.Sense
+	islexDoeme    = islex.Example
+)
 
 // islexbase held stigane. Han lastar ingen ting fyre nokon spyrr.
 type islexbase struct {
@@ -83,20 +68,35 @@ type islexbase struct {
 // er bygd — daa fell sokIslex attende paa API-en.
 func finnIslexBase() (islexbase, bool) {
 	if s := os.Getenv("SLAAUPP_ISLEX"); s != "" {
-		s = heimStig(s)
-		if _, err := os.Stat(s); err == nil {
-			return islexbase{ndjson: s, idx: s + ".idx"}, true
-		}
-		return islexbase{}, false
+		return islexBaseVed(heimStig(s))
 	}
 	s, ok := finnOppover(islexNedlastingStig)
 	if !ok {
 		return islexbase{}, false
 	}
-	if _, err := os.Stat(s + ".idx"); err != nil {
-		return islexbase{}, false
+	return islexBaseVed(s)
+}
+
+// islexBaseVed krev baade fila og indeksen.
+func islexBaseVed(s string) (islexbase, bool) {
+	for _, f := range []string{s, s + ".idx"} {
+		if _, err := os.Stat(f); err != nil {
+			return islexbase{}, false
+		}
 	}
 	return islexbase{ndjson: s, idx: s + ".idx"}, true
+}
+
+func harIslexBase() bool {
+	_, ja := finnIslexBase()
+	return ja
+}
+
+func islexMelding() string {
+	if b, ja := finnIslexBase(); ja {
+		return b.ndjson
+	}
+	return "vantar, spyr nettet; køyr cmd/tolkislex, eller set SLAAUPP_ISLEX"
 }
 
 // slaaUpp finn artiklarne der forma stend som jamning i det maalet.
@@ -107,7 +107,32 @@ func (b islexbase) slaaUpp(maal, form string) ([]islexArtikkel, error) {
 	if err != nil || len(stader) == 0 {
 		return nil, err
 	}
-	return b.lesAlle(stader)
+	alle, err := b.lesAlle(stader)
+	sortIslex(alle, maal, form)
+	return alle, err
+}
+
+// sortIslex set kvardagsordet fyrst. Nynorsk «hest» stend i elleve
+// artiklar, og i stavrekkja kjem «drösull» og «eykur» fyre «hestur».
+// Fyrst dei artiklarne der formi er den fyrste jamningi, helst i den
+// fyrste tydingi; so dei med flest døme og faste samband.
+func sortIslex(alle []islexArtikkel, maal, form string) {
+	steg := func(a islexArtikkel) int {
+		if maal == "isl" {
+			return 0
+		}
+		for i, t := range a.Tydingar {
+			f := islexFormerFor(t, maal)
+			if len(f) > 0 && jamnt(f[0], strings.TrimSpace(form)) {
+				return min(i, 1)
+			}
+		}
+		return 2
+	}
+	slices.SortStableFunc(alle, func(a, b islexArtikkel) int {
+		return cmp.Or(cmp.Compare(steg(a), steg(b)),
+			cmp.Compare(b.Bruk, a.Bruk))
+	})
 }
 
 // iSamansetning finn artiklar der forma er eit *lekk* i ei jamning:

@@ -1,0 +1,172 @@
+package main
+
+import (
+	"context"
+	"fmt"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"aasen/internal/islex"
+)
+
+// prøveIslex byggjer ein liten base av uppdikta ord, gjenom same koden som
+// cmd/tolkislex, og stengjer nettet.
+func prøveIslex(t *testing.T) string {
+	t.Helper()
+	artikkel := func(id int, ord, doeme string, nno ...string) string {
+		var jamn strings.Builder
+		for _, n := range nno {
+			fmt.Fprintf(&jamn,
+				`<Equivalent language="nno" writtenForm="%s"/>`, n)
+		}
+		return fmt.Sprintf(`<LexicalEntry id="islex_%d">
+<feat att="partOfSpeech" val="noun"/>
+<Lemma><feat att="writtenForm" val="%s"/></Lemma>
+<Sense>%s%s</Sense></LexicalEntry>`, id, ord, &jamn, doeme)
+	}
+	const doeme = `<SenseExample><text language="isl">x</text>` +
+		`</SenseExample>`
+	xml := "<Lexicon>" +
+		artikkel(1, "aldinn", "", "gvelv") +
+		artikkel(2, "bruni", doeme+doeme, "snurp", "gvelv") +
+		artikkel(3, "gvelfur", doeme, "gvelv") +
+		artikkel(4, "storgvelfur", "", "storgvelv") + "</Lexicon>"
+
+	stig := filepath.Join(t.TempDir(), "islex.ndjson")
+	var artiklar, indeks strings.Builder
+	if _, err := islex.Write(strings.NewReader(xml), &artiklar,
+		&indeks); err != nil {
+		t.Fatal(err)
+	}
+	for s, tekst := range map[string]string{
+		stig: artiklar.String(), stig + ".idx": indeks.String()} {
+		if err := os.WriteFile(s, []byte(tekst), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	t.Setenv("SLAAUPP_ISLEX", stig)
+
+	gamal := islexKlient
+	t.Cleanup(func() { islexKlient = gamal })
+	islexKlient = &http.Client{Transport: stengt{t}}
+	return stig
+}
+
+type stengt struct{ t *testing.T }
+
+func (s stengt) RoundTrip(r *http.Request) (*http.Response, error) {
+	s.t.Errorf("spurde nettet: %s", r.URL)
+	return nil, http.ErrServerClosed
+}
+
+func TestIslexUtanNett(t *testing.T) {
+	prøveIslex(t)
+	for ord, skal := range map[string]string{
+		// Dei som hev ordet fyrst, og av deim den mest bruka.
+		"gvelv":     "gvelfur aldinn bruni",
+		"Gvelfur":   "gvelfur",
+		"storgvelv": "storgvelfur",
+		"tullball":  "",
+	} {
+		svar, err := sokIslex(context.Background(), ord)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var fekk []string
+		for _, j := range svar.Jamningar {
+			fekk = append(fekk, j.Fletta)
+		}
+		if f := strings.Join(fekk, " "); f != skal {
+			t.Errorf("%s: %q, venta %q", ord, f, skal)
+		}
+	}
+	// Knippet set upphavet, so det lyt vera kvardagsordet.
+	if k, ja := finnKnippe("gvelv", "nynorsk"); !ja ||
+		k[0].Islemma != "gvelfur" {
+		t.Errorf("knippe: %+v", k)
+	}
+}
+
+// ISLEX er lokal naar baade fila og indeksen er der.
+func TestIslexErLokal(t *testing.T) {
+	stig := prøveIslex(t)
+	lokal := func() bool {
+		valde, err := veljKjeldor("", true)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, k := range valde {
+			if k.namn == "islex" {
+				return !k.nett
+			}
+		}
+		return false
+	}
+	if !lokal() {
+		t.Error("ikkje med i -utan-nett, endaa basen er der")
+	}
+	if err := os.Remove(stig + ".idx"); err != nil {
+		t.Fatal(err)
+	}
+	if lokal() {
+		t.Error("lokal utan indeks")
+	}
+}
+
+// Dei islandske ordi or ISLEX skal ikkje senda nye spurnader til
+// Wiktionary, men eit gøymt svar er fritt.
+func TestKnippetSparerWiktionary(t *testing.T) {
+	prøveIslex(t)
+	eigenBuffer(t)
+	var spurde []string
+	valde := []kjelde{{namn: "wiktionary",
+		sok: func(_ context.Context, ord string) (Svar, error) {
+			spurde = append(spurde, ord)
+			return Svar{}, nil
+		}}}
+	knippen, _ := finnKnippe("gvelv", "nynorsk")
+	umgang := func() {
+		knippeUmgangen(context.Background(), valde, make([]Svar, 1),
+			"gvelv", knippen)
+	}
+	umgang()
+	if len(spurde) > 0 {
+		t.Errorf("spurde Wiktionary um %v", spurde)
+	}
+	gøymd(t, "wiktionary-tyding", "gvelfur", "{}")
+	gøymd(t, "wiktionary", "gvelfur", "{}")
+	umgang()
+	if len(spurde) != 1 || spurde[0] != "gvelfur" {
+		t.Errorf("spurde um %v, venta gvelfur", spurde)
+	}
+}
+
+func TestUtanSameord(t *testing.T) {
+	knippe := func(isl, klassa string, l ...string) Knippe {
+		k := Knippe{Islemma: isl, Ordklasse: klassa,
+			Lemma: map[string][]string{}}
+		for i, m := range []string{"nynorsk", "bokmål", "svensk",
+			"dansk"} {
+			if l[i] != "" {
+				k.Lemma[m] = []string{l[i]}
+			}
+		}
+		return k
+	}
+	var fekk []string
+	for _, k := range utanSameord([]Knippe{
+		knippe("a", "noun", "gvelv", "gvelv", "gvälv", "gvælv"),
+		knippe("same", "noun", "gvelv", "gvelv", "Gvälv", "gvælv"),
+		knippe("klassa", "verb", "gvelv", "gvelv", "gvälv", "gvælv"),
+		knippe("svensk", "noun", "gvelv", "gvelv", "snurp", "gvælv"),
+		knippe("vantar", "noun", "gvelv", "gvelv", "gvälv", ""),
+	}) {
+		fekk = append(fekk, k.Islemma)
+	}
+	if f := strings.Join(fekk, " "); f != "a klassa svensk vantar" {
+		t.Error(f)
+	}
+}

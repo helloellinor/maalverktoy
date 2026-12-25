@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -225,7 +226,34 @@ func finnKnippe(ord, jamfor string) ([]Knippe, bool) {
 	if len(ut) > knippeMaks {
 		ut = ut[:knippeMaks]
 	}
-	return ut, true
+	return utanSameord(ut), true
+}
+
+// utanSameord tek burt dei knippi som er same ordet vaart um att. Islandsk
+// hev «hestur», «hross» og «klár», men «hest» er eitt ord, og det fyrste
+// knippet hev alt fenge uppslagi. Svensk «bok» er framleis tvo: det eine
+// er «bøk» hjaa oss.
+func utanSameord(knippen []Knippe) []Knippe {
+	var ut []Knippe
+	for _, k := range knippen {
+		if !slices.ContainsFunc(ut, k.sameord) {
+			ut = append(ut, k)
+		}
+	}
+	return ut
+}
+
+func (k Knippe) sameord(a Knippe) bool {
+	if k.Ordklasse != a.Ordklasse {
+		return false
+	}
+	for _, maal := range []string{"nynorsk", "bokmål", "svensk", "dansk"} {
+		l := k.Fyrste(maal)
+		if l == "" || !strings.EqualFold(l, a.Fyrste(maal)) {
+			return false
+		}
+	}
+	return true
 }
 
 // knippeTreff segjer kor godt knippet svarar til uppslagsordet. Laagt
@@ -331,6 +359,12 @@ func knippeUmgangen(ctx context.Context, valde []kjelde, svar []Svar, ord string
 				namn := valde[i].namn
 				if sein[i] ||
 					!finst(knippeKjeldor[maal], namn) {
+					continue
+				}
+				// Wiktionary svarar 429 etter eit titals ord, og daa
+				// misser ordet vaart upphavet sitt. Dei islandske
+				// ordi er ikkje verde det; ISLEX hev deim alt.
+				if namn == "wiktionary" && !wiktionaryGøymt(lemma) {
 					continue
 				}
 				vent.Add(1)

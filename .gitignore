@@ -49,3 +49,7 @@
 # Zoëga-ordboki (fri; sjaa cmd/slaaupp/zoega.go for kvar ho er henta),
 # and Aasen's Norsk Ordbog, source and result (cmd/tolkaasen/README.md).
 /bøker/ordbok/
+
+# Whole dictionaries downloaded for slaaupp, and the files made from them
+# (cmd/tolkislex/README.md).
+/bøker/nedlasta/

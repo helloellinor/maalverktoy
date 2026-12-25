@@ -10,6 +10,7 @@ import (
 	"errors"
 	"log"
 	"net/http"
+	"os"
 	"strings"
 	"sync"
 	"time"
@@ -30,6 +31,21 @@ func wiktionaryFile(folder, word string) string {
 		return ""
 	}
 	return path
+}
+
+// wiktionaryGøymt segjer um baae svari paa ordet ligg i lageret, so eit
+// uppslag ikkje treng nettet.
+func wiktionaryGøymt(word string) bool {
+	for _, folder := range []string{"wiktionary-tyding", "wiktionary"} {
+		path := wiktionaryFile(folder, word)
+		if path == "" {
+			return false
+		}
+		if _, err := os.Stat(path); err != nil {
+			return false
+		}
+	}
+	return true
 }
 
 // sharing held éin spurnad um gongen for kvar nykel.
