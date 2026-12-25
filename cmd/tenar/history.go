@@ -369,7 +369,8 @@ func (s Soga) withClasses(other []classStory) Soga {
 
 // withHistory legg upphavet og endingane attaat svaret. ok er usant naar
 // noko vantar endaa. Er s fraa fyrste umgangen, kann grunnforma vera feil,
-// og upphavet lyt venta paa den neste.
+// og upphavet lyt venta paa den neste. Paa fyrehand spyr me ikkje: /soga
+// kann spyrja Wiktionary um det gamle ordet.
 func (b *Bibliotek) withHistory(ctx context.Context, s Ordside,
 	book, lang string) (Ordside, bool) {
 	dict := b.bokslag(book, lang)
@@ -377,10 +378,10 @@ func (b *Bibliotek) withHistory(ctx context.Context, s Ordside,
 		s.History != nil && s.History.whole() {
 		return s, true
 	}
-	key := dict + "|" + s.Ord
 	if isPrefetch(ctx) {
-		key += "|prefetch" // eit trykk ventar ikkje paa dette
+		return s, false
 	}
+	key := dict + "|" + s.Ord
 	free := context.WithoutCancel(ctx)
 	c := b.history.start(key, func() Ordside {
 		done := s

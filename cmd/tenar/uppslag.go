@@ -281,7 +281,7 @@ func (b *Bibliotek) lookUp(ctx context.Context, ord, slag string,
 	side := Ordside{Ord: ord, Utg: ordutgaave}
 	nykel := slag + "|" + ord
 	gamal, finst := b.minne.hent(nykel)
-	if finst && gamal.heil() {
+	if finst && gamal.enough(ctx) {
 		return gamal
 	}
 	var late atomic.Bool
@@ -296,12 +296,13 @@ func (b *Bibliotek) lookUp(ctx context.Context, ord, slag string,
 			bylgjor = bylgjor[:1]
 		}
 		if b.lookUpDanish(ctx, &side, lemmas, st, &late) {
-			if st == wholeStage && !late.Load() && !side.answers() {
+			if st == wholeStage && !late.Load() && !side.answers() &&
+				!isPrefetch(ctx) {
 				b.danishWiktionary(ctx, &side, lemmas, &late)
 			}
 			side.Late = late.Load() || quick
 			side.Missing = late.Load()
-			return b.keep(nykel, side, st)
+			return b.keep(ctx, nykel, side, st)
 		}
 	}
 	if quick {
@@ -356,7 +357,7 @@ func (b *Bibliotek) lookUp(ctx context.Context, ord, slag string,
 			explained(da.Kjelder, "") {
 			da.Late = late.Load() || quick
 			da.Missing = late.Load()
-			return b.keep(nykel, da, st)
+			return b.keep(ctx, nykel, da, st)
 		}
 	}
 	if slag == "ibsen" || slag == "nb" {
@@ -372,15 +373,16 @@ func (b *Bibliotek) lookUp(ctx context.Context, ord, slag string,
 				late.Load()
 		}
 	}
-	return b.keep(nykel, side, st)
+	return b.keep(ctx, nykel, side, st)
 }
 
 // keep hugsar ikkje det fyrste umgangen fann: NAOB kann gjeva ei anna
 // grunnform um eit bil. Det som er slege upp paa fyrehand, hev sitt eige
 // minne. Svaret er det lesaren skal faa.
-func (b *Bibliotek) keep(nykel string, s Ordside, st stage) Ordside {
+func (b *Bibliotek) keep(ctx context.Context, nykel string, s Ordside,
+	st stage) Ordside {
 	if st != firstStage && !st.ahead {
-		return b.minne.legg(nykel, s)
+		return b.remember(ctx, nykel, s)
 	}
 	return s
 }
@@ -412,7 +414,7 @@ func (b *Bibliotek) slaaUppNorrønt(ctx context.Context,
 	ord string, st stage) Ordside {
 	side := Ordside{Ord: ord}
 	gamal, finst := b.minne.hent("non|" + ord)
-	if finst && gamal.heil() {
+	if finst && gamal.enough(ctx) {
 		return gamal
 	}
 	side.Utg = ordutgaave
@@ -437,7 +439,7 @@ func (b *Bibliotek) slaaUppNorrønt(ctx context.Context,
 		side.Kjede = b.kjede(ctx, grunn, kjedeMaal["non"], &late)
 	}
 	side.Late, side.Missing = late.Load(), late.Load()
-	return b.keep("non|"+ord, side, st)
+	return b.keep(ctx, "non|"+ord, side, st)
 }
 
 // fyrsteTreff spør um formene bylgja for bylgja: alle formene i ei
@@ -519,6 +521,9 @@ func (b *Bibliotek) tydingar(ctx context.Context, ord, kjelder string,
 	frist := int64(tydingFrist)
 	if d, ok := ctx.Deadline(); ok { // med tid til aa senda svaret
 		frist = min(frist, time.Until(d).Milliseconds()-100)
+	}
+	if isPrefetch(ctx) {
+		kjelder = withoutWiktionary(kjelder)
 	}
 	adr := b.ordbok + "/tyding?ord=" + url.QueryEscape(ord) +
 		"&kjelder=" + kjelder + "&frist=" + fmt.Sprint(max(frist, 100))
@@ -607,9 +612,12 @@ func reineLinor(l []string) []string {
 // kjede hentar upphavet fraa /kjede, um tenaren hev det. Han finst
 // berre i ein ny slaaupp (kjede.go); utan han vert det tomt. late vert
 // sett naar han finst, men ikkje svara: daa veit me ikkje um ordet hev
-// noko upphav.
+// noko upphav. Paa fyrehand spyr me ikkje (remember).
 func (b *Bibliotek) kjede(ctx context.Context, ord string,
 	maal []string, late *atomic.Bool) []Kjedeledd {
+	if isPrefetch(ctx) {
+		return nil
+	}
 	var svar struct {
 		Kjeder []struct {
 			Maal string `json:"maal"`

@@ -179,9 +179,6 @@ type sogaPost struct {
 	svar  sogaSvar
 	sitat bool      // sitati som kjem etterpaa, er med
 	til   time.Time // ei ordbok vantar: spyr att etter dette
-	// prefetch: ingen hadde trykt paa ordet. Gjer nokon det, og vantar
-	// noko, spyr me att med ein gong, so ordet kjem fremst i køen.
-	prefetch bool
 }
 
 type sogaMinne struct {
@@ -217,16 +214,14 @@ func (b *Bibliotek) soga(ctx context.Context, ord, dict string,
 	sporsmaal := "?quotes=0&frist=" + sogaFrist + "&ord=" +
 		url.QueryEscape(ord)
 	p, ok := b.sogaminne.hent(ord)
-	if !ok || p.prefetch && !p.til.IsZero() && !isPrefetch(ctx) {
-		n := sogaPost{prefetch: isPrefetch(ctx)}
+	if !ok {
+		var n sogaPost
 		err := b.hentJSON(ctx, b.ordbok+"/soga"+sporsmaal, &n.svar)
-		if err != nil && !ok {
+		if err != nil {
 			return Soga{}, false
 		}
-		if err == nil {
-			p = n
-			b.sogaminne.legg(ord, &p, p.svar.Late)
-		}
+		p = n
+		b.sogaminne.legg(ord, &p, p.svar.Late)
 	}
 	if quotes && !p.sitat {
 		var fleire sogaSvar

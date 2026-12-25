@@ -92,12 +92,16 @@ func (b *Bibliotek) lookUpForeign(ctx context.Context, word,
 	lang string) Ordside {
 	key := lang + "|" + word
 	old, there := b.minne.hent(key)
-	if there && old.heil() {
+	if there && old.enough(ctx) {
 		return old
 	}
 	page := Ordside{Ord: word, Utg: ordutgaave}
 	var failed error
-	for _, form := range foreignForms(word) {
+	forms := foreignForms(word)
+	if isPrefetch(ctx) { // Wiktionary waits for a touch
+		forms = nil
+	}
+	for _, form := range forms {
 		found, lemma, err := b.foreignEntry(ctx, form, lang)
 		if err != nil {
 			failed = err
@@ -128,7 +132,7 @@ func (b *Bibliotek) lookUpForeign(ctx context.Context, word,
 		}
 		page.Late, page.Missing = true, true
 	}
-	return b.minne.legg(key, page)
+	return b.remember(ctx, key, page)
 }
 
 // askOwn puts the language's own dictionary first on the page. It knows

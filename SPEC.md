@@ -432,15 +432,13 @@ nothing in it. A 304 carries `X-Late` too. JSON answers of 1 kB or more under
 
 `X-Prefetch: 1` on the request says that nobody has touched the word yet:
 the reader is only fetching it in case. Wiktionary answers about ten
-questions a minute, so words it refused wait in a queue, two or three a
-minute. Touched words come before the prefetched ones there. A request
-without the header is a touch, so ask again without it when someone touches
-a word that is `late`, and it moves to the front. Danish articles are never
-fetched for a prefetched word: a word whose article the server doesn't have,
-stays `late` until someone touches it. So does a word whose origin the
-server would have to ask Wiktionary for. A prefetched word waits
-for every dictionary but not for the origin, so its answer is slower and
-more often whole.
+questions a minute, so it is asked about touched words only, and so are the
+Danish articles, the origin and the endings. A prefetched answer has the
+meanings from the other dictionaries. It is `late` until someone touches the
+word, unless the server had the whole answer already. A word only Wiktionary
+knows is a `miss` that is `late`. A request without the header is a touch, so
+ask again without it when someone touches a word that is `late`. Words
+Wiktionary refused wait in a queue, two or three a minute.
 
 ### Taking a book along
 

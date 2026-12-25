@@ -76,29 +76,21 @@ func TestPhoneGetsTheMeaningFirst(t *testing.T) {
 	}
 }
 
-// Eit ord paa fyrehand ventar ikkje paa upphavet, men det vert henta.
-func TestPrefetchDoesNotWaitForTheOrigin(t *testing.T) {
-	b, asked := historyBooks(t, "", 300*time.Millisecond)
+// Upphavet og endingane til eit ord paa fyrehand kjem naar nokon trykkjer.
+func TestPrefetchLeavesTheOrigin(t *testing.T) {
+	b, asked := historyBooks(t, "", 0)
 	mux := http.NewServeMux()
 	b.apiruter(mux)
 	r := httptest.NewRequest("POST", "/api/v1/lookup",
 		strings.NewReader(`{"lang":"nn","form":"gvelv"}`))
 	r.Header.Set("X-Prefetch", "1")
 	w := httptest.NewRecorder()
-	start := time.Now()
 	mux.ServeHTTP(w, r)
-	if d := time.Since(start); d > 250*time.Millisecond ||
-		w.Header().Get("X-Late") != "1" {
-		t.Errorf("%v %v", d, w.Header())
+	if w.Header().Get("X-Late") != "1" || asked.Load() != 0 {
+		t.Errorf("spurde %d gonger: %v", asked.Load(), w.Header())
 	}
-	for range 200 {
-		if s, _ := b.minne.hent("nn|gvelv"); s.History != nil {
-			if asked.Load() != 1 {
-				t.Errorf("spurde %d gonger", asked.Load())
-			}
-			return
-		}
-		time.Sleep(10 * time.Millisecond)
+	_, l := askWhole(t, b, `{"lang":"nn","form":"gvelv"}`)
+	if len(l.Origins) != 1 || len(l.Endings) != 1 || asked.Load() != 1 {
+		t.Errorf("trykt: spurde %d gonger: %+v", asked.Load(), l)
 	}
-	t.Error("upphavet vart ikkje hugsa")
 }
