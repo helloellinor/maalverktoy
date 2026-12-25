@@ -4,6 +4,7 @@ import (
 	"context"
 	"io"
 	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"slices"
@@ -159,4 +160,63 @@ func TestDiskenFyreNettet(t *testing.T) {
 			t.Errorf("%s: %q, venta %q", ord, f, skal)
 		}
 	}
+}
+
+// Kjeda kjem fraa disken naar det beste maalet ligg der, og nettet er
+// ikkje spurt (prøveWiktionary stengjer det). Elles er ho med naar nettet
+// ikkje svarar, og svaret er merkt.
+func TestKjedeFraaDisken(t *testing.T) {
+	prøveWiktionary(t)
+	spyr := func(sporsmaal string) (int, string) {
+		w := httptest.NewRecorder()
+		kjedeVeg(w, httptest.NewRequest("GET", "/kjede?"+sporsmaal, nil))
+		return w.Code, w.Body.String()
+	}
+	kode, s := spyr("ord=gvelv&maal=nynorsk,norrønt,Norwegian+Nynorsk")
+	if kode != 200 || strings.Contains(s, "late") ||
+		!strings.Contains(s, `"maal":"nynorsk","steg":[{"maal":"norrønt"`) ||
+		strings.Count(s, `"ord":"gvelfr"`) != 1 {
+		t.Errorf("%d %s", kode, s)
+	}
+
+	// Naar me byrjar med dansk, lyt nettet svara fyrst.
+	ut, nok := kjederPaaDisk("gvelv", "dansk,nynorsk")
+	if nok || len(ut) != 1 {
+		t.Errorf("dansk fyrst: %v %+v", nok, ut)
+	}
+	if ut, nok = kjederPaaDisk("gvelv", ""); nok || ut != nil {
+		t.Errorf("utan maal: %v %+v", nok, ut)
+	}
+
+	// Steget stend tvo gonger i fila, og kjeda stoggar der teksti gjeng
+	// yver til eit anna ord.
+	k := lesKjede(strings.Join(diskMalar(kaikki.Article{
+		Etymology: []string{"{{inh+|nn|non|gvuk}}", "{{inh|nn|non|gvuk}}",
+			"{{der|nn|gem-pro|*gvukaz}}", "{{der|nn|gml|gvuck}}"}}), " "))
+	if len(k.Steg) != 2 || k.Steg[1].Ord != "*gvukaz" {
+		t.Errorf("%+v", k.Steg)
+	}
+}
+
+func TestKjedeNaarNettetIkkjeSvarar(t *testing.T) {
+	prøveWiktionary(t)
+	wiktionaryKlient = &http.Client{Transport: nektar{}}
+	for sporsmaal, vil := range map[string]int{
+		"ord=gvelv&maal=dansk,nynorsk": 200, "ord=gvelv": 502,
+		"ord=finst&maal=dansk,nynorsk": 502} {
+		w := httptest.NewRecorder()
+		kjedeVeg(w, httptest.NewRequest("GET", "/kjede?"+sporsmaal, nil))
+		if w.Code != vil || (vil == 200) !=
+			strings.Contains(w.Body.String(), `"late":true`) {
+			t.Errorf("%s: %d %s", sporsmaal, w.Code, w.Body)
+		}
+	}
+}
+
+type nektar struct{}
+
+func (nektar) RoundTrip(r *http.Request) (*http.Response, error) {
+	return &http.Response{StatusCode: http.StatusTooManyRequests,
+		Status: "429 Too Many Requests", Header: http.Header{},
+		Body: http.NoBody, Request: r}, nil
 }

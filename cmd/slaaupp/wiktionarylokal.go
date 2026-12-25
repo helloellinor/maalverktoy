@@ -10,9 +10,11 @@ package main
 // men naar han ikkje svarar, fær lesaren det som ligg her.
 
 import (
+	"cmp"
 	"context"
 	"html"
 	"os"
+	"reflect"
 	"slices"
 	"strings"
 
@@ -159,7 +161,63 @@ func restArtikkel(a kaikki.Article) wiktionaryArtikkel {
 }
 
 func diskUpphav(a kaikki.Article) string {
-	return tydWikiMal(strings.Join(a.Etymology, " "))
+	return tydWikiMal(strings.Join(diskMalar(a), " "))
+}
+
+// diskMalar er malane i upphavet. Wiktionary skriv sume med ein mal inni
+// ein annan, og daa stend det same steget tvo gonger i fila.
+func diskMalar(a kaikki.Article) []string {
+	steg := func(m string) string {
+		namn, pos, _ := malFelt(strings.Trim(m, "{}"))
+		if kjedeSlag[namn] == "" {
+			return m
+		}
+		return strings.Join(pos[min(1, len(pos)):min(3, len(pos))], "|")
+	}
+	return slices.CompactFunc(slices.Clone(a.Etymology),
+		func(a, b string) bool { return steg(a) == steg(b) })
+}
+
+// kjederPaaDisk gjev kjedone i dei av maali som ligg paa disken. nok er
+// sann naar det beste maalet med ei kjeda er eit av deim, so ingen treng
+// spyrja nettet. maal er namni fraa /kjede, skilde med komma; tomt gjev
+// ingen ting.
+func kjederPaaDisk(ord, maal string) (ut []Kjede, nok bool) {
+	paa := true // alle maali so langt ligg paa disken
+	sedd := map[string]bool{}
+	for _, m := range strings.Split(maal, ",") {
+		m = cmp.Or(sidemaal[m], m)
+		if sedd[m] {
+			continue
+		}
+		sedd[m] = true
+		wiki := ""
+		for w := range wiktionaryKodar {
+			if sidemaal[w] == m {
+				wiki = w
+			}
+		}
+		alle, ja := wiktionaryPaaDisk(wiki, ord)
+		if !ja {
+			paa = false
+			continue
+		}
+		for _, a := range alle {
+			k := lesKjede(strings.Join(diskMalar(a), " "))
+			if len(k.Steg)+len(k.Ledd) == 0 {
+				continue
+			}
+			k.Maal, k.Nr = m, a.EtymologyNr
+			// Namnordet og verbet kann ha same upphavet.
+			if !slices.ContainsFunc(ut, func(x Kjede) bool {
+				return reflect.DeepEqual(x, k)
+			}) {
+				ut = append(ut, k)
+				nok = nok || paa && len(k.Steg) > 0
+			}
+		}
+	}
+	return ut, nok
 }
 
 // diskFormer les bøygningstabellane. Ein tabell til eit anna ord, som

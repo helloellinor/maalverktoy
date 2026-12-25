@@ -246,23 +246,37 @@ func wiktionaryKjeder(sida *wiktionarySida) []Kjede {
 	return ut
 }
 
-// kjedeVeg er GET /kjede?ord=…
+// kjedeVeg er GET /kjede?ord=…&maal=nynorsk,norrønt
+//
+// maal er dei maali den som spyrr vil hava, det beste fyrst. Ligg det
+// fyrste av deim som hev ei kjeda paa disken, vert ikkje nettet spurt.
+// Svarar ikkje nettet, kjem det disken hev, med «late».
 func kjedeVeg(w http.ResponseWriter, r *http.Request) {
 	ord := strings.TrimSpace(r.URL.Query().Get("ord"))
 	if ord == "" {
 		http.Error(w, "inkje ord", http.StatusBadRequest)
 		return
 	}
-	ctx, stogg := context.WithTimeout(r.Context(), 15*time.Second)
-	defer stogg()
-	sida, err := wiktionaryParse(ctx, ord)
-	if err != nil {
-		http.Error(w, err.Error(), http.StatusBadGateway)
-		return
+	disk, nok := kjederPaaDisk(ord, r.URL.Query().Get("maal"))
+	kjeder, late := disk, false
+	if !nok {
+		ctx, stogg := context.WithTimeout(r.Context(), 15*time.Second)
+		defer stogg()
+		sida, err := wiktionaryParse(ctx, ord)
+		switch {
+		case err == nil:
+			kjeder = wiktionaryKjeder(sida)
+		case len(disk) > 0:
+			late = true
+		default:
+			http.Error(w, err.Error(), http.StatusBadGateway)
+			return
+		}
 	}
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	json.NewEncoder(w).Encode(struct {
 		Ord    string  `json:"ord"`
 		Kjeder []Kjede `json:"kjeder"`
-	}{ord, wiktionaryKjeder(sida)})
+		Late   bool    `json:"late,omitempty"`
+	}{ord, kjeder, late})
 }
