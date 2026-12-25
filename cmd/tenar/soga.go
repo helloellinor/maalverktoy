@@ -265,10 +265,35 @@ func smallWord(class string) bool {
 	return class == "pronomen" || class == "determinativ"
 }
 
+// danishSmallWord segjer um eit smaaord berre hev danske former: «min»
+// er ei form av «jeg» der, og ikkje hjaa oss.
+func (m sogaMatrise) danishSmallWord() bool {
+	danish := false
+	for _, r := range m.Radar {
+		if r.Bolk != "bøygning" {
+			continue
+		}
+		for i, c := range r.Ruter {
+			if i >= len(m.Kolonnor) || c.Tekst == "" {
+				continue
+			}
+			if m.Kolonnor[i].Maal != "dansk" {
+				return false
+			}
+			danish = true
+		}
+	}
+	return danish && smallWord(m.Klassa)
+}
+
 // forBook set bokmaalsformene fyrst i danske og bokmaalsbøker, og lèt
 // upphavet til smaaordi fylgja bokmaalet. svar er i minnet, so det vert
 // ikkje rørt.
 func (svar sogaSvar) forBook(dict string) sogaSvar {
+	if dict != "ibsen" {
+		svar.Matriser = slices.DeleteFunc(slices.Clone(svar.Matriser),
+			sogaMatrise.danishSmallWord)
+	}
 	if dict != "ibsen" && dict != "nb" {
 		return svar
 	}

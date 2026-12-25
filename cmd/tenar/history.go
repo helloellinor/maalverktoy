@@ -36,6 +36,24 @@ func (h *wordHistory) whole() bool {
 	return !h.Late && h.Edition == historyEdition
 }
 
+// lift segjer at eit svar av utgaava 1 er godt nok: 2 er berre ny for dei
+// danske pronomeni, og resten skal ikkje hentast att.
+func (h *wordHistory) lift(heads map[string]danishHead) {
+	_, pronoun := heads["pronomen"]
+	_, determiner := heads["determinativ"]
+	if h.Edition == 1 && !pronoun && !determiner {
+		h.Edition = historyEdition
+	}
+}
+
+// knowsMore segjer um h, som er hugsa, er betre enn det nye svaret: der
+// vantar det ei ordbok.
+func (h *wordHistory) knowsMore(than *wordHistory) bool {
+	return h != nil && than.Late && (!h.Late ||
+		len(than.Origins)+len(than.Endings) <
+			len(h.Origins)+len(h.Endings))
+}
+
 type lineOrigin struct {
 	Class  string        `json:"class,omitempty"`
 	Gender string        `json:"gender,omitempty"`
@@ -380,6 +398,9 @@ func (b *Bibliotek) withHistory(ctx context.Context, s Ordside,
 	defer stop()
 	if !c.wait(ctx) || c.side.History == nil ||
 		c.side.grunnform() != s.grunnform() {
+		return s, false
+	}
+	if s.History.knowsMore(c.side.History) {
 		return s, false
 	}
 	s.History = c.side.History

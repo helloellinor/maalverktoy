@@ -311,6 +311,7 @@ func readStore(path string, every time.Duration) *uppslagsminne {
 			m.skitt = true
 		}
 		if s.History != nil { // reglane for endingane kann vera nye
+			s.History.lift(s.Heads)
 			s.History.withoutOthers(s.Heads)
 			for i, e := range s.History.Endings {
 				s.History.Endings[i].Text = shortForms(e.Class, e.Forms)
@@ -396,9 +397,7 @@ func (m *uppslagsminne) addHistory(key string, h *wordHistory) {
 	if !ok || reflect.DeepEqual(s.History, h) {
 		return
 	}
-	if old := s.History; old != nil && h.Late && (!old.Late ||
-		len(h.Origins)+len(h.Endings) <
-			len(old.Origins)+len(old.Endings)) {
+	if s.History.knowsMore(h) {
 		return
 	}
 	s.History = h
