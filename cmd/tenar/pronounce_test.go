@@ -169,3 +169,23 @@ func TestSoundCards(t *testing.T) {
 		t.Errorf("made already: %+v", marks)
 	}
 }
+
+// The tile is named «Uttale», both on its button and over its text.
+func TestSoundTileLabel(t *testing.T) {
+	b := withPoem(t)
+	var id string
+	for id = range b.bok {
+	}
+	tile := b.get(t, "/sound/word?ord=hestr&bok="+id)
+	if !regexp.MustCompile(`<h4>Uttale <span class="ipa">`).
+		MatchString(tile) {
+		t.Errorf("the tile is not headed Uttale:\n%s", tile)
+	}
+	js, err := statisk.ReadFile("statisk/bibliotek.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !regexp.MustCompile(`\["uttale", "Uttale"\]`).Match(js) {
+		t.Error("the button is not named Uttale")
+	}
+}
