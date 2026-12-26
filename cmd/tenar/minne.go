@@ -20,6 +20,8 @@ import (
 	"sync"
 	"syscall"
 	"time"
+
+	"aasen/internal/endings"
 )
 
 // utanMistenkte tek NAOB og Mållekken ut or svar fraa fyre utgaava 3. Dei
@@ -315,7 +317,7 @@ func readStore(path string, every time.Duration) *uppslagsminne {
 			s.History.lift(s.Heads)
 			s.History.withoutOthers(s.Heads)
 			for i, e := range s.History.Endings {
-				s.History.Endings[i].Text = shortForms(e.Class, e.Forms)
+				s.History.Endings[i].Text = endings.Three(e.Class, e.Forms)
 			}
 		}
 		s.Utg = liftEdition(nykel, s)

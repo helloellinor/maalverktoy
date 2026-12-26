@@ -16,6 +16,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"aasen/internal/endings"
 )
 
 // sogaSvar er det me les av /soga i slaaupp.
@@ -257,7 +259,7 @@ func medSitat(alle, nye []Sitat) []Sitat {
 // smallWord er klassone der same ordet kann vera tvo ulike i nynorsk og i
 // bokmaal: «de» er «dykk» i det eine og «dei» i det andre.
 func smallWord(class string) bool {
-	return class == "pronomen" || class == "determinativ"
+	return endings.SmallWord(class)
 }
 
 // danishSmallWord segjer um eit smaaord berre hev danske former: «min»
@@ -632,7 +634,7 @@ func sameDanish(f, word string) bool {
 }
 
 func foldDanish(s string) string {
-	return strings.ReplaceAll(strings.ToLower(bareForm(s)), "aa", "å")
+	return strings.ReplaceAll(strings.ToLower(endings.Bare(s)), "aa", "å")
 }
 
 // without er tabellen utan spalta lang. word er ordet i yverskrifti.
