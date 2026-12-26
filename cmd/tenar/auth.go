@@ -612,7 +612,8 @@ func (b *Bibliotek) friendView(dir string) *Bibliotek {
 		etter:  b.etter, ordbok: b.ordbok, upphav: b.upphav,
 		klient: b.klient, minne: b.minne, pakkar: b.pakkar,
 		ahead: b.ahead, account: accountFriend,
-		excerpts: b.excerpts, reader: filepath.Base(dir)}
+		excerpts: b.excerpts, reader: filepath.Base(dir),
+		dictionaries: b.dictionaries}
 	f.loadOwn(dir)
 	return f
 }

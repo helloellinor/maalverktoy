@@ -440,6 +440,16 @@ knows is a `miss` that is `late`. A request without the header is a touch, so
 ask again without it when someone touches a word that is `late`. Words
 Wiktionary refused wait in a queue, two or three a minute.
 
+### The dictionaries whole
+
+    GET /api/v1/dictionaries/{lang}   ETag = SHA-256 of the file, in hex
+
+`nn` and `nb`: a file with every article, to look up in without a network.
+`cmd/tolkuib/README.md` says what is in it. 404 when the server has none.
+The phone checks the sum before it puts a new file in the place of the old
+one. An answer from a file is never kept as a lookup: the library may have
+a better one.
+
 ### Taking a book along
 
 A reader can have the rest of a book's words looked up while the phone is

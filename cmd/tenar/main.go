@@ -56,6 +56,8 @@ func main() {
 		"mappone med .epub- og .md-bøker, med komma imillom")
 	kortmappe := flag.String("kort", standardKortmappe(),
 		"mappa korta og svarloggen ligg i")
+	dictionaries := flag.String("dictionaries", "bøker/nedlasta/uib",
+		"the folder with ordbok-nn.db and the others (cmd/tolkuib)")
 	fyll := flag.String("fyll", "",
 		"slaa upp alle ordi i denne boki, so ho kann lesast utan nett")
 	login := loginFlags() // the login, auth.go
@@ -122,6 +124,7 @@ func main() {
 	b := nyttBibliotek(&verk, *ibsen, *ordbok, *upphav, *kortmappe)
 	b.finnEpub(*epubMappe, *kortmappe)
 	b.openArticles()
+	b.dictionaries = newDictionaryFiles(*dictionaries)
 	if *fyll != "" {
 		go b.fyll(context.Background(), *fyll)
 	}
