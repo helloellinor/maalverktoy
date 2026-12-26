@@ -16,6 +16,7 @@ func TestAPILog(t *testing.T) {
 	x := newRig(t)
 	owner := x.in(ownerID, "Eigar", true)
 	phone := x.phone(ownerID)
+	x.in(friendID, "Kari", false)
 	path := filepath.Join(t.TempDir(), "api.log")
 	x.h = grunn.Handler(grunnSti, logRequests(x.g, newAPILog(path)))
 
@@ -27,6 +28,7 @@ func TestAPILog(t *testing.T) {
 		"Authorization", "Bearer gale-teiknet")
 	x.do("GET", "/api/v1/l%C3%B8ynd%0Ab", "", "", phone...)
 	x.do("GET", "/readers", owner, "") // ikkje til /api/v1
+	x.do("GET", "/api/v1/excerpts", "", "", x.phone(friendID)...)
 
 	raw, err := os.ReadFile(path)
 	if err != nil {
@@ -36,7 +38,8 @@ func TestAPILog(t *testing.T) {
 	lines := strings.Split(strings.TrimSpace(string(raw)), "\n")
 	want := []string{`/api/v1/library 200$`,
 		`/api/v1/books/\{\w+\} 200$`, `/api/v1/lookup 502$`,
-		`/api/v1/ 401$`, `/api/v1/ 404$`}
+		`/api/v1/ 401$`, `/api/v1/ 404$`,
+		`/api/v1/excerpts 200$`}
 	if len(lines) != len(want) {
 		t.Fatalf("%d linor:\n%s", len(lines), raw)
 	}

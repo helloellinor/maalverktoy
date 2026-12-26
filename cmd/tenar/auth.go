@@ -270,8 +270,9 @@ func (g *gate) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !who.Owner {
-		g.friendHandler(who.Account)(g.base(r)).ServeHTTP(w,
-			withName(r, who.Name))
+		named := withName(r, who.Name) // a copy of r
+		g.friendHandler(who.Account)(g.base(r)).ServeHTTP(w, named)
+		r.Pattern = named.Pattern // for logRequests
 		return
 	}
 	if h, pattern := g.ownMux.Handler(r); pattern != "" {

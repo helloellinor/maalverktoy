@@ -50,6 +50,7 @@ func TestRequestLog(t *testing.T) {
 func TestRequestLogLogin(t *testing.T) {
 	x := newRig(t)
 	owner := x.in(ownerID, "Eigar", true)
+	friend := x.in(friendID, "Kari", false)
 	x.h = grunn.Handler(grunnSti, logRequests(x.g, nil))
 	var out bytes.Buffer
 	was, flags := log.Writer(), log.Flags()
@@ -60,9 +61,10 @@ func TestRequestLogLogin(t *testing.T) {
 	x.do("GET", "/login?to=/bok/eiga", "", "")
 	x.do("GET", "/readers", owner, "")
 	x.do("GET", "/bok/eiga/1", owner, "")
+	x.do("GET", "/marks", friend, "")
 	x.do("GET", "/bok/eiga/1", "", "", "Accept", "text/html")
 	want := "GET /login 200\nGET /readers 200\n" +
-		"GET /bok/{id}/{nr} 200\n- 303\n"
+		"GET /bok/{id}/{nr} 200\nGET /marks 200\n- 303\n"
 	if out.String() != want {
 		t.Errorf("fekk\n%s\nvil ha\n%s", out.String(), want)
 	}
