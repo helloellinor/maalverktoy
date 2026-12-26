@@ -64,6 +64,18 @@ the archive out. Setting the status an article already has is fine.
 A failure has `error` and `message` as above, with status 400 (unknown
 status, or no JSON), 404 (no such article) or 500 (not written).
 
+## From a PDF
+
+A page printed to PDF from the browser can be saved too, which helps
+with sites that let in browsers only. On a machine with poppler:
+
+    go run ./cmd/pdfarticle -to <folder> page.pdf
+
+Print Safari's reader view, with headers and footers on: then title,
+author and address are in the PDF. Pictures are not taken along. The
+folder has the layout under «What is kept». Copy `art-…` and
+`ids/art-….json` into the reader's own, and start the reader again.
+
 ## The Safari Shortcut
 
 For iPhone, iPad and Mac. First, once: Settings → Apps → Shortcuts →
