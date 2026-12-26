@@ -147,14 +147,18 @@ func nyttBibliotek(verk *Verk, ibsen, ordbok, upphav,
 	}
 	aarFraaDracor(stykke, filepath.Join(ibsen, "ibs.json"))
 	b.stykke = stykke
+	// Svari i minnet og stykki tek lengst, og kjem ikkje kvarandre ved.
+	var side sync.WaitGroup
+	side.Add(2)
+	go func() { defer side.Done(); b.minne = lesMinne(kortmappe) }()
+	go func() { defer side.Done(); b.ahead = newAhead(kortmappe) }()
 	for _, s := range stykke {
 		b.etter[s.Id] = s
-		b.modell.leggStykke(s, kortmappe)
 	}
+	b.modell.leggAlle(stykke, kortmappe)
 	log.Printf("%d Ibsen-stykke frå %s", len(stykke), ibsen)
 	b.loadOwn(kortmappe) // kort, vising: det kvar lesar hev for seg
-	b.minne = lesMinne(kortmappe)
-	b.ahead = newAhead(kortmappe)
+	side.Wait()
 	log.Printf("%d ord i uppslagsminnet", len(b.minne.ord))
 	b.kort.Look(func(s *drill.State) {
 		log.Printf("%d kort i %s", len(s.Info), kortmappe)

@@ -55,7 +55,7 @@ func (b *Bibliotek) medliste(id string) (*medliste, error) {
 	// skore.
 	if o := b.egne.syn(id); o != nil && o.Hovud.Cover != nil &&
 		(bk.Cover != "" || o.Hovud.Trimmed) {
-		m.Sidor = append(m.Sidor, coversrc(&o.Hovud))
+		m.Sidor = append(m.Sidor, coversrc(o))
 	}
 	if e, ok := b.article(id); ok {
 		m.Sidor = append(m.Sidor, pictureLinks(e)...)

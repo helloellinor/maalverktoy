@@ -17,6 +17,7 @@ const FRIST = 4000;          // ms nettet fær naar me hev sida sjølve
 const LANGFRIST = 25000;     // ms elles; eit uppslag kann taka si tid
 const KVIL = 15000;          // ms fyrr me prøver eit daudt nett att
 const SETTMEST = 550;        // umslagi paa hylla tek kring hundrad
+const COVER = /^\/bok\/[^/]+\/(thumb|front)$/;
 const LESESIDOR = new RegExp("^/(|kort|soga|ord|articles|marks|" +
   "(statisk|ibsen|bok|del|rolle|paragraf|articles|sound|marks)/.+)$");
 
@@ -158,11 +159,14 @@ addEventListener("fetch", (e) => {
 async function svar(e, url) {
   const req = gamaltSkript(e.request, url);
   // Ei fil med merke i adressa skifter aldri (assets.go).
-  if (stig(url).startsWith("/statisk/") && url.searchParams.has("v")) {
+  const merkt = url.searchParams.has("v");
+  if (stig(url).startsWith("/statisk/") && merkt) {
     const fast = await caches.match(req.url, { cacheName: FAST });
     if (fast) return fast;
   }
   const eige = await minnet(req, url);
+  // Det gjer ikkje eit umslag heller (covers.go).
+  if (eige && merkt && COVER.test(stig(url))) return eige;
   if (eige && Date.now() < nedeTil) return eige;
   try {
     const nett = takeAhead(req).then((r) => r || fetch(req));

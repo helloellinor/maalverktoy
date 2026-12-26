@@ -72,7 +72,8 @@ type eigaBok struct {
 	fil epub.Fil
 	syn atomic.Pointer[oversyn] // nil: ikkje utrekna enno
 	// thumb er umslaget til hylla (front.go), naar nokon hev bede um det.
-	thumb atomic.Pointer[thumb]
+	thumb  atomic.Pointer[thumb]
+	covers sync.Mutex // held medan eit umslag vert laga (covers.go)
 
 	sync.Mutex
 	raatt *oversyn // syn utan rettingane, slik det vert gøymt

@@ -17,6 +17,11 @@ import (
 func (m *uppslagsminne) stampNew() {
 	m.Lock()
 	defer m.Unlock()
+	m.stampLoaded()
+}
+
+// stampLoaded er stampNew naar minnet er laast.
+func (m *uppslagsminne) stampLoaded() {
 	m.stamps = true
 	for _, s := range m.ord {
 		m.last = max(m.last, s.Stamp)

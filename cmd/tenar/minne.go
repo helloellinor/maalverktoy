@@ -271,6 +271,14 @@ func writeOnStop() {
 // skrivi: ho vert skrivi heil.
 func readStore(path string, every time.Duration) *uppslagsminne {
 	m := &uppslagsminne{sti: path, ord: map[string]Ordside{}}
+	m.Lock()
+	m.load(every)
+	m.Unlock()
+	return m
+}
+
+// load les fili. m er laast so lenge.
+func (m *uppslagsminne) load(every time.Duration) {
 	raatt, err := os.ReadFile(m.sti)
 	if err == nil {
 		if err := json.Unmarshal(raatt, &m.ord); err != nil {
@@ -325,7 +333,6 @@ func readStore(path string, every time.Duration) *uppslagsminne {
 	stores.all = append(stores.all, m)
 	stores.Unlock()
 	go m.skrivJamt(every)
-	return m
 }
 
 func (m *uppslagsminne) hent(nykel string) (Ordside, bool) {

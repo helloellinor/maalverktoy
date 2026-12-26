@@ -7,8 +7,10 @@ package main
 import (
 	"log"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
+	"sync"
 
 	"aasen/internal/bok"
 	"aasen/internal/epub"
@@ -131,10 +133,38 @@ func noteBlock(n *tei.Note) *bok.Blokk {
 	return b
 }
 
-// leggStykke legg stykket til, og gjev blokkene i TEI-en id-ane.
+// leggStykke legg stykket til.
 func (m modellar) leggStykke(s *tei.Stykke, mappe string) {
+	m.leggAlle([]*tei.Stykke{s}, mappe)
+}
+
+// leggAlle gjer det med mange, so mange um gongen som maskina hev kjernar.
+func (m modellar) leggAlle(alle []*tei.Stykke, mappe string) {
+	made := make([]*bok.Bok, len(alle))
+	var wait sync.WaitGroup
+	turn := make(chan struct{}, runtime.NumCPU())
+	for i, s := range alle {
+		wait.Add(1)
+		go func() {
+			defer wait.Done()
+			turn <- struct{}{}
+			made[i] = playModel(s, mappe)
+			<-turn
+		}()
+	}
+	wait.Wait()
+	for _, b := range made {
+		m[b.Id] = b
+	}
+}
+
+// playModel er stykket i den sams formi, og gjev blokkene i TEI-en
+// id-ane.
+func playModel(s *tei.Stykke, mappe string) *bok.Bok {
 	b := stykkemodell(s)
-	m.legg(b, mappe)
+	if err := gjevIdar(b, mappe); err != nil {
+		log.Printf("idar: %v", err)
+	}
 	h := bok.NewHeadings(b)
 	b.Tittel = h.FindTitle(b)
 	b.Ordinary(h)
@@ -158,6 +188,7 @@ func (m modellar) leggStykke(s *tei.Stykke, mappe string) {
 			n.Id = b.Delar[i].Blokker[len(a.Blokker)+j].Id
 		}
 	}
+	return b
 }
 
 func stykkeblokk(b *tei.Blokk,

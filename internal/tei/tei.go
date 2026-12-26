@@ -11,8 +11,10 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 	"sort"
 	"strings"
+	"sync"
 )
 
 // Stykke er eitt skodespel.
@@ -170,13 +172,24 @@ func LesMappe(mappe string) ([]*Stykke, error) {
 	if err != nil {
 		return nil, err
 	}
-	var ut []*Stykke
-	for _, f := range filer {
-		s, err := LesFil(f)
+	ut := make([]*Stykke, len(filer))
+	feil := make([]error, len(filer))
+	var vent sync.WaitGroup
+	tur := make(chan struct{}, runtime.NumCPU())
+	for i, f := range filer {
+		vent.Add(1)
+		go func() {
+			defer vent.Done()
+			tur <- struct{}{}
+			ut[i], feil[i] = LesFil(f)
+			<-tur
+		}()
+	}
+	vent.Wait()
+	for i, err := range feil {
 		if err != nil {
-			return nil, fmt.Errorf("%s: %w", f, err)
+			return nil, fmt.Errorf("%s: %w", filer[i], err)
 		}
-		ut = append(ut, s)
 	}
 	Sorter(ut)
 	return ut, nil

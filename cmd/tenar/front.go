@@ -38,66 +38,41 @@ type thumb struct {
 // for seg tvo um gongen.
 var krympegong = make(chan struct{}, 2)
 
-// thumb er det vesle umslaget; det vert laga fyrste gongen nokon spyr.
-func (e *eigaBok) lagThumb(src string) (*thumb, error) {
-	if t := e.thumb.Load(); t != nil {
-		return t, nil
+// cutThumb lagar det vesle umslaget (thumb i covers.go).
+func (e *eigaBok) cutThumb(o *oversyn) func() ([]byte, string, error) {
+	return func() ([]byte, string, error) {
+		return epub.Thumb(e.fil.Stig, o.Hovud.Cover.Src, thumbhogd)
 	}
-	krympegong <- struct{}{}
-	defer func() { <-krympegong }()
-	if t := e.thumb.Load(); t != nil {
-		return t, nil
-	}
-	raatt, slag, err := epub.Thumb(e.fil.Stig, src, thumbhogd)
-	if err != nil {
-		return nil, err
-	}
-	t := &thumb{raatt, slag}
-	e.thumb.Store(t)
-	return t, nil
 }
 
-// skoreveg er adressa til eit bilete me hev skore til sjølve. Utgaava av
-// tolken er med, so nettlesaren ikkje syner det han gøymde fraa fyrr.
-func skoreveg(id, slag string) string {
-	return fmt.Sprintf("/bok/%s/%s?v=%d", id, slag, epub.Versjon)
+// cutFront er umslaget i full storleik, naar det hev ei rand som skal
+// burt.
+func (e *eigaBok) cutFront(o *oversyn) func() ([]byte, string, error) {
+	return func() ([]byte, string, error) {
+		return epub.Front(e.fil.Stig, o.Hovud.Cover.Src)
+	}
 }
 
 func (b *Bibliotek) thumbrute(mux *http.ServeMux) {
-	mux.HandleFunc("GET /bok/{id}/thumb", func(w http.ResponseWriter,
-		r *http.Request) {
-		id := r.PathValue("id")
-		o := b.egne.syn(id)
-		if o == nil || o.Hovud.Cover == nil {
-			http.NotFound(w, r)
-			return
-		}
-		t, err := b.egne.etter[id].lagThumb(o.Hovud.Cover.Src)
-		if err != nil {
-			http.NotFound(w, r)
-			return
-		}
-		sendBilete(w, t.raatt, t.slag)
-	})
-	// Umslaget i full storleik, naar det hev ei rand som skal burt.
-	mux.HandleFunc("GET /bok/{id}/front", func(w http.ResponseWriter,
-		r *http.Request) {
-		id := r.PathValue("id")
-		o := b.egne.syn(id)
-		if o == nil || o.Hovud.Cover == nil {
-			http.NotFound(w, r)
-			return
-		}
-		krympegong <- struct{}{}
-		defer func() { <-krympegong }()
-		raatt, slag, err := epub.Front(b.egne.etter[id].fil.Stig,
-			o.Hovud.Cover.Src)
-		if err != nil {
-			http.NotFound(w, r)
-			return
-		}
-		sendBilete(w, raatt, slag)
-	})
+	for kind, cover := range map[string]func(*katalog, *eigaBok,
+		*oversyn) (*thumb, error){coverThumb: (*katalog).thumb,
+		coverFront: (*katalog).front} {
+		mux.HandleFunc("GET /bok/{id}/"+kind, func(
+			w http.ResponseWriter, r *http.Request) {
+			id := r.PathValue("id")
+			o := b.egne.syn(id)
+			if o == nil || o.Hovud.Cover == nil {
+				http.NotFound(w, r)
+				return
+			}
+			t, err := cover(b.egne, b.egne.etter[id], o)
+			if err != nil {
+				http.NotFound(w, r)
+				return
+			}
+			sendCover(w, r, o, t)
+		})
+	}
 }
 
 // ---- Fargen ---------------------------------------------------------

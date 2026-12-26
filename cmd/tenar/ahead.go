@@ -81,14 +81,24 @@ type aheadBook struct {
 func newAhead(dir string) *aheadWords {
 	a := &aheadWords{rest: aheadRest, pause: aheadPause,
 		wait: articleWait, added: make(chan struct{}, 1),
-		old:   map[string]bool{},
-		store: readStore(filepath.Join(dir, "ahead.json"), storeWrite)}
-	a.store.stampNew()
-	for key, s := range a.store.ord {
-		if s.withoutExamples() {
-			a.old[key] = true
+		old: map[string]bool{},
+		store: &uppslagsminne{ord: map[string]Ordside{},
+			sti: filepath.Join(dir, "ahead.json")}}
+	// Fili er stor, og sidone treng henne ikkje. Den som spyr etter eit
+	// ord fyrr ho er lesi, ventar paa laasane.
+	a.Lock()
+	a.store.Lock()
+	go func() {
+		defer a.Unlock()
+		defer a.store.Unlock()
+		a.store.load(storeWrite)
+		a.store.stampLoaded()
+		for key, s := range a.store.ord {
+			if s.withoutExamples() {
+				a.old[key] = true
+			}
 		}
-	}
+	}()
 	return a
 }
 
