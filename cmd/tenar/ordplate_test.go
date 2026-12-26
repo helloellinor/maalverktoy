@@ -110,3 +110,28 @@ func TestAlleKlassor(t *testing.T) {
 		t.Errorf("platone er %s", f)
 	}
 }
+
+// Uttalen fylgjer plata: fraa uppslaget med lemmaet hennar, eller fraa
+// grunnforma i same klassa, med ordet framfyre (sak 312).
+func TestPlateUttale(t *testing.T) {
+	p := platone(t, `[{"kjelde":"ordbokapi","uppslag":[
+		{"lemma":"dukker","klassa":"gjerningord",
+		 "tydingar":["bøygja seg"]},
+		{"lemma":"dukker","klassa":"namnord",
+		 "tydingar":["ein som dukkar"]}]},
+		{"kjelde":"naob","uppslag":[
+		{"lemma":"dukker","klassa":"namnord",
+		 "uttale":"[du`+"`"+`k:ər]"},
+		{"lemma":"dukke","klassa":"gjerningord",
+		 "uttale":"[du`+"`"+`k:ə]"}]}]`)
+	vil := map[string]string{
+		"gjerningord": "dukke [du`k:ə]",
+		"namnord":     "[du`k:ər]",
+	}
+	for _, pl := range p {
+		if pl.Uttale != vil[pl.Klassa] {
+			t.Errorf("%s: %q, vil ha %q", pl.Klassa, pl.Uttale,
+				vil[pl.Klassa])
+		}
+	}
+}

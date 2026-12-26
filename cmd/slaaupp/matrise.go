@@ -49,7 +49,10 @@ type Uppslag struct {
 	// deim paa den islandske sida.
 	Knippe int
 
-	Kjoen    string
+	Kjoen string
+	// Uttale er uttalen slik kjelda skriv han, t.d. «[du`k:ə]» hjaa
+	// NAOB. Tom naar kjelda ikkje gjev nokon.
+	Uttale   string
 	Tydingar []Tyding
 	// Doeme er dei dømi som ikkje høyrer til nokor einskild tyding.
 	// Ei kjelda som *veit* kva tyding eit døme høyrer til, skal leggja

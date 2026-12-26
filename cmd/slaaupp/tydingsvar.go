@@ -46,6 +46,7 @@ type TydingUppslag struct {
 	Lemma    string   `json:"lemma"`
 	Klassa   string   `json:"klassa,omitempty"`
 	Kjoen    string   `json:"kjoen,omitempty"`
+	Uttale   string   `json:"uttale,omitempty"`
 	Tydingar []string `json:"tydingar,omitempty"`
 	Upphav   []string `json:"upphav,omitempty"`
 	Lenkja   string   `json:"lenkja,omitempty"`
@@ -74,6 +75,7 @@ func tydingVeg(tid time.Duration) http.HandlerFunc {
 		defer stogg()
 		svar := spyrAlle(ctx, valde, ord)
 		andreSvar(ctx, valde, svar, ord)
+		addBasePronunciation(ctx, valde, svar, ord)
 
 		ut := TydingSvar{Ord: ord, Kjelder: []TydingKjeld{},
 			Late: seine(svar)}
@@ -96,7 +98,7 @@ func tydingKjeld(s Svar) (TydingKjeld, bool) {
 		Lenkja: s.Lenkja, Ms: s.Millisekund}
 	for _, u := range s.Uppslag {
 		tu := TydingUppslag{Lemma: u.Lemma, Kjoen: normkjoen(u.Kjoen),
-			Lenkja: u.Lenkja}
+			Uttale: u.Uttale, Lenkja: u.Lenkja}
 		if u.Klassa != klasseUkjend {
 			tu.Klassa = u.Klassa.namn()
 		}

@@ -14,6 +14,7 @@ type Ordplate struct {
 	Klassa string // «namnord»
 	Kjoen  string // «inkjekjøn»
 	Lemma  string
+	Uttale string // «[du`k:ə]», slik ordboki skriv han
 	Tyding string
 	Kjelda string // «Ordbøkene»
 	Tal    int    // kor mange tydingar kjelda hev i alt
@@ -85,6 +86,25 @@ func (s Ordside) Plator() []Ordplate {
 	return pl
 }
 
+// uttaleAvKlassa gjev uttalen til det fyrste uppslaget i klassa som hev
+// ein, naar uppslaget med lemmaet til plata ikkje hev nokon. Ordet
+// uttalen gjeld stend framfyre naar det er eit anna enn lemmaet:
+// «dukker» fær «dukke [du`k:ə]» (sak 312).
+func (s Ordside) uttaleAvKlassa(klassa, lemma string) string {
+	for _, k := range s.Kjelder {
+		for _, u := range k.Uppslag {
+			if u.Klassa != klassa || u.Uttale == "" {
+				continue
+			}
+			if strings.EqualFold(u.Lemma, lemma) {
+				return u.Uttale
+			}
+			return u.Lemma + " " + u.Uttale
+		}
+	}
+	return ""
+}
+
 // alleKlassor er platone i den rekkja ordbøkene hev klassone.
 func (s Ordside) alleKlassor() []Ordplate {
 	type rom struct {
@@ -131,6 +151,9 @@ func (s Ordside) alleKlassor() []Ordplate {
 				if r.p.Kjoen == "" {
 					r.p.Kjoen = u.Kjoen
 				}
+				if r.p.Uttale == "" {
+					r.p.Uttale = u.Uttale
+				}
 				if r.p.Tyding == "" && len(u.Tydingar) > 0 {
 					r.p.Tyding = stuttTyding(u.Tydingar[0])
 					r.p.Kjelda, r.p.Tal = k.Namn(), u.Tal
@@ -142,6 +165,9 @@ func (s Ordside) alleKlassor() []Ordplate {
 	for _, r := range ut {
 		if r.p.Lemma == "" {
 			r.p.Lemma = s.grunnform()
+		}
+		if r.p.Uttale == "" {
+			r.p.Uttale = s.uttaleAvKlassa(r.p.Klassa, r.p.Lemma)
 		}
 		pl = append(pl, r.p)
 	}

@@ -279,6 +279,7 @@ func aasenUppslag(a aasenOrd) *Uppslag {
 	u := nyttUppslag("Aasen", "Norsk Ordbog 1873", strings.ToLower(a.Ord), klassa, rangAasen)
 	u.Homograf = a.Homograf
 	u.Kjoen = a.Kjonn
+	u.Uttale = a.Uttale
 	if a.Etymon != nil && a.Etymon.Ord != "" {
 		u.leggUpphav("norrønt " + a.Etymon.Ord)
 	}

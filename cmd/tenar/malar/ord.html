@@ -20,6 +20,7 @@
   <div class="hode">
     <span class="o" data-kjoen="{{.Kjoen}}">{{.Lemma}}</span>
     <span class="endingar"></span>
+    {{- with .Uttale}}<span class="uttale">{{.}}</span>{{end}}
     {{- if .Klassa}}
     <span class="faner{{if gt (len $pl) 3}} mange{{end}}" role="group"
           aria-label="Ordklassa">
@@ -58,7 +59,8 @@
   {{- range .Uppslag}}
   <div class="uppslag" data-klassa="{{.Klassa}}">
     <p class="lemma">{{.Lemma}}
-      {{- with .Kjoen}} <span class="klassa">{{.}}</span>{{end}}</p>
+      {{- with .Kjoen}} <span class="klassa">{{.}}</span>{{end}}
+      {{- with .Uttale}} <span class="uttale">{{.}}</span>{{end}}</p>
     {{- if .Tydingar}}
     <ol class="tydingar">{{range .Tydingar}}<li>{{.}}</li>{{end}}</ol>
     {{- end}}

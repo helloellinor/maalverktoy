@@ -42,7 +42,8 @@ type Ordside struct {
 // 3: berre uppslag som er ordet sjølv eller ei form av det.
 // 4: smaaordi hev ordklassa.
 // 5: alle ordklassor er med, og «òg» er ikkje bokstaven G.
-const ordutgaave = 5
+// 6: uttalen fraa ordboki er med (sak 312).
+const ordutgaave = 6
 
 // heil segjer um me kann bruka svaret utan aa spyrja att.
 func (s Ordside) heil() bool { return s.Utg == ordutgaave && !s.Late }
@@ -56,6 +57,7 @@ type Ordkjelda struct {
 		Lemma    string   `json:"lemma"`
 		Klassa   string   `json:"klassa"`
 		Kjoen    string   `json:"kjoen"`
+		Uttale   string   `json:"uttale"`
 		Tydingar []string `json:"tydingar"`
 		Upphav   []string `json:"upphav"`
 		Tal      int      `json:"tal"` // tydingar i alt, fyre kutt

@@ -754,6 +754,12 @@ p.anvisning { padding-left: 2em; }
   padding-bottom: 0.4rem; font-size: 1.25rem; font-weight: 500;
   color: var(--blekk-mjuk);
 }
+/* Uttalen fraa ordboki, attmed ordet og attmed lemmaet i flisa. */
+.uttale {
+  font-family: var(--antiqua); font-weight: 400; font-style: normal;
+  color: var(--blekk-mjuk); white-space: nowrap;
+}
+.hode .uttale { padding-bottom: 0.4rem; font-size: 1.25rem; }
 /* Faner som paa ei kartotekskuff: den opne heng saman med flata. */
 .faner {
   display: flex; gap: 3px; margin: 0 3rem -4px auto; flex: none;

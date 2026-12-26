@@ -280,6 +280,7 @@ func naobUppslag(a naobArtikkel) *Uppslag {
 
 	u := nyttUppslag("NAOB", "NAOB", a.Ord, klassa, rangNaob)
 	u.Kjoen = a.Kjoen
+	u.Uttale = a.Uttale
 	// Grunnformi stend ikkje i skjemaet — ho er sjølve uppslagsordet.
 	switch klassa {
 	case klasseNamnord:
