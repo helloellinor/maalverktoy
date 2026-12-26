@@ -246,6 +246,7 @@ type allMarksPage struct {
 	Count  int
 	Home   []*hyllebok
 	Due    int
+	Owner  bool // sees every page that is out, and whose it is
 }
 
 func byBook(all []shownMark) []markGroup {
@@ -312,7 +313,8 @@ func (b *Bibliotek) allMarksRoutes(mux *http.ServeMux,
 		all := b.allMarks()
 		p := allMarksPage{Days: r.FormValue("view") == "days",
 			Books: byBook(all), Count: len(all),
-			Home: b.homeSpines(), Due: b.kort.forfalne()}
+			Home: b.homeSpines(), Due: b.kort.forfalne(),
+			Owner: b.isOwner()}
 		if p.Groups = p.Books; p.Days {
 			p.Groups = byDay(all, lesartid(r))
 		}

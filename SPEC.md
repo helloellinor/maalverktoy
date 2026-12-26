@@ -631,13 +631,18 @@ the library it is, and has no way into it.
 
     POST   /api/v1/excerpts        {marks:["m-…"], notes:false}
                                    201 {id, path, made, first}
-    GET    /api/v1/excerpts        [{id, made, first}], the newest first
+    GET    /api/v1/excerpts        [{id, made, first, by}], the newest first
     DELETE /api/v1/excerpts/{id}   204: taken back, gone at once
     GET    /excerpt/{token}        the page; no sign-in
 
 `path` is `/excerpt/` and a token, to be put after the library's address. It
 is told only once: the server keeps the token's SHA-256, which is the `id`.
 `first` is how the first excerpt begins, to know the page by.
+
+A friend gets and can delete only their own pages. The owner gets every
+page, and can delete any: a page stays open when its maker is removed as a
+reader. `by` is the name of the friend who made it, as it was then, and is
+left out of one's own.
 
 The server takes the words from the reader's own log, so send the events
 first. 404: a mark it does not have. 413: more than 3000 units of words. The

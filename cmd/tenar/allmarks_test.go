@@ -219,7 +219,27 @@ func TestExcerptPage(t *testing.T) {
 		markAt(1, 0, setMark("m-9", "eiga", "Katten")))), 200)
 	mine := makePage(x, friend, `{"marks":["m-9"]}`)
 	x.want(x.do("GET", mine.Path, "", ""), 200)
-	x.want(x.do("DELETE", "/api/v1/excerpts/"+mine.Id, owner, ""), 404)
+	// It stays when the friend is removed, and the owner can close it.
+	x.want(x.do("POST", "/readers/remove", owner, "account="+friendID), 303)
+	x.want(x.do("GET", "/api/v1/excerpts", friend, ""), 401)
+	x.want(x.do("GET", mine.Path, "", ""), 200)
+	var all []listedExcerpt
+	if err := json.Unmarshal([]byte(list(owner)), &all); err != nil {
+		t.Fatal(err)
+	}
+	by := map[string]string{}
+	for _, l := range all {
+		by[l.Id] = l.By
+	}
+	if len(all) != 2 || by[mine.Id] != "Kari" || by[noted.Id] != "" {
+		t.Errorf("the owner sees %+v", all)
+	}
+	if s := x.do("GET", mine.Path, "", "").Body.String(); strings.Contains(
+		s, "Kari") {
+		t.Error("the page tells who made it")
+	}
+	x.want(x.do("DELETE", "/api/v1/excerpts/"+mine.Id, owner, ""), 204)
+	x.want(x.do("GET", mine.Path, "", ""), 404)
 
 	for body, code := range map[string]int{
 		`{"marks":["m-1","m-long"]}`: 413, `{"marks":["m-long"]}`: 201,

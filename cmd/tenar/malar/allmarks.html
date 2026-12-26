@@ -75,8 +75,9 @@
   </div>
 </div></main>
 {{- end}}
-<section class="pages papir apparat" id="pages" hidden>
-  <h2>Lenkjer du har delt</h2>
+<section class="pages papir apparat" id="pages"
+  {{- if .Owner}} data-owner{{end}} hidden>
+  <h2>{{if .Owner}}Sitat som er opne{{else}}Lenkjer du har delt{{end}}</h2>
   <ul></ul>
 </section>
 <dialog class="papir apparat" id="sheet"></dialog>
