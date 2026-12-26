@@ -9,8 +9,12 @@ package main
 // the files do not tell the addresses. A page is a copy of the words, and
 // says nothing of which book here they are from. Taking it back removes
 // the file.
+//
+// A page stays when its maker is no longer a reader. So the owner sees and
+// can take back every page, and the maker's name is kept with it.
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"io/fs"
@@ -56,6 +60,7 @@ func (q quote) Quoted() string {
 
 type excerptPage struct {
 	Reader string    `json:"reader"`
+	Name   string    `json:"name,omitempty"` // a friend's
 	Made   time.Time `json:"made"`
 	Quotes []quote   `json:"quotes"`
 }
@@ -66,6 +71,7 @@ type listedExcerpt struct {
 	Path  string    `json:"path,omitempty"` // told once, when it is made
 	Made  time.Time `json:"made"`
 	First string    `json:"first"`
+	By    string    `json:"by,omitempty"` // a friend; for the owner
 }
 
 func (p excerptPage) listed(id string) listedExcerpt {
@@ -82,6 +88,24 @@ func (p excerptPage) listed(id string) listedExcerpt {
 	}
 	return l
 }
+
+// noName stands for a friend whose name is not known.
+const noName = "Ukjend"
+
+// nameKey has the friend's name in a request's context.
+type nameKey struct{}
+
+func withName(r *http.Request, name string) *http.Request {
+	return r.WithContext(context.WithValue(r.Context(), nameKey{}, name))
+}
+
+func nameIn(r *http.Request) string {
+	name, _ := r.Context().Value(nameKey{}).(string)
+	return name
+}
+
+// isOwner is true without a login too: then there is only one reader.
+func (b *Bibliotek) isOwner() bool { return b.account != accountFriend }
 
 type excerptStore struct{ dir string }
 
@@ -108,8 +132,18 @@ func (s *excerptStore) open(token string) (excerptPage, error) {
 	return p, load(s.file(hashOf(token)), &p)
 }
 
-// of are the pages one reader has made, the newest first.
-func (s *excerptStore) of(reader string) []listedExcerpt {
+// any tells if a page is out.
+func (s *excerptStore) any() bool {
+	if s == nil {
+		return false
+	}
+	files, _ := filepath.Glob(s.file("*"))
+	return len(files) > 0
+}
+
+// list are the pages one reader has made, the newest first. For the owner
+// it is all pages, with the names of the friends who made them.
+func (s *excerptStore) list(reader string, owner bool) []listedExcerpt {
 	out := []listedExcerpt{}
 	files, _ := filepath.Glob(s.file("*"))
 	for _, f := range files {
@@ -120,10 +154,16 @@ func (s *excerptStore) of(reader string) []listedExcerpt {
 			}
 			continue
 		}
-		if p.Reader == reader {
-			out = append(out, p.listed(strings.TrimSuffix(
-				filepath.Base(f), ".json")))
+		if p.Reader != reader && !owner {
+			continue
 		}
+		l := p.listed(strings.TrimSuffix(filepath.Base(f), ".json"))
+		if p.Reader != reader {
+			if l.By = p.Name; l.By == "" {
+				l.By = noName
+			}
+		}
+		out = append(out, l)
 	}
 	slices.SortFunc(out, func(x, y listedExcerpt) int {
 		if c := y.Made.Compare(x.Made); c != 0 {
@@ -134,8 +174,10 @@ func (s *excerptStore) of(reader string) []listedExcerpt {
 	return out
 }
 
-// takeBack removes a page, if it is the reader's own.
-func (s *excerptStore) takeBack(reader, id string) error {
+// takeBack removes a page, if it is the reader's own. The owner can remove
+// any.
+func (s *excerptStore) takeBack(reader string, owner bool,
+	id string) error {
 	if !hashRE.MatchString(id) {
 		return fs.ErrNotExist
 	}
@@ -143,7 +185,7 @@ func (s *excerptStore) takeBack(reader, id string) error {
 	if err := load(s.file(id), &p); err != nil {
 		return err
 	}
-	if p.Reader != reader {
+	if p.Reader != reader && !owner {
 		return fs.ErrNotExist
 	}
 	return os.Remove(s.file(id))
@@ -213,7 +255,8 @@ func (b *Bibliotek) makeExcerpt(w http.ResponseWriter, r *http.Request) {
 			"Fann ikkje merket. Last sida på nytt.")
 		return
 	}
-	p := excerptPage{Reader: b.reader, Made: lesartid(r), Quotes: quotes}
+	p := excerptPage{Reader: b.reader, Name: nameIn(r), Made: lesartid(r),
+		Quotes: quotes}
 	token, err := b.excerpts.add(p)
 	if err != nil {
 		log.Printf("excerpts: %v", err)
@@ -256,12 +299,13 @@ func (b *Bibliotek) excerptRoutes(mux *http.ServeMux,
 	})
 	mux.HandleFunc("GET /api/v1/excerpts", func(w http.ResponseWriter,
 		r *http.Request) {
-		svarJSON(w, b.excerpts.of(b.reader))
+		svarJSON(w, b.excerpts.list(b.reader, b.isOwner()))
 	})
 	mux.HandleFunc("POST /api/v1/excerpts", ownPages(b.makeExcerpt))
 	mux.HandleFunc("DELETE /api/v1/excerpts/{id}", ownPages(func(
 		w http.ResponseWriter, r *http.Request) {
-		err := b.excerpts.takeBack(b.reader, r.PathValue("id"))
+		err := b.excerpts.takeBack(b.reader, b.isOwner(),
+			r.PathValue("id"))
 		switch {
 		case errors.Is(err, fs.ErrNotExist): // gone is gone
 			refuse(w, http.StatusNotFound, "no such page",

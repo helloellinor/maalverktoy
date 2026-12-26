@@ -329,6 +329,9 @@
     return true;
   }
 
+  // The owner sees everyone's, and so who made each.
+  const everyone = "owner" in $("pages").dataset;
+
   async function listPages() {
     let all;
     try {
@@ -340,6 +343,8 @@
     $("pages").querySelector("ul").replaceChildren(...all.map((p) => {
       const li = document.createElement("li");
       const first = document.createElement("span");
+      const by = document.createElement("b");
+      by.textContent = p.by || "Du";
       const time = document.createElement("time"), day = new Date(p.made);
       first.textContent = p.first;
       time.dateTime = p.made;
@@ -349,7 +354,8 @@
         b.disabled = true;
         if (!await takeBack(p.id)) b.disabled = false;
       });
-      li.append(first, time, b);
+      b.setAttribute("aria-label", "Ta attende: " + p.first);
+      li.append(first, ...(everyone ? [by] : []), time, b);
       return li;
     }));
   }

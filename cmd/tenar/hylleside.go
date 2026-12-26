@@ -160,7 +160,7 @@ type hylleside struct {
 	Tal      int
 	Alle     int
 	Articles bool // there is a reading list
-	Marks    bool // the reader has marked something
+	Marks    bool // there is something on the page with the marks
 }
 
 func (b *Bibliotek) hylleside(v hylleval) hylleside {
@@ -168,7 +168,8 @@ func (b *Bibliotek) hylleside(v hylleval) hylleside {
 	side := hylleside{Val: v, Account: b.account,
 		Forfalne: b.kort.forfalne(), Siste: b.sisteBøker(3),
 		Home: b.homeSpines(), Alle: len(h.verk),
-		Articles: b.articles != nil, Marks: b.hasMarks()}
+		Articles: b.articles != nil,
+		Marks:    b.hasMarks() || b.isOwner() && b.excerpts.any()}
 	var funne []*hyllerad
 	for _, bk := range h.verk {
 		if t, ok := bk.finn(v.Q); ok {

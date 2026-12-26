@@ -139,6 +139,7 @@ a.said:focus-visible, .entry:focus-visible {
   border-top: 1px solid var(--linje);
 }
 .pages li > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.pages b { font-weight: 600; max-width: 12rem; overflow-wrap: anywhere; }
 .pages time { color: var(--blekk-mjuk); white-space: nowrap; }
 
 /* -- The page for others -------------------------------------------- */
@@ -201,4 +202,7 @@ a.said:focus-visible, .entry:focus-visible {
   .entry .note-slip { margin-left: 1.6rem; }
   .picking .entry .note-slip { margin-left: 54px; }
   .pages { width: 100%; }
+  .pages li { flex-wrap: wrap; gap: 2px 14px; }
+  .pages li > span { flex: 1 0 100%; }
+  .pages li > time { flex: 1; }
 }
