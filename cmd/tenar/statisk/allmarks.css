@@ -1,0 +1,204 @@
+/* The page with the marks in all the books (allmarks.html), and the page
+   with an excerpt. Paper, buttons and pencils are from the other sheets. */
+
+/* -- Tools ---------------------------------------------------------- */
+.mark-tools { display: flex; flex-direction: column; gap: 10px; }
+.mark-tools .knapp { min-height: 40px; }
+.pencils .knapp { flex: 1 1 0; min-width: 48px; }
+.pencils .stroke { font-size: 1.1rem; }
+.turns { display: flex; gap: 10px; }
+.turns .byte { flex: 1; }
+.turns .byte .knapp {
+  flex: 1 1 0; display: flex; align-items: center; justify-content: center;
+}
+.turns .knapp { font: 1rem/1.4 var(--antiqua); }
+#pick { padding: 0.35rem 1.1rem; border-radius: 999px; }
+.group h2 {
+  margin: 0; font: italic 600 1.25rem/1.25 var(--antiqua);
+  color: var(--blekk); overflow-wrap: anywhere;
+}
+.group small { font: 400 1rem/1.25 var(--antiqua);
+  color: var(--blekk-mjuk); }
+.quoted { white-space: pre-line; overflow-wrap: anywhere; }
+.none { margin: 0; padding: 1rem 16px; color: var(--blekk-mjuk); }
+[hidden] { display: none !important; }
+
+/* -- By book -------------------------------------------------------- */
+.list .bib { padding: 0.2rem 1.4rem 3rem; }
+.list .library { grid-template-columns: 232px minmax(0, 1fr); gap: 22px; }
+.sheet { padding: 1rem 1.2rem 1.4rem; }
+.sheet .group:not([hidden]) ~ .group { margin-top: 1.1rem; }
+.sheet .group h2 { padding: 0 16px 4px; }
+.sheet .mark-rows { border-top: 1px solid var(--linje); }
+.sheet .mark {
+  display: flex; gap: 14px; align-items: baseline;
+  justify-content: flex-start; padding: 7px 16px;
+}
+.sheet .body { flex: 1; min-width: 0; }
+.spot {
+  flex: none; max-width: 40%; text-align: right; color: var(--blekk-mjuk);
+  font-size: 1rem; line-height: 1.4; overflow-wrap: anywhere;
+}
+
+/* -- By day --------------------------------------------------------- */
+.notebook .volume { width: calc(100% - 40px); max-width: 1060px; }
+.notebook .volume > .ark-flate {
+  padding: 1.1rem 2rem 2rem; font-size: 1.2rem; line-height: 1.45;
+}
+/* The fold between the two pages. */
+.notebook .ark-flate::after {
+  content: ""; position: absolute; z-index: -1; inset: 0 auto 0 50%;
+  width: 70px; translate: -50% 0; background: linear-gradient(90deg,
+    transparent, rgb(var(--skugge) / 0.22) 50%, transparent);
+}
+.notebook .mark-tools { flex-direction: row; align-items: center; }
+.notebook #leit { flex: 1; min-width: 0; }
+.notebook .turns { flex: none; }
+.notebook .group h2 { margin: 1rem 0 0.3rem; }
+.entry {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 72px;
+  align-items: center; padding: 0.45rem 0;
+}
+.said { position: relative; color: inherit; text-decoration: none; }
+.from {
+  display: block; margin-top: 0.15rem; font-size: 1rem;
+  color: var(--blekk-mjuk); overflow-wrap: anywhere;
+}
+.entry .note-slip { width: fit-content; min-width: 12rem;
+  padding: 8px 16px; }
+a.said:focus-visible, .entry:focus-visible {
+  outline: 2px solid var(--indigo); outline-offset: 4px;
+}
+@media (hover: hover) {
+  a.said:hover .from {
+    text-decoration: underline; text-underline-offset: 0.2em;
+  }
+}
+
+/* -- Picking -------------------------------------------------------- */
+.picking .mark { cursor: pointer; }
+.picking .sheet .mark, .picking .said { padding-left: 54px; }
+.picking .sheet .mark { position: relative; }
+.picking .sheet .mark::before, .picking .said::before {
+  content: ""; position: absolute; left: 14px; top: 50%; width: 26px;
+  height: 26px; box-sizing: border-box; translate: 0 -50%;
+  border: 1.5px solid var(--knappekant); border-radius: 50%;
+}
+.picking .picked::before, .picking .picked .said::before {
+  background: var(--indigo); border-color: var(--indigo);
+}
+.picking .sheet .picked::after, .picking .picked .said::after {
+  content: ""; position: absolute; left: 23px; top: 50%; width: 6px;
+  height: 12px; border: solid var(--papir); border-width: 0 2.5px 2.5px 0;
+  translate: 0 -58%; rotate: 42deg;
+}
+.picking .picked { background-color: var(--indigo-vask); }
+
+.send {
+  flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+  padding: 12px; font-size: 1.1rem; font-variant-numeric: lining-nums;
+}
+.send .count, .send .word, #notes { grid-column: 1 / -1; }
+.send .count { padding-left: 4px; }
+.send .word { margin: 0; padding: 0 4px; font-size: 1rem;
+  overflow-wrap: anywhere; }
+.send .knapp, #sheet .knapp, .pages .knapp {
+  min-height: 44px; padding: 0.3rem 0.9rem; border-radius: 999px;
+  font: 1.1rem/1.3 var(--antiqua);
+}
+.send .knapp { padding-inline: 0.4rem; }
+
+/* -- What is made --------------------------------------------------- */
+#sheet {
+  box-sizing: border-box; width: min(30rem, 100vw - 24px);
+  max-height: calc(100dvh - 24px); margin: auto; padding: 18px;
+  overflow: auto; font: 1.1rem/1.4 var(--antiqua);
+}
+#sheet::backdrop { background: rgb(20 8 0 / 0.5); }
+#sheet img { display: block; max-width: 100%; max-height: 62dvh;
+  margin: 0 auto; box-shadow: 0 0 0 1px var(--linje); }
+#sheet input {
+  box-sizing: border-box; width: 100%; padding: 0.6rem 0.8rem;
+  font: inherit; color: var(--blekk); background: transparent;
+  border: 1px solid var(--knappekant); border-radius: 8px;
+}
+#sheet .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+#sheet .row > * { flex: 1 1 auto; text-align: center; }
+#sheet p { margin: 10px 0 0; }
+#sheet p:empty { display: none; }
+
+.pages {
+  position: relative; z-index: 10; box-sizing: border-box;
+  width: calc(100% - 2.8rem); max-width: 1060px; margin: 0 auto 3rem;
+  padding: 1rem 1.2rem; font: 1.1rem/1.4 var(--antiqua);
+}
+.pages h2 { margin: 0 0 4px; font: 600 1.15rem/1.3 var(--antiqua); }
+.pages ul { list-style: none; margin: 0; padding: 0; }
+.pages li {
+  display: flex; align-items: center; gap: 14px; padding: 6px 0;
+  border-top: 1px solid var(--linje);
+}
+.pages li > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.pages time { color: var(--blekk-mjuk); white-space: nowrap; }
+
+/* -- The page for others -------------------------------------------- */
+.excerpt .ark-flate { max-width: 34rem; font-family: var(--antiqua); }
+@media (min-width: 40rem) { .excerpt .ark-flate { margin-top: 10vh; } }
+.excerpt figure { margin: 0; }
+.excerpt figure + figure { margin-top: 2.2rem; }
+.excerpt blockquote {
+  margin: 0; font-size: 1.35em; line-height: 1.35;
+  white-space: pre-line; overflow-wrap: anywhere;
+}
+.excerpt figcaption { margin-top: 0.6rem; color: var(--blekk-mjuk);
+  overflow-wrap: anywhere; }
+.excerpt .aside { margin: 0.8rem 0 0; font-style: italic;
+  white-space: pre-line; overflow-wrap: anywhere; }
+
+/* -- Where it lies over the foot ------------------------------------ */
+.notebook .send {
+  position: fixed; z-index: 30; inset: auto 0 0; display: flex;
+  flex-wrap: wrap; align-items: center; justify-content: center;
+  padding: 8px 12px calc(10px + env(safe-area-inset-bottom));
+}
+.notebook .send .knapp { min-width: 6rem; }
+.notebook .send .word { flex: 1 0 100%; text-align: center; }
+.notebook.picking { padding-bottom: var(--send, 0px); }
+
+@media (max-width: 700px) {
+  .list .bib { padding: 0 0 2rem; }
+  .list .library { display: block; padding: 0; }
+  .list .index-rail { margin: 0; }
+  .list .index-sheet { display: none; }
+  .mark-tools, .notebook .mark-tools {
+    flex-flow: row wrap; gap: 8px 10px; padding: 0 12px 10px;
+  }
+  .notebook .mark-tools { padding: 0; }
+  .mark-tools #leit, .notebook #leit { flex: 1 1 100%; }
+  .mark-tools .pencils { flex: 1 1 0; }
+  .pencils .knapp { min-width: 0; padding-inline: 0.1rem; }
+  .pencils .stroke { font-size: 0.95rem; }
+  .turns, .notebook .turns { flex: none; }
+  .turns .knapp { padding-inline: 0.55rem; }
+  .mark-tools .knapp { min-height: 44px; }
+  .sheet { padding: 0.8rem 0 1rem; }
+  .sheet .mark { flex-wrap: wrap; gap: 0 12px; }
+  .sheet .body { flex: 1 0 100%; }
+  .spot { max-width: none; text-align: left; }
+  .send, .notebook .send {
+    position: fixed; z-index: 30; inset: auto 0 0; display: grid;
+    grid-template-columns: repeat(4, 1fr); gap: 6px 8px;
+    padding: 8px 12px calc(10px + env(safe-area-inset-bottom));
+  }
+  .notebook .send .knapp { min-width: 0; }
+  .send .count { grid-column: 1 / 3; align-self: center; }
+  #notes { grid-column: 3 / -1; }
+  .picking { padding-bottom: var(--send, 0px); }
+  .notebook .volume { width: 100%; }
+  .notebook .volume > .ark-flate { padding: 0.8rem 1.1rem 1.5rem; }
+  .notebook .ark-flate::after { content: none; }
+  .entry { grid-template-columns: 1fr; gap: 6px; }
+  .entry .note-slip { margin-left: 1.6rem; }
+  .picking .entry .note-slip { margin-left: 54px; }
+  .pages { width: 100%; }
+}

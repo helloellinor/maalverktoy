@@ -1,0 +1,129 @@
+/* What the mocks add to tenar's own stylesheets. */
+
+/* -- Shared --------------------------------------------------------- */
+.pencils .knapp { flex: 1 1 0; min-width: 48px; min-height: 40px; }
+.pencils .stroke { font-size: 1.1rem; }
+.group {
+  margin: 0; font: italic 600 1.25rem/1.25 var(--antiqua);
+  color: var(--blekk);
+}
+.group small {
+  font: 400 1rem/1.25 var(--antiqua); color: var(--blekk-mjuk);
+  white-space: nowrap;
+}
+.spot { color: var(--blekk-mjuk); font-size: 1rem; line-height: 1.4; }
+.tools-row { display: flex; gap: 14px; align-items: center; }
+.tools-row #leit { flex: 1; min-width: 0; }
+.tools-row .pencils { flex: none; }
+.quoted { overflow-wrap: anywhere; }
+
+/* -- A: the list ---------------------------------------------------- */
+.list .bib, .pick .bib, .cards .bib { padding: 0.2rem 1.4rem 5rem; }
+.library { grid-template-columns: 232px minmax(0, 1fr); gap: 22px; }
+.sheet { padding: 1rem 1.2rem 1.4rem; }
+.sheet section + section { margin-top: 1.1rem; }
+.sheet .group { padding: 0 16px 4px; }
+.sheet .mark-rows { border-top: 1px solid var(--linje); }
+.sheet .mark-rows .knapp {
+  display: flex; gap: 14px; align-items: baseline;
+  justify-content: flex-start; white-space: normal; padding: 7px 16px;
+}
+.sheet .body { flex: 1; min-width: 0; }
+.sheet .spot { flex: none; text-align: right; }
+
+/* -- Picking -------------------------------------------------------- */
+.tick {
+  position: relative; flex: none; align-self: center; width: 26px;
+  height: 26px; border: 1.5px solid var(--knappekant); border-radius: 50%;
+}
+.tick.on { background: var(--indigo); border-color: var(--indigo); }
+.tick.on::after {
+  content: ""; position: absolute; left: 8px; top: 3px; width: 6px;
+  height: 12px; border: solid var(--papir); border-width: 0 2.5px 2.5px 0;
+  rotate: 42deg;
+}
+.sheet .picked { background-color: var(--indigo-vask); }
+/* Beside the list, so it never lies over the words. */
+.send {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+  padding: 12px; font-size: 1.15rem;
+}
+.send .count { grid-column: 1 / -1; padding-left: 4px; }
+.send .knapp {
+  min-height: 44px; padding-inline: 0.4rem; border-radius: 999px;
+  font-size: 1.1rem;
+}
+
+/* -- B: the notebook ------------------------------------------------ */
+.notebook .volume { width: calc(100% - 40px); max-width: 1060px; }
+.notebook .volume > .ark-flate {
+  padding: 1.1rem 2rem 2rem; font-size: 1.2rem; line-height: 1.45;
+}
+/* The fold between the two pages. */
+.notebook .ark-flate::after {
+  content: ""; position: absolute; z-index: -1; inset: 0 auto 0 50%;
+  width: 70px; translate: -50% 0; background: linear-gradient(90deg,
+    transparent, rgb(var(--skugge) / 0.22) 50%, transparent);
+}
+.day { margin: 1rem 0 0.3rem; }
+.entry {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 72px;
+  align-items: center; padding: 0.45rem 0;
+}
+.from {
+  display: block; width: fit-content; margin-top: 0.15rem;
+  font-size: 1rem; color: var(--blekk-mjuk);
+}
+.mine .note-slip { width: fit-content; min-width: 12rem; padding: 8px 16px; }
+
+/* -- C: slips of paper, by book ------------------------------------- */
+.cards .tray { margin-top: 14px; }
+.tab {
+  display: inline-block; padding: 5px 16px 4px;
+  border-radius: 6px 6px 0 0; background: var(--f); color: var(--gilt);
+}
+.bib .tab { font: 500 1.12rem/1.3 var(--antiqua); }
+.cards .spread {
+  display: grid; gap: 14px; padding: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  border-radius: 0 6px 6px 6px;
+  background: linear-gradient(rgb(0 0 0 / 0.3), rgb(0 0 0 / 0.12) 40px),
+    var(--board-wood), var(--board);
+}
+.slipcard {
+  display: flex; flex-direction: column; gap: 6px; padding: 12px 16px; font-size: 1.2rem; line-height: 1.4;
+}
+.slipcard .note-slip { width: auto; margin: auto 0 0; padding: 7px 14px 9px; }
+
+/* -- Phone ---------------------------------------------------------- */
+@media (max-width: 700px) {
+  .list .bib, .pick .bib { padding: 0 0 6rem; }
+  .cards .bib { padding: 0 12px 4rem; }
+  .library { display: block; }
+  .index-rail.rail {
+    position: static; display: flex; flex-direction: row;
+    align-items: center;
+    max-height: none; gap: 10px; padding: 0 12px 10px;
+  }
+  .rail #leit { flex: 1; min-width: 0; }
+  .rail .index-sheet { display: none; }
+  .tools-row { gap: 10px; }
+  .pencils .knapp { min-width: 44px; padding-inline: 0.3rem; }
+  .sheet { padding: 0.8rem 0 1rem; }
+  .sheet .mark-rows .knapp { flex-wrap: wrap; gap: 0 12px; }
+  .sheet .body { flex: 1 1 70%; }
+  .sheet .spot { flex: 1 0 100%; text-align: left; }
+  .pick .sheet .spot { padding-left: 38px; }
+  /* The foot of the screen; the list ends above it. */
+  .send {
+    position: fixed; z-index: 30; inset: auto 0 0;
+    grid-template-columns: repeat(4, 1fr); gap: 6px 8px;
+    padding: 8px 12px 12px;
+  }
+  .notebook .volume { width: 100%; }
+  .notebook .volume > .ark-flate { padding: 0.8rem 1.1rem 1.5rem; }
+  .notebook .ark-flate::after { content: none; }
+  .entry { grid-template-columns: 1fr; gap: 6px; }
+  .mine:empty { display: none; }
+  .mine .note-slip { margin-left: 1.6rem; }
+}

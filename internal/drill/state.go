@@ -44,6 +44,9 @@ type State struct {
 	Places   map[string]Event // the last place in each book
 	Marks    map[string]Mark
 
+	// made is when each mark was first set. It outlives the mark: a mark
+	// that is deleted and brought back with undo is as old as it was.
+	made      map[string]time.Time
 	scheduler *fsrs.FSRS
 }
 
@@ -52,6 +55,7 @@ type State struct {
 type Mark struct {
 	Event
 	Note string
+	Made time.Time // the first mark.set
 }
 
 // NewState is the state of an empty log.
@@ -60,6 +64,7 @@ func NewState() *State {
 		Cards:     map[string]fsrs.Card{},
 		Places:    map[string]Event{},
 		Marks:     map[string]Mark{},
+		made:      map[string]time.Time{},
 		scheduler: fsrs.NewFSRS(fsrs.DefaultParam())}
 }
 
@@ -88,7 +93,11 @@ func (s *State) Apply(e Event) {
 		s.Places[e.Book] = e
 	case MarkSet:
 		if e.Mark != "" && e.Book != "" && e.Block != "" {
-			s.Marks[e.Mark] = Mark{e, s.Marks[e.Mark].Note}
+			if _, ok := s.made[e.Mark]; !ok {
+				s.made[e.Mark] = e.T
+			}
+			s.Marks[e.Mark] = Mark{e, s.Marks[e.Mark].Note,
+				s.made[e.Mark]}
 		}
 	case MarkDelete:
 		delete(s.Marks, e.Mark)

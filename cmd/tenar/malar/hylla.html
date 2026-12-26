@@ -25,6 +25,9 @@
     {{- if .Articles}}
     <a class="knapp" href="{{veg "/articles"}}">{{listName}}</a>
     {{- end}}
+    {{- if .Marks}}
+    <a class="knapp" href="{{veg "/marks"}}">{{marksName}}</a>
+    {{- end}}
     {{template "kortlenkje" .Forfalne}}
   </span>
 </nav>

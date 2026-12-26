@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="nn">
+<meta charset="utf-8">
+<title>Mac and phone</title>
+<style>
+  body { margin: 0; display: flex; gap: 20px; background: #fff;
+    transform-origin: 0 0; }
+  iframe { flex: none; height: 480px; border: 0; border-radius: 12px; }
+  .mac { width: 940px; } .phone { width: 390px; }
+</style>
+<iframe class="mac"></iframe><iframe class="phone"></iframe>
+<script>
+  // #2 draws it at twice the size, for a sharp picture
+  document.body.style.scale = location.hash.slice(1) || 1;
+  document.body.style.width = "1350px";
+  for (const f of document.querySelectorAll("iframe"))
+    f.src = "view.html" + location.search;
+</script>
+</html>

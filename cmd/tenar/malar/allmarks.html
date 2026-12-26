@@ -1,0 +1,174 @@
+{{/* The marks in all the books: by book in a list, or by day in a
+     notebook. allmarks.js filters, picks and sends. */}}
+
+{{define "allmarks.html"}}<!doctype html>
+<html lang="nn">
+<head>
+{{template "hovud"}}
+<link rel="stylesheet" href="{{veg "/statisk/hylla.css"}}">
+<link rel="stylesheet" href="{{veg "/statisk/allmarks.css"}}">
+<title>{{marksName}}</title>
+</head>
+<body class="{{if .Days}}stykke-sida notebook{{else}}hylle-sida list{{end}}">
+<nav class="hylletopp apparat">
+  <span class="vinstre">{{template "home" .Home}}</span>
+  <h1 class="her"><span class="namn aaleine">{{marksName}}</span></h1>
+  <span class="hogre">{{template "kortlenkje" .Due}}</span>
+</nav>
+{{- if .Days}}
+<div class="volume bound f6"><main class="ark-flate papir apparat">
+  {{template "marktools" .}}
+  {{- range .Groups}}
+  <section class="group">
+    <h2>{{.Name}}</h2>
+    {{- range .Marks}}
+    <div class="mark entry" {{template "markdata" .}}>
+      {{if .Link}}<a class="said" href="{{veg .Link}}">
+      {{- else}}<span class="said">{{end}}
+        {{- template "markwords" .}}
+        {{- with .From}}<span class="from">{{.}}</span>{{end}}
+      {{- if .Link}}</a>{{else}}</span>{{end}}
+      {{- with .Note}}
+      <span class="note-slip"><span class="note-text">{{.}}</span></span>
+      {{- end}}
+    </div>
+    {{- end}}
+  </section>
+  {{- end}}
+  {{template "nomarks" .}}
+</main></div>
+{{template "send"}}
+{{- else}}
+<main class="bib apparat"><div class="library">
+  <div class="index-rail">
+    {{template "marktools" .}}
+    {{- if .Count}}
+    <div class="index-sheet papir"><ul class="index-list" id="books">
+      <li><a href="#" data-book="" aria-current="true"><span>Alle
+        bøker</span><span class="tal">{{.Count}}</span></a></li>
+      {{- range .Books}}
+      <li><a href="#" data-book="{{.Book}}"><span
+        {{- with .Lang}} lang="{{.}}"{{end}}>{{.Name}}</span><span
+        class="tal">{{len .Marks}}</span></a></li>
+      {{- end}}
+    </ul></div>
+    {{- end}}
+    {{template "send"}}
+  </div>
+  <div class="papir sheet">
+    {{- range .Groups}}
+    <section class="group">
+      <h2><span{{with .Lang}} lang="{{.}}"{{end}}>{{.Name}}</span>
+        {{- with .By}} <small>{{.}}</small>{{end}}</h2>
+      <ol class="mark-rows">
+        {{- range .Marks}}
+        <li><a class="mark knapp stille"{{if .Link}} href="{{veg .Link}}"
+          {{- end}} {{template "markdata" .}}><span class="body">
+          {{- template "markwords" .}}
+          {{- with .Note}}<span class="row-note">{{.}}</span>{{end -}}
+          </span>{{with .Place}}<span class="spot">{{.}}</span>{{end}}</a></li>
+        {{- end}}
+      </ol>
+    </section>
+    {{- end}}
+    {{template "nomarks" .}}
+  </div>
+</div></main>
+{{- end}}
+<section class="pages papir apparat" id="pages" hidden>
+  <h2>Lenkjer du har delt</h2>
+  <ul></ul>
+</section>
+<dialog class="papir apparat" id="sheet"></dialog>
+<script src="{{veg "/statisk/quotes.js"}}" defer></script>
+<script src="{{veg "/statisk/allmarks.js"}}" defer></script>
+</body>
+</html>
+{{end}}
+
+{{define "markdata"}}data-id="{{.Id}}" data-n="{{.N}}" data-book="
+{{- if .Link}}{{.Book}}{{else}}-{{end}}" data-title="{{.Title}}" data-author="
+{{- .Author}}" data-number="{{.Number}}" data-source="{{.Source}}" data-url="
+{{- .URL}}"{{end}}
+
+{{define "markwords"}}<span class="quoted"{{with .Lang}} lang="{{.}}"{{end}}>
+{{- /**/ -}}<span class="words pencil-{{.N}}">{{.Quoted}}</span>
+{{- if .Card}}<i class="card-sign"></i>{{end}}</span>{{end}}
+
+{{define "marktools"}}
+<div class="mark-tools">
+  <form id="leit" role="search"><input type="search" name="q"
+    placeholder="Leit i merka" aria-label="Leit" autocomplete="off"
+    spellcheck="false"></form>
+  <div class="byte pencils" id="pencils" role="group" aria-label="Strek">
+    {{- range $n := pencils}}
+    <button class="knapp" type="button" value="{{$n}}"
+      aria-label="Strek {{$n}}" aria-pressed="false"><span
+      class="pencil-{{$n}} stroke">&emsp;&emsp;</span></button>
+    {{- end}}
+  </div>
+  <div class="turns">
+    <nav class="byte" id="views" aria-label="Vising">
+      <a class="knapp" href="{{veg "/marks"}}"
+        {{- if not .Days}} aria-current="page"{{end}}>Bøker</a>
+      <a class="knapp" href="{{veg "/marks?view=days"}}"
+        {{- if .Days}} aria-current="page"{{end}}>Dagar</a>
+    </nav>
+    <button class="knapp" type="button" id="pick"
+      aria-pressed="false">Vel</button>
+  </div>
+</div>
+{{end}}
+
+{{define "nomarks"}}
+<p class="none" id="none" role="status"{{if .Count}} hidden{{end}}>
+{{- if .Count}}Ingen treff{{else}}Ingen merke enno{{end}}</p>
+{{end}}
+
+{{define "send"}}
+<div class="send papir apparat" id="send" role="group" aria-label="Del" hidden>
+  <span class="count" id="count" role="status"></span>
+  <button class="knapp" type="button" id="notes" aria-pressed="false"
+    hidden>Med merknad</button>
+  <button class="knapp" type="button" data-way="copy">Kopier</button>
+  <button class="knapp" type="button" data-way="picture">Bilete</button>
+  <button class="knapp" type="button" data-way="link">Lenkje</button>
+  <button class="knapp" type="button" data-way="svar">Svar</button>
+  <p class="word" id="word" role="status" hidden></p>
+</div>
+{{end}}
+
+{{/* The page anyone with the address can see. It stands alone: no script,
+     and no way into the library. */}}
+{{define "excerpt.html"}}<!doctype html>
+<html lang="nn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" type="image/png" href="{{veg "/statisk/icon-192.png"}}">
+<link rel="stylesheet" href="{{veg "/statisk/stil.css"}}">
+<link rel="stylesheet" href="{{veg "/statisk/bibliotek.css"}}">
+<link rel="stylesheet" href="{{veg "/statisk/allmarks.css"}}">
+<title>{{excerptName}}</title>
+</head>
+<body class="hylle-sida excerpt">
+<main class="ark-flate papir">
+  {{- range .}}
+  <figure>
+    <blockquote{{with .Lang}} lang="{{.}}"{{end}}>{{.Quoted}}</blockquote>
+    {{- if or .Author .Title .Place}}
+    <figcaption>{{.Author}}{{if and .Author (or .Title .Place)}}, {{end -}}
+      {{with .Title}}<cite>{{.}}</cite>{{end -}}
+      {{if and .Title .Place}}, {{end}}{{.Place}}</figcaption>
+    {{- end}}
+    {{- with .Note}}<p class="aside">{{.}}</p>{{end}}
+  </figure>
+  {{- else}}
+  <p>Denne sida finst ikkje, eller ho er teken attende.</p>
+  {{- end}}
+</main>
+</body>
+</html>
+{{end}}

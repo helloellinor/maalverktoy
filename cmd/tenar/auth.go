@@ -222,6 +222,7 @@ func (g *gate) openRoutes() *http.ServeMux {
 	owner := g.owner(base(grunnSti))
 	g.openMux.Handle("GET /statisk/", owner)
 	g.openMux.Handle("GET /favicon.ico", owner)
+	g.openMux.Handle("GET "+excerptPath, owner) // for friends
 	return g.openMux
 }
 
@@ -608,7 +609,8 @@ func (b *Bibliotek) friendView(dir string) *Bibliotek {
 		stykke: append([]*tei.Stykke(nil), b.stykke...),
 		etter:  b.etter, ordbok: b.ordbok, upphav: b.upphav,
 		klient: b.klient, minne: b.minne, pakkar: b.pakkar,
-		ahead: b.ahead, account: accountFriend}
+		ahead: b.ahead, account: accountFriend,
+		excerpts: b.excerpts, reader: filepath.Base(dir)}
 	f.loadOwn(dir)
 	return f
 }
