@@ -65,6 +65,7 @@ func TestComment(t *testing.T) {
 		{"hus (jf. kommentar til ). Gamalt", "hus. Gamalt"},
 		{"hus, jf. kommentar til . Gamalt", "hus. Gamalt"},
 		{"jf. <i>fjøs</i>, kommentar til", "jf. _fjøs_"},
+		{"norrønt &amp;eth;yn", "norrønt ðyn"},
 		{"jf. kommentar til <i>fjøs</i>", "jf. kommentar til _fjøs_"},
 	} {
 		lemma, runs, err := comment(strings.NewReader(
@@ -81,7 +82,8 @@ func TestComment(t *testing.T) {
 		}
 	}
 	for _, s := range []string{"<p>404</p>",
-		page("Kua", "jf. kommentar til")} {
+		page("Kua", "jf. kommentar til"),
+		page("Kua", "jf. kommentar til .")} {
 		if _, _, err := comment(strings.NewReader(s)); err == nil {
 			t.Errorf("%q gav ingen feil", s)
 		}
