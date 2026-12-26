@@ -1,0 +1,129 @@
+// tolkuib downloads Nynorskordboka and Bokmålsordboka, and writes the
+// dictionary files the phone reads; see README.md.
+//
+//	go run ./cmd/tolkuib
+//	go run ./cmd/tolkuib -maal nn
+package main
+
+import (
+	"compress/gzip"
+	"flag"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+
+	"aasen/internal/nedlasting"
+	"aasen/internal/ordstore"
+	"aasen/internal/uib"
+)
+
+const (
+	defaultDir = "bøker/nedlasta/uib"
+	source     = "https://ord.uib.no/"
+	// Each of the two has about 90,000. A file with far fewer is broken,
+	// and must not take the place of a good one.
+	fewest = 60_000
+)
+
+// UiB's names for the languages; ours are nn and nb.
+var theirs = map[string]string{"nn": "nn", "nb": "bm"}
+
+func main() {
+	dir := flag.String("mappa", defaultDir,
+		"where the downloads are, and the finished files")
+	langs := flag.String("maal", "nn,nb", "the languages")
+	offline := flag.Bool("utan-nett", false,
+		"use the downloads that are there")
+	flag.Parse()
+	for _, l := range strings.Split(*langs, ",") {
+		n, out, err := run(*dir, l, *offline, fewest)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "tolkuib: %s: %v\n", l, err)
+			os.Exit(1)
+		}
+		fmt.Fprintf(os.Stderr, "%6d articles in %s\n", n, out)
+	}
+}
+
+func run(dir, lang string, offline bool, least int) (int, string, error) {
+	name, ok := theirs[lang]
+	if !ok {
+		return 0, "", fmt.Errorf("no such language here")
+	}
+	articles := filepath.Join(dir, name+"-article.json.gz")
+	concepts := filepath.Join(dir, name+"-concepts.json")
+	if !offline {
+		for _, f := range [][2]string{
+			{source + name + "/fil/article.json.gz", articles},
+			{source + name + "/concepts.json", concepts},
+		} {
+			if err := nedlasting.Refresh(f[0], f[1]); err != nil {
+				return 0, "", err
+			}
+		}
+	}
+	s, err := read(articles, concepts)
+	if err != nil {
+		return 0, "", err
+	}
+	if s.Len() < least {
+		return 0, "", fmt.Errorf("only %d articles, so nothing was "+
+			"written", s.Len())
+	}
+	st, err := os.Stat(articles)
+	if err != nil {
+		return 0, "", err
+	}
+	out := filepath.Join(dir, "ordbok-"+lang+".db")
+	return s.Len(), out, s.Write(out, map[string]string{
+		"lang":   lang,
+		"source": "ord.uib.no",
+		"date":   st.ModTime().UTC().Format("2006-01-02"),
+	})
+}
+
+func read(articles, concepts string) (*ordstore.Store, error) {
+	cf, err := os.Open(concepts)
+	if err != nil {
+		return nil, err
+	}
+	defer cf.Close()
+	c, err := uib.ReadConcepts(cf)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", concepts, err)
+	}
+	f, err := os.Open(articles)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	z, err := gzip.NewReader(f)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", articles, err)
+	}
+	s := ordstore.New()
+	err = uib.Read(z, c, func(a uib.Article) error { return add(s, a) })
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", articles, err)
+	}
+	return s, nil
+}
+
+func add(s *ordstore.Store, a uib.Article) error {
+	for _, l := range a.Lemmas {
+		s.Form(l, ordstore.Headword, a.ID)
+	}
+	for _, t := range a.Tables {
+		for _, f := range t.Forms {
+			s.Form(f.Form, ordstore.Inflected, a.ID)
+		}
+	}
+	for _, f := range a.Old {
+		s.Form(f, ordstore.Inflected, a.ID)
+	}
+	for _, p := range a.Phrases {
+		s.Form(p.Text, ordstore.Phrase, a.ID)
+	}
+	return s.Add(a.ID, a.Lemmas[0], a)
+}
