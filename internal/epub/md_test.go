@@ -81,14 +81,14 @@ func TestMd(t *testing.T) {
 		}
 	}
 	bb := b.Kapittel[0].Blokker
-	bb[0].Id, bb[0].Label = "a1.b1", "Del 1: Kua"
-	bb[0].Opening = &bok.Opening{Part: true, Over: "Del 1", Title: "Kua"}
+	bb[0].Id, bb[0].Label = "a1.b1", "I. Kua"
+	bb[0].Opening = &bok.Opening{Part: true, Over: "I", Title: "Kua"}
 	bb[1].Id, bb[1].Label = "a1.b2", "Kapittel 1"
 	bb[1].Opening = &bok.Opening{Title: "Kapittel 1"}
 	if s := string(b.Kapittel[0].Sats("")); !strings.HasPrefix(s,
 		`<h2 class="tekst opening opening-part" id="a1.b1">`+
 			`<span class="heading-label">`+
-			`<span class="opening-over"><span>Del 1</span></span>`+
+			`<span class="opening-over"><span>I</span></span>`+
 			`<span class="opening-title"><span>Kua</span></span></span>`+
 			`<span class="visuelt-skjult" aria-hidden="true">I</span>`+
 			"</h2>\n"+

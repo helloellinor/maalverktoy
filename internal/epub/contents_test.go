@@ -144,14 +144,14 @@ func TestOnlyTrueParts(t *testing.T) {
 		{"I|1|Kapittel 2|Etterord",
 			[]listed{{"I", "1"}, {"I", "2"}, {"", "Etterord"}}},
 		// tvo eller fleire, med kapittel under
-		{"*Del 1|Kapittel 1|Kapittel 2|*Del 2|Kapittel 3|Kapittel 4",
+		{"*I|Kapittel 1|Kapittel 2|*II|Kapittel 3|Kapittel 4",
 			[]listed{{"I", "1"}, {"I", "2"}, {"II", "3"}, {"II", "4"}}},
-		{"*Del 1: Jord|Kapittel 1: Leire|Kapittel 2: Sand|" +
-			"*Del 2: Vatn|Kapittel 1: Regn|Kapittel 2: Elv",
+		{"*1. Jord|Kapittel 1: Leire|Kapittel 2: Sand|" +
+			"*2. Vatn|Kapittel 1: Regn|Kapittel 2: Elv",
 			[]listed{{"1. Jord", "1. Leire"}, {"1. Jord", "2. Sand"},
 				{"2. Vatn", "1. Regn"}, {"2. Vatn", "2. Elv"}}},
 		// boki segjer det sjølv, eller bolken hev eit namn
-		{"*Del 1|Leire|Sand",
+		{"*Fyrste del|Leire|Sand",
 			[]listed{{"Fyrste del", "Leire"}, {"Fyrste del", "Sand"}}},
 		{"*Part One|Leire|Sand",
 			[]listed{{"Part One", "Leire"}, {"Part One", "Sand"}}},

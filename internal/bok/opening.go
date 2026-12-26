@@ -9,7 +9,7 @@ import "strings"
 // Opening er linone ei yverskrift vert vist som. Tome linor er burte.
 type Opening struct {
 	Part  bool   `json:"part,omitempty"`  // ein bolk
-	Over  string `json:"over,omitempty"`  // «Del 1», «Kapittel 2»
+	Over  string `json:"over,omitempty"`  // «I», «Kapittel 2»
 	Title string `json:"title,omitempty"` // «Siss og Unn», «Unn»
 }
 

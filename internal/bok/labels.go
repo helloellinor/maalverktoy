@@ -1,8 +1,9 @@
 package bok
 
-// Yverskrifti slik ho skal lesast. I prenten stend «I» paa eit blad for
-// seg og «1» øvst paa det neste; paa ein skjerm vert det «Del 1» og
-// «Kapittel 1». Teksten i blokkene er urørd, so merki held plassen sin.
+// Yverskrifti slik ho skal lesast. I prenten stend «1» øvst paa sida;
+// paa ein skjerm vert det «Kapittel 1». Bolkane heiter det boki sjølv
+// kallar deim: «I», «Fyrste del». Der legg me aldri «Del» til.
+// Teksten i blokkene er urørd, so merki held plassen sin.
 
 import (
 	"fmt"
@@ -80,9 +81,11 @@ func romanNumber(s string) (n int) {
 	return n
 }
 
+const partDashes = " —–-"
+
 // partNumber les «Fyrste del» og «— Del ein —», og er 0 for alt anna.
 func partNumber(s string) int {
-	s = strings.ToLower(strings.Trim(s, " —–-"))
+	s = strings.ToLower(strings.Trim(s, partDashes))
 	if m := reOrdinalPart.FindStringSubmatch(s); m != nil {
 		return ordinals[m[1]]
 	}
@@ -92,20 +95,14 @@ func partNumber(s string) int {
 	return 0
 }
 
-// partLabel er bolken og namnet hans: «Del 1» og «Siss og Unn».
-func partLabel(s string) (label, name string) {
-	n, name := numbered(s)
-	if p := partNumber(s); p > 0 {
-		n, name = p, ""
+// PartName er namnet paa ein bolk, med ordi i boki. Strekane kring «— Del
+// ein —» er pynt.
+func PartName(s string) string {
+	if partNumber(s) > 0 {
+		return strings.Trim(s, partDashes)
 	}
-	if n == 0 {
-		return s, ""
-	}
-	return fmt.Sprintf("Del %d", n), name
+	return s
 }
-
-// PartName er namnet paa ein bolk i innhaldslista.
-func PartName(s string) string { return withName(partLabel(s)) }
 
 func withName(label, name string) string {
 	if name == "" {
@@ -114,15 +111,15 @@ func withName(label, name string) string {
 	return label + ": " + name
 }
 
-// partHeading er yverskrifti til ein bolk. Hev han ikkje namn, er
-// nummeret tittelen hans.
+// partHeading er yverskrifti til ein bolk. «I. Siss og Unn» hev nummeret
+// yver namnet. Hev han ikkje namn, er nummeret tittelen hans.
 func partHeading(s string) (string, *Opening) {
-	label, name := partLabel(s)
-	if name == "" {
-		return label, &Opening{Part: true, Title: label}
+	label := PartName(s)
+	if n, name := numbered(s); n > 0 && name != "" {
+		over := strings.TrimRight(strings.TrimSuffix(s, name), ". \t\n")
+		return label, &Opening{Part: true, Over: over, Title: name}
 	}
-	return withName(label, name),
-		&Opening{Part: true, Over: label, Title: name}
+	return label, &Opening{Part: true, Title: label}
 }
 
 // chapterHeading er yverskrifti til eit kapittel, eller "" naar ho skal
