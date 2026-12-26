@@ -16,6 +16,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"unicode"
 
 	"golang.org/x/net/html"
 
@@ -168,7 +169,8 @@ func comment(r io.Reader) (lemma string, runs []tei.Run, err error) {
 		for c := n.FirstChild; c != nil; c = c.NextSibling {
 			switch {
 			case c.Type == html.TextNode:
-				add(&runs, c.Data, italic)
+				// «&amp;eth;» paa sida er «ð»
+				add(&runs, html.UnescapeString(c.Data), italic)
 			case attr(c, "class") == "kommentarFeltHead":
 			case c.Data == "div" && lemma == "":
 				lemma = strings.TrimSuffix(strings.Join(
@@ -180,10 +182,16 @@ func comment(r io.Reader) (lemma string, runs []tei.Run, err error) {
 	}
 	walk(box, false)
 	runs = dropEmptyRefs(runs)
-	if len(runs) == 0 || lemma == "" {
+	if !slices.ContainsFunc(runs, hasLetters) || lemma == "" {
 		return "", nil, errors.New("tom kommentar")
 	}
 	return lemma, runs, nil
+}
+
+func hasLetters(r tei.Run) bool {
+	return strings.ContainsFunc(r.Text, func(c rune) bool {
+		return unicode.IsLetter(c) || unicode.IsDigit(c)
+	})
 }
 
 // Sidone segjer «jf. kommentar til» utan aa segja kva for ein.

@@ -26,8 +26,10 @@ import (
 
 // Versjon er kva utgaava av tolken dette er. Han skal aukast naar same
 // fili gjev ei onnor bok enn fyrr, so det som er gøymt um boki
-// (cmd/tenar/catalog.go), vert reikna ut paa nytt.
-const Versjon = 13
+// (cmd/tenar/catalog.go), vert reikna ut paa nytt. Det same gjeld naar
+// yverskriftene vert laga annleis (internal/bok/labels.go og opening.go):
+// telefonen hentar ikkje boki paa nytt fyrr merket hennar er nytt.
+const Versjon = 15
 
 // Bok er ei EPUB-bok, eller ei bok i Markdown (md.go).
 type Bok struct {

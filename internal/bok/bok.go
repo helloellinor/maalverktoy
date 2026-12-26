@@ -70,7 +70,7 @@ type Blokk struct {
 	Id    string `json:"id"`
 	Slag  string `json:"kind"`
 	Nivaa int    `json:"level,omitempty"` // yverskrifter, fraa 1
-	Label string `json:"label,omitempty"` // «Del 1, kapittel 1»
+	Label string `json:"label,omitempty"` // «Kapittel 1: Siss»
 	// Opening er yverskrifti delt i linor (opening.go).
 	Opening *Opening  `json:"opening,omitempty"`
 	Nr      string    `json:"n,omitempty"` // «112», «a», «76»

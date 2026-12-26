@@ -28,7 +28,7 @@ func TestLabelHeadings(t *testing.T) {
 	for _, v := range []struct {
 		section, heads, want string
 	}{
-		{"I", "# I|1", "Del 1|Kapittel 1"},
+		{"I", "# I|1", "I|Kapittel 1"},
 		{"II", "18", "Kapittel 18"},
 		{"", "4", "Kapittel 4"},
 		{"", "4.", "Kapittel 4"},
@@ -39,20 +39,20 @@ func TestLabelHeadings(t *testing.T) {
 		{"", "3 kyr", ""},
 		{"", "# I skogen", "I skogen"},
 		{"", "# I.skogen", "I.skogen"},
-		{"", "# I. I skogen", "Del 1: I skogen"},
-		{"", "# I\nI skogen", "Del 1: I skogen"},
-		{"", "# 2 \n Skogen", "Del 2: Skogen"},
+		{"", "# I. I skogen", "I. I skogen"},
+		{"", "# I\nI skogen", "I\nI skogen"},
+		{"", "# 2 \n Skogen", "2 \n Skogen"},
 		{"I. Kari og Ola", "# I. Kari og Ola|1. Kari",
-			"Del 1: Kari og Ola|Kapittel 1: Kari"},
+			"I. Kari og Ola|Kapittel 1: Kari"},
 		{"I. Kari og Ola", "2. Ola", "Kapittel 2: Ola"},
-		{"III", "# III|Etterord", "Del 3|Etterord"},
+		{"III", "# III|Etterord", "III|Etterord"},
 		{"III", "Etterord", ""},
 		{"I fjøsen", "# I fjøsen|1", "I fjøsen|Kapittel 1"},
-		{"I", "# I", "Del 1"},
-		{"", "Anden del|1|2", "Del 2|Kapittel 1|Kapittel 2"},
-		{"", "Fyrste Del", "Del 1"},
-		{"", "— Del to —", "Del 2"},
-		{"", "— Del ein —|1", "Del 1|Kapittel 1"},
+		{"I", "# I", "I"},
+		{"", "Anden del|1|2", "Anden del|Kapittel 1|Kapittel 2"},
+		{"", "Fyrste Del", "Fyrste Del"},
+		{"", "— Del to —", "Del to"},
+		{"", "— Del ein —|1", "Del ein|Kapittel 1"},
 		{"", "Siste del", ""},
 		{"", "Del av fjøset", ""},
 		{"", "Part Two|Chapter Nine", "Part Two|Chapter Nine"},
@@ -75,11 +75,45 @@ func TestLabelHeadings(t *testing.T) {
 	}
 }
 
+// Boki segjer sjølv kva bolkane heiter; me legg aldri «Del» til.
+func TestPartName(t *testing.T) {
+	for s, want := range map[string]string{"I": "I",
+		"I. Kari og Ola": "I. Kari og Ola", "Fyrste del": "Fyrste del",
+		"Fyrste Del": "Fyrste Del", "— Del ein —": "Del ein",
+		"Part Two": "Part Two", "Del 1": "Del 1",
+		"Den gamle brua": "Den gamle brua",
+		"— Kua —":        "— Kua —", "": ""} {
+		if got := PartName(s); got != want {
+			t.Errorf("%q: %q, venta %q", s, got, want)
+		}
+		label, o := partHeading(s)
+		if label != want || !o.Part {
+			t.Errorf("%q: yverskrifti er %q", s, label)
+		}
+		for _, line := range []string{o.Over, o.Title} {
+			if !strings.Contains(s, line) {
+				t.Errorf("%q: «%s» stend ikkje i boki", s, line)
+			}
+		}
+	}
+}
+
 func TestRomanNumber(t *testing.T) {
 	for s, n := range map[string]int{"I": 1, "IV": 4, "XIX": 19,
 		"XLII": 42, "CXC": 190, "IIII": 0, "IC": 0, "VX": 0} {
 		if got := romanNumber(s); got != n {
 			t.Errorf("%s: %d, venta %d", s, got, n)
+		}
+	}
+}
+
+func TestIsCountedChapter(t *testing.T) {
+	for s, want := range map[string]bool{"1": true, "2.": true,
+		"1. Kari": true, "3 kyr": true, "Kapittel 1": true,
+		"Chapter One: Kari": true, "1.1 Kari": false, "I": false,
+		"Kapitlet": false, "Kari": false, "": false} {
+		if got := IsCountedChapter(s); got != want {
+			t.Errorf("%q: %v", s, got)
 		}
 	}
 }
