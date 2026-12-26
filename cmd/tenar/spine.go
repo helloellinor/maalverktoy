@@ -32,6 +32,15 @@ var (
 	fleirlin = []int{15, 14, 13}
 )
 
+// Spine er ryggen aat boki. Han er den same kvar gong, og aa setja alle paa
+// nytt tok meir tid enn alt anna paa biblioteksida.
+func (bk *hyllebok) Spine() rygg {
+	if bk.spine == nil {
+		return nyRygg(bk)
+	}
+	return *bk.spine
+}
+
 // nyRygg set boki paa ei hylla.
 func nyRygg(bk *hyllebok) rygg {
 	var r rygg

@@ -31,6 +31,8 @@ func (b *Bibliotek) finnEpub(mappor, kortmappe string) {
 	})
 	go func() {
 		b.egne.rekn()
+		b.hylla() // ferdig fyrr nokon spyr
+		b.egne.makeCovers()
 		b.reknHovud()
 	}()
 }
@@ -178,6 +180,7 @@ type coverside struct {
 	Forfattar string
 	Blokk     string  // blokka biletet er i; tomt: sida er ikkje i boki
 	Neste     *bokdel // nil: ingen
+	Src       string  // adressa til biletet
 }
 
 // Ratio er breiddi av umslaget naar høgdi er 1.
@@ -185,14 +188,12 @@ func (s coverside) Ratio() float64 {
 	return float64(s.B.Cover.Width) / float64(s.B.Cover.Height)
 }
 
-// Src er adressa til biletet.
-func (s coverside) Src() string { return coversrc(s.B) }
-
-func coversrc(b *epub.Bok) string {
-	if b.Trimmed {
-		return skoreveg(b.Id, "front")
+func coversrc(o *oversyn) string {
+	if o.Hovud.Trimmed {
+		return o.coverLink(coverFront)
 	}
-	return "/bok/" + b.Id + "/img/" + url.PathEscape(b.Cover.Src)
+	return "/bok/" + o.Hovud.Id + "/img/" +
+		url.PathEscape(o.Hovud.Cover.Src)
 }
 
 type kapittelside struct {
@@ -241,7 +242,7 @@ func (b *Bibliotek) epubruter(mux *http.ServeMux,
 		t.Cover = true
 		vis(w, "cover.html", coverside{Topp: t, B: &o.Hovud,
 			Forfattar: namnFram(o.Hovud.Forfattar),
-			Neste:     &t.Bok.Delar[0]})
+			Neste:     &t.Bok.Delar[0], Src: coversrc(o)})
 	})
 	mux.HandleFunc("GET /bok/{id}/{nr}", func(w http.ResponseWriter,
 		r *http.Request) {
@@ -252,8 +253,9 @@ func (b *Bibliotek) epubruter(mux *http.ServeMux,
 			return
 		}
 		if k := &bk.Kapittel[n-1]; k.Cover {
+			o := b.egne.syn(bk.Id)
 			s := coverside{Topp: b.topp(bk.Id, n-1),
-				B:         &b.egne.syn(bk.Id).Hovud,
+				B: &o.Hovud, Src: coversrc(o),
 				Forfattar: namnFram(bk.Forfattar),
 				Blokk:     k.Coverblokk()}
 			if n < len(bk.Kapittel) {
@@ -324,13 +326,21 @@ func (b *Bibliotek) bilete(w http.ResponseWriter, r *http.Request) {
 	sendBilete(w, raatt, slag)
 }
 
+// pictureDay er kor lenge nettlesaren held paa eit bilete naar adressa
+// ikkje segjer kva utgaava det er.
+const pictureDay = "private, max-age=86400"
+
 func sendBilete(w http.ResponseWriter, raatt []byte, slag string) {
+	sendPicture(w, raatt, slag, pictureDay)
+}
+
+func sendPicture(w http.ResponseWriter, raatt []byte, slag, keep string) {
 	// Ei teikning (svg) kann hava skript i seg. Opnar nokon henne for
 	// seg sjølv, skal det ikkje koma nokon veg.
 	w.Header().Set("Content-Security-Policy",
 		"default-src 'none'; style-src 'unsafe-inline'; sandbox")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
-	w.Header().Set("Cache-Control", "private, max-age=86400")
+	w.Header().Set("Cache-Control", keep)
 	w.Header().Set("Content-Type", slag)
 	w.Write(raatt)
 }

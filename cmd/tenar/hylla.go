@@ -42,6 +42,8 @@ type hyllebok struct {
 	Utgaava  string
 	// work er merket paa verket, likt for alle utgaavone av det.
 	work string
+	// spine er ryggen (Spine), sett naar hylla vert bygd.
+	spine *rygg
 }
 
 // bokdel er ei akt, eit kapittel eller ein del.
@@ -96,6 +98,10 @@ func (b *Bibliotek) hylla() *hylle {
 		}
 		h.samla()
 		h.fargelegg()
+		for _, bk := range h.verk {
+			r := nyRygg(bk)
+			bk.spine = &r
+		}
 		b.hyllebygg.h, b.hyllebygg.utg = h, utg
 	}
 	return b.hyllebygg.h
@@ -263,7 +269,7 @@ func eigahyllebok(o *oversyn) *hyllebok {
 		bk.Cover = "/bok/" + e.Id + "/cover"
 	}
 	if c := e.Cover; c != nil {
-		bk.Front = &front{skoreveg(e.Id, "thumb"), c.Width, c.Height}
+		bk.Front = &front{o.coverLink(coverThumb), c.Width, c.Height}
 		bk.Colour, bk.Pale = ryggdrakt(o.Colour)
 	}
 	for i, k := range o.Kapittel {

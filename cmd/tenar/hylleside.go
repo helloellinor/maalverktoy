@@ -336,7 +336,7 @@ func shelves(r []*hyllerad, by string) []hyllegruppe {
 // alle umslagi.
 func (g *hyllegruppe) set(vis string) {
 	for _, b := range g.Bøker {
-		b.Rygg = nyRygg(b.hyllebok)
+		b.Rygg = b.Spine()
 		b.Framme = vis == visCovers
 	}
 	if vis == visHylle {
