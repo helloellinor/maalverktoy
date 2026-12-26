@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"time"
 )
 
 // Fetch downloads the file, unless it is there already.
@@ -33,6 +34,10 @@ func Fetch(url, to string) error {
 	})
 }
 
+// client gives up on a server that has stopped talking. The largest file
+// is 20 MB, and takes seconds.
+var client = &http.Client{Timeout: 10 * time.Minute}
+
 // Refresh downloads the file when the server has a newer one. The file gets
 // the time the server gives it.
 func Refresh(url, to string) error {
@@ -49,7 +54,7 @@ func Refresh(url, to string) error {
 	if err := os.MkdirAll(filepath.Dir(to), 0o755); err != nil {
 		return err
 	}
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := client.Do(req)
 	if err != nil {
 		return err
 	}

@@ -54,3 +54,21 @@ func TestRefresh(t *testing.T) {
 		t.Errorf("the old file is gone: %q", got)
 	}
 }
+
+// A server that stops talking must not hold the builder for ever.
+func TestRefreshGivesUp(t *testing.T) {
+	stop := make(chan struct{})
+	srv := httptest.NewServer(http.HandlerFunc(
+		func(w http.ResponseWriter, r *http.Request) { <-stop }))
+	defer srv.Close()
+	defer close(stop)
+	was := client.Timeout
+	client.Timeout = 50 * time.Millisecond
+	defer func() { client.Timeout = was }()
+	if Refresh(srv.URL, filepath.Join(t.TempDir(), "fil")) == nil {
+		t.Error("no answer was taken for a file")
+	}
+	if was == 0 {
+		t.Error("it waits for ever")
+	}
+}

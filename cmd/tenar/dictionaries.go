@@ -33,7 +33,11 @@ type dictionarySum struct {
 	hex  string
 }
 
+// newDictionaryFiles is nil when dir is empty: there are none.
 func newDictionaryFiles(dir string) *dictionaryFiles {
+	if dir == "" {
+		return nil
+	}
 	return &dictionaryFiles{dir: dir, sum: map[string]dictionarySum{}}
 }
 

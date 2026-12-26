@@ -52,6 +52,12 @@ func TestDictionaryFile(t *testing.T) {
 	for _, bad := range []string{"sv", "NN", "nn.db"} {
 		x.want(x.do("GET", at+bad, "", "", auth...), 404)
 	}
+	// No folder is none, and not the one the program stands in.
+	t.Chdir(dir)
+	if f, _, err := newDictionaryFiles("").open("nn"); err == nil {
+		f.Close()
+		t.Error("a file from the folder the program stands in")
+	}
 	if w := x.do("GET", at+"nn", "", ""); w.Code == 200 {
 		t.Error("open to all without a token")
 	}
