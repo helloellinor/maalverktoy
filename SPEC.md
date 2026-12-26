@@ -724,6 +724,12 @@ What is done offline goes to `POST /api/v1/log` like everything else.
 `vectors/log.json`: logs, and the state after every event. Made by
 `go test ./internal/drill -run Vectors -update`.
 
+Replay each log and compare after every event. `stability` and
+`difficulty` may differ by one part in 10⁹ (`|a − b| ≤ 1e-9 · |a|`),
+because processors round the last decimals differently. All the rest must
+be equal, `due` to the second. Count in 64-bit floats; 32 bits are not
+enough. Never round `stability` or `difficulty` between events.
+
 `vectors/headings.json`: headings and names in capitals, and how they are
 spelled.
 

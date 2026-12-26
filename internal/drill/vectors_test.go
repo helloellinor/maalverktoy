@@ -1,11 +1,14 @@
 package drill
 
 import (
-	"bytes"
 	"encoding/json"
 	"flag"
+	"fmt"
+	"math"
 	"math/rand"
 	"os"
+	"reflect"
+	"strings"
 	"testing"
 	"time"
 )
@@ -107,17 +110,114 @@ func TestVectors(t *testing.T) {
 	}
 	data = append(data, '\n')
 	const path = "../../vectors/log.json"
+	old, err := os.ReadFile(path)
+	if err != nil && !*update {
+		t.Fatal(err)
+	}
+	diff := differences(t, old, data)
+	if len(diff) == 0 {
+		return // also with -update: another machine's last decimals
+	}
 	if *update {
 		if err := os.WriteFile(path, data, 0o644); err != nil {
 			t.Fatal(err)
 		}
+		return
 	}
-	old, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatal(err)
+	t.Errorf("the state after a log is not what vectors/log.json says; "+
+		"-update if it was meant to change. %d differences:\n%s",
+		len(diff), strings.Join(diff[:min(len(diff), 5)], "\n"))
+}
+
+// tolerance is how far stability and difficulty may be from the vectors,
+// relative to the value. Processors round the last decimals differently
+// (arm64 multiplies and adds in one step, amd64 in two), which gives about
+// 1e-14. A 32-bit float is off by 1e-7, and must not pass. SPEC.md has the
+// same number.
+const tolerance = 1e-9
+
+// differences lists where two vector files disagree. Everything but
+// stability and difficulty must be equal, due dates too.
+func differences(t *testing.T, old, new []byte) (ut []string) {
+	t.Helper()
+	read := func(data []byte) (v any) {
+		if len(data) == 0 {
+			return nil
+		}
+		if err := json.Unmarshal(data, &v); err != nil {
+			t.Fatal(err)
+		}
+		return v
 	}
-	if !bytes.Equal(old, data) {
-		t.Error("the state after a log is not what vectors/log.json " +
-			"says; -update if it was meant to change")
+	var compare func(at, key string, a, b any)
+	compare = func(at, key string, a, b any) {
+		switch x := a.(type) {
+		case []any:
+			y, ok := b.([]any)
+			if !ok || len(x) != len(y) {
+				break
+			}
+			for i := range x {
+				compare(fmt.Sprintf("%s[%d]", at, i), "",
+					x[i], y[i])
+			}
+			return
+		case map[string]any:
+			y, ok := b.(map[string]any)
+			if !ok {
+				break
+			}
+			for k := range x {
+				compare(at+"."+k, k, x[k], y[k])
+			}
+			for k := range y {
+				if _, ok := x[k]; !ok {
+					compare(at+"."+k, k, nil, y[k])
+				}
+			}
+			return
+		case float64:
+			y, ok := b.(float64)
+			if ok && (key == "stability" || key == "difficulty") &&
+				math.Abs(x-y) <= tolerance*math.Abs(x) {
+				return
+			}
+		}
+		if !reflect.DeepEqual(a, b) {
+			ut = append(ut, fmt.Sprintf("%s: %v, now %v", at, a, b))
+		}
+	}
+	compare("", "", read(old), read(new))
+	return ut
+}
+
+func TestDifferences(t *testing.T) {
+	const old = `[{"steps":[{"event":{"ms":800},"state":{` +
+		`"due":"2026-03-03T07:11:00Z","stability":2.3065,` +
+		`"difficulty":2.1112142357853942,"reps":2},"stars":1}]}]`
+	for _, d := range []struct {
+		from, to string
+		want     int
+	}{
+		{"", "", 0},
+		{"2.1112142357853942", "2.1112142357853955", 0}, // amd64
+		{"2.1112142357853942", "2.111214235785", 0},
+		{"2.1112142357853942", "2.1112142", 1}, // 32 bits
+		{"2.3065", "2.3066", 1},
+		{"2.3065", "0", 1},
+		{"07:11:00Z", "07:11:01Z", 1},
+		{`"reps":2`, `"reps":3`, 1},
+		{`"reps":2`, `"reps":2.0000000001`, 1},
+		{`,"reps":2`, "", 1},
+		{`"stars":1`, `"stars":1,"xp":10`, 1},
+		{`"ms":800`, `"ms":801`, 1},
+		{"[{", "[{},{", 1},
+	} {
+		new := strings.Replace(old, d.from, d.to, 1)
+		if got := differences(t, []byte(old), []byte(new)); len(got) !=
+			d.want {
+			t.Errorf("%q to %q: %v, want %d", d.from, d.to,
+				got, d.want)
+		}
 	}
 }
