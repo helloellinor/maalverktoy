@@ -46,9 +46,10 @@ func Of(class, base string, forms []string) Stem {
 	}
 	switch last {
 	case 'e':
-		// «kafe, kafeen»: e-en høyrer til stomnen.
+		// «kafe, kafeen» og «tee, tee-en»: e-en høyrer til stomnen.
 		if slices.ContainsFunc(forms, func(f string) bool {
-			return strings.HasPrefix(f, base+"e")
+			return strings.HasPrefix(f, base+"e") ||
+				strings.HasPrefix(f, base+"-")
 		}) {
 			return in
 		}
@@ -92,6 +93,8 @@ func (in Stem) Short(f string) string {
 	switch {
 	case f == in.base:
 		return "–"
+	case ok && !in.whole && strings.HasPrefix(rest, "-"):
+		return rest // «VIP-en» hev streken sin sjølv
 	case in.whole || !ok || rest == "" ||
 		!in.loose && !startsWithVowel(rest):
 		return f
