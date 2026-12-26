@@ -145,7 +145,11 @@ func islexKlassa(ofl string) string {
 }
 
 func islexJamning(f islexFletta, ord, merke string) Jamning {
-	j := Jamning{Fletta: f.Fletta, Ofl: f.Ofl, Klassa: islexKlassa(f.Ofl), Merke: merke}
+	// Flid er artikkelnummeret, og det er *nykelen*: han er det som
+	// segjer at dansk «bog» og nynorsk «bok» er same ordet. Feltet stod
+	// her og vart aldri fyllt, so kvar jamning bar nummeret 0 — og daa
+	// kunde ingen knyta eit uppslag til henne.
+	j := Jamning{Flid: f.Flid, Fletta: f.Fletta, Ofl: f.Ofl, Klassa: islexKlassa(f.Ofl), Merke: merke}
 
 	// Det islenske uppslagsordet er ikkje ei radyverskrift — det er den
 	// islenske jamningi, og skal standa i ei spalta som dei hine maali.

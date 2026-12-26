@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"fmt"
+	"os"
 	"sort"
 	"strings"
 	"sync"
@@ -365,18 +367,168 @@ func knippeUmgangen(ctx context.Context, valde []kjelde, svar []Svar, ord string
 	// Til slutt: fest dei uppslagi fyrste umgangen gav til knippi sine.
 	// Eit uppslag som ingen knippe kjennest ved stend att som uankra —
 	// det skal ikkje smetta inn i ei tavla der det ikkje høyrer heime.
-	knyt(svar, knippen)
+	knyt(svar, knippen, ord)
 }
 
 // knyt fester kvart uppslag til det knippet som held lemmaet.
-func knyt(svar []Svar, knippen []Knippe) {
+// meldUbygdBase segjer fraa naar ISLEX-basen ikkje er bygd.
+//
+// Utan honom fell alt attende paa uankraKnippe, som ikkje veit anna enn
+// at ordet vert skrive likt i alle seks maali. Daa fester ingi framand
+// skrivemaate seg — dansk «bog» er ikkje «bok», færøysk «bók» er ikkje
+// «bok» — og Held() svarar nei for kvart einaste framande uppslag.
+// Ingen ting vert knytt, og tavlone lyt skilja ordi paa ordklassa og
+// kjøn i staden for paa tyding.
+//
+// Det er ei *anna* tavla enn den ein trur ein les: kjøn er ikkje tyding,
+// og dansk fælleskøn svarar korkje til hankjøn eller hokjøn hjaa oss, so
+// dei danske tydingarne blanda seg. Aasen og ordbanken segja frå naar
+// dataene deira vantar; dette gjorde det ikkje, og daa saag det ut som
+// eit sorteringsval og ikkje som ein maskin som stend.
+func meldUbygdBase(svar []Svar) {
+	for i := range svar {
+		if svar[i].Kjelde != "islex" {
+			continue
+		}
+		melding := "ISLEX-basen er ikkje bygd (" + islexNedlastingStig + ")" +
+			" — utan honom kann ikkje uppslagi knytast til same ordet paa" +
+			" tvers av maali, og tavlone skilja paa ordklassa og kjøn i" +
+			" staden for paa tyding. Set SLAAUPP_ISLEX, eller bygg basen."
+		if svar[i].Merknad == "" {
+			svar[i].Merknad = melding
+		} else {
+			svar[i].Merknad += "  " + melding
+		}
+		return
+	}
+}
+
+// islexOflTilBase gjer ordklassekoden fraa ISLEX-API-en um til det ordet
+// basen nyttar, so Held() kann lesa baae kjeldorne med same auga.
+func islexOflTilBase(ofl string) string {
+	switch f := strings.Fields(ofl); {
+	case len(f) == 0:
+		return ""
+	case f[0] == "n":
+		return "noun"
+	case f[0] == "v":
+		return "verb"
+	case f[0] == "adj", f[0] == "lo":
+		return "adjective"
+	case f[0] == "ao", f[0] == "adv":
+		return "adverb"
+	}
+	return ""
+}
+
+// framst segjer um ordet stend fyrst i ei av radorne. Stend det lenger
+// ute, er artikkelen ikkje um *det* ordet — han nemner det berre millom
+// fleire umsetjingar. Sjaa berOrdet i main.go; same skiljet.
+func framst(radir []Jamningsrad, ord string) bool {
+	for _, r := range radir {
+		if len(r.Ord) > 0 && strings.EqualFold(strings.TrimSpace(r.Ord[0]), ord) {
+			return true
+		}
+	}
+	return false
+}
+
+// knippeAvJamning byggjer eit knippe or ein ISLEX-artikkel slik API-en
+// gjev honom.
+//
+// Dette er same arbeidet som knippeAv gjer med basen, men paa det
+// tilfanget me alt hev henta. Er ikkje basen bygd, er dette *einaste*
+// staden knippi kann koma fraa — og utan knippe fell tavlone attende paa
+// aa skilja ordi paa kjøn, som ikkje er tyding.
+func knippeAvJamning(j Jamning, ord string) (Knippe, bool) {
+	if j.Flid == 0 {
+		return Knippe{}, false
+	}
+	k := Knippe{
+		Flid:      j.Flid,
+		Islemma:   j.Fletta,
+		Ordklasse: islexOflTilBase(j.Ofl),
+		Lemma:     map[string][]string{"islandsk": {j.Fletta}},
+	}
+	// Den tydingi som ber ordet vaart, ikkje heile artikkelen: «hús» er
+	// baade hus og hylster, og skreiv me deim i hop vart knippet ei røys.
+	radir := j.Maal
+	for _, t := range j.Tydingar {
+		if framst(t.Maal, ord) {
+			radir = t.Maal
+			break
+		}
+	}
+	for _, r := range radir {
+		for _, o := range r.Ord {
+			// Ei umskriving — «<dei> diskuterer» — er ei setning og
+			// ikkje eit uppslagsord.
+			if o = strings.TrimSpace(o); o == "" || strings.ContainsAny(o, " ·,<>") {
+				continue
+			}
+			k.Lemma[r.Namn] = append(k.Lemma[r.Namn], o)
+		}
+	}
+	return k, true
+}
+
+// knippeOrSvaret sankar knippi or ISLEX-svaret.
+//
+// Dei artiklane der ordet stend *fyrst* koma fyrst: knyt tek det fyrste
+// knippet som held, og daa skal «bók» vinna yver «ritning» naar ein slo
+// upp «bok». Elles hadde boki ein les hamna i tavla for skrifti.
+func knippeOrSvaret(svar []Svar, ord string) []Knippe {
+	var fremst, resten []Knippe
+	sedd := map[int]bool{}
+	for i := range svar {
+		for _, j := range svar[i].Jamningar {
+			if sedd[j.Flid] {
+				continue
+			}
+			k, ja := knippeAvJamning(j, ord)
+			if !ja {
+				continue
+			}
+			sedd[j.Flid] = true
+			radir := j.Maal
+			for _, t := range j.Tydingar {
+				radir = append(radir, t.Maal...)
+			}
+			if framst(radir, ord) {
+				fremst = append(fremst, k)
+			} else {
+				resten = append(resten, k)
+			}
+		}
+	}
+	return append(fremst, resten...)
+}
+
+func knyt(svar []Svar, knippen []Knippe, ord string) {
+	// Knippi fraa basen fyrst — dei er lesne or heile artikkelen og veta
+	// meir — og so dei me kann byggja or svaret me alt hev henta. Er
+	// ikkje basen bygd, er det berre dei siste, og dei er nok til aa
+	// binda dansk «bog» til same tavla som nynorsk «bok».
+	alle := append(append([]Knippe{}, knippen...), knippeOrSvaret(svar, ord)...)
+	if os.Getenv("SLAAUPP_DEBUG") != "" {
+		for _, k := range alle {
+			fmt.Fprintf(os.Stderr, "DBG knippe flid=%d isl=%q kl=%q dansk=%v nynorsk=%v\n", k.Flid, k.Islemma, k.Ordklasse, k.Lemma["dansk"], k.Lemma["nynorsk"])
+		}
+		for i := range svar {
+			for _, u := range svar[i].Uppslag {
+				if u.Maal == "dansk" {
+					fmt.Fprintf(os.Stderr, "DBG dansk uppslag lemma=%q klassa=%v knippe=%d tomt=%v\n", u.Lemma, u.Klassa, u.Knippe, u.tomt())
+				}
+			}
+		}
+	}
 	for i := range svar {
 		for j := range svar[i].Uppslag {
 			u := &svar[i].Uppslag[j]
 			if u.Knippe != 0 {
 				continue
 			}
-			for _, k := range knippen {
+			for _, k := range alle {
 				if k.Flid != 0 && k.Held(u.Maal, u.Lemma, u.Klassa) {
 					u.Knippe = k.Flid
 					break

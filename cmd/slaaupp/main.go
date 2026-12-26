@@ -264,13 +264,47 @@ var kjeldemaal = map[string]string{
 	"sprotin": "føroysk",
 }
 
+// berOrdet segjer um ein ISLEX-artikkel ber det ordet me slo upp.
+//
+// ISLEX svarar med kvar artikkel der strengen dukkar upp i eit eller
+// anna maal, og dei er ikkje alle um ordet vaart. «bok» gjev fire:
+// «bók» (boki ein les), «beyki» og «beykitré» (treet) — og «ritning»,
+// som ikkje ber ordet i det heile. Han kom med av di dansk «bog» stend
+// som ei av umsetjingarne hans.
+func berOrdet(j Jamning, ord string) bool {
+	radir := append([]Jamningsrad{}, j.Maal...)
+	for _, t := range j.Tydingar {
+		radir = append(radir, t.Maal...)
+	}
+	// Ordet lyt standa *fyrst* i radi si. Stend det lenger ute, er
+	// artikkelen ikkje um ordet vaart — han berre nemner det millom
+	// fleire umsetjingar. «ritning» fører «skrift · bok · Bibelen» paa
+	// nynorsk: «bok» er ei av tri maatar aa segja skrifti paa, og det
+	// gjer ikkje artikkelen til ein artikkel um boki ein les. «bók»
+	// fører «bok» fyrst, og det gjer han.
+	for _, r := range radir {
+		if len(r.Ord) == 0 {
+			continue
+		}
+		if strings.EqualFold(strings.TrimSpace(r.Ord[0]), ord) {
+			return true
+		}
+	}
+	return false
+}
+
 // jamningsformer samlar sidestykki ISLEX kjenner, ordna etter maal.
 //
 // Dette er den einaste staden me *veit* kva som er det same ordet paa
 // tvers av maali — ISLEX heng jamningarne inni tydingane sine. «bok»
 // gjev «bók → dansk bog» og «beyki → dansk bøg», og baae er rette: det
 // eine er boki ein les, det andre treet.
-func jamningsformer(svar []Svar) map[string][]string {
+//
+// Berre dei artiklane som ber ordet tel med. Tok me jamningarne aat
+// «ritning» med og, spurde me dei danske ordbøkerne um «skrift»,
+// «skrifte» og «bibel» — umsetjingar av eit anna ord, ikkje andre
+// skrivemaatar av vaart.
+func jamningsformer(svar []Svar, ord string) map[string][]string {
 	ut := map[string][]string{}
 	sedd := map[string]bool{}
 	leggTil := func(radir []Jamningsrad) {
@@ -291,6 +325,9 @@ func jamningsformer(svar []Svar) map[string][]string {
 	}
 	for i := range svar {
 		for _, j := range svar[i].Jamningar {
+			if !berOrdet(j, ord) {
+				continue
+			}
 			leggTil(j.Maal)
 			for _, t := range j.Tydingar {
 				leggTil(t.Maal)
@@ -316,7 +353,7 @@ func andreUmgangen(ctx context.Context, valde []kjelde, svar []Svar, ord string)
 	if len(grunn) > grunnformMaks {
 		grunn = grunn[:grunnformMaks]
 	}
-	jamning := jamningsformer(svar)
+	jamning := jamningsformer(svar, ord)
 	if len(grunn) == 0 && len(jamning) == 0 {
 		return
 	}

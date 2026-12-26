@@ -144,11 +144,14 @@ func køyrTenar(adresse string, tid time.Duration) error {
 		ctx, stogg := context.WithTimeout(r.Context(), tid)
 		defer stogg()
 
-		knippen, _ := finnKnippe(ord, jamfor)
+		knippen, bygd := finnKnippe(ord, jamfor)
 		svar := spyrAlle(ctx, valde, ord)
 		andreUmgangen(ctx, valde, svar, ord)
 		knippeUmgangen(ctx, valde, svar, ord, knippen)
 		norroentUmgangen(ctx, valde, svar, ord)
+		if !bygd {
+			meldUbygdBase(svar)
+		}
 
 		matriser := byggMatriser(ord, jamfor, sankaUppslag(svar), knippen)
 		upphav := byggEtymologiar(ctx, ord, svar)
@@ -175,6 +178,9 @@ func køyrTenar(adresse string, tid time.Duration) error {
 	// ikkje kvifor. Her fær sida ei melding for kvar kjelda som svarar,
 	// med tidi henne tok, og ei til naar andre umgangen tek til. Daa ser
 	// ein med ein gong kven som held dei hine att.
+	// Rotkjeda som JSON for Ordsoga (kjede.go).
+	mux.HandleFunc("GET /kjede", kjedeVeg)
+
 	mux.HandleFunc("GET /strom", func(w http.ResponseWriter, r *http.Request) {
 		ord := strings.TrimSpace(r.URL.Query().Get("ord"))
 		if ord == "" {
@@ -196,7 +202,15 @@ func køyrTenar(adresse string, tid time.Duration) error {
 		}
 
 		w.Header().Set("Content-Type", "text/event-stream")
-		w.Header().Set("Cache-Control", "no-cache")
+		// «no-transform» og «X-Accel-Buffering: no» er for mellomledi.
+		// Tenaren spyler kvar hending med ein gong — beint paa maskini
+		// kjem «byrja» etter 0,00 s og kjeldone dryp inn etter kvart —
+		// men gjenom ein cloudflared-tunnel vart heile straumen halden
+		// att og sleppt samla etter 2,76 s. Daa rakk framdriftsmerket
+		// aldri aa syna seg: svaret var ferdig fyrr det kom fram, og
+		// brukaren saag ei tom sida i tri sekund og trudde det stod.
+		w.Header().Set("Cache-Control", "no-cache, no-transform")
+		w.Header().Set("X-Accel-Buffering", "no")
 		w.Header().Set("Connection", "keep-alive")
 
 		var laas sync.Mutex
@@ -261,7 +275,7 @@ func køyrTenar(adresse string, tid time.Duration) error {
 		ctx, stogg := context.WithTimeout(r.Context(), tid)
 		defer stogg()
 
-		knippen, _ := finnKnippe(ord, jamfor)
+		knippen, bygd := finnKnippe(ord, jamfor)
 		svar := spyrAlleMed(ctx, valde, ord, func(s Svar) {
 			kjoen, klassa := fyrsteMerke(s)
 			send("kjelda", melding{
@@ -276,6 +290,9 @@ func køyrTenar(adresse string, tid time.Duration) error {
 		send("steg", "spyr kvart maal um sitt eige ord")
 		knippeUmgangen(ctx, valde, svar, ord, knippen)
 		norroentUmgangen(ctx, valde, svar, ord)
+		if !bygd {
+			meldUbygdBase(svar)
+		}
 
 		send("steg", "set saman sida")
 		matriser := byggMatriser(ord, jamfor, sankaUppslag(svar), knippen)

@@ -972,24 +972,33 @@
   .tidslinjelager { display: none; }
   /* Teiknet høyrde fyrr til figuren, og daa laag det yver aartalet, som
      stend fyrst i henne. Det høyrer til sitatet. */
-  /* Hermeteiknet hang fyrr i margen til venstre. Midtstilt tekst hev
-     ingen marg — teiknet lyt staa i lina, som det gjer i ei bok. */
+  /* Hermeteikni er merket paa sitatet, ikkje skiljeteikn i det, og difor
+     heng dei paa *eska* og ikkje i teksti. Stod dei i lina, laag
+     upningsteiknet ute til vinstre paa ei full lina medan
+     stengjeteiknet hamna midt inne i eska — etter siste ordet paa ei
+     stutt, midtstilt sluttlina. Kvar dei stod var eit spursmaal um kvar
+     teksti tilfeldigvis braut.
+     No stend dei i kvart sitt hyrna, og eska er fem linor høg same kor
+     stutt sitatet er, so dei røyva seg aldri. Det tome rommet som fylgjer
+     med den faste høgdi er ikkje lenger tomt: det er der teikni bu. */
   .framheva blockquote {
-    margin: 0; padding: 0;
+    position: relative;
+    margin: 0; padding: 0 1.6rem;
     font-size: 1.08rem; line-height: 1.45; font-style: italic;
     color: var(--blekk);
   }
-  .framheva .sitattekst::before {
-    content: "\00AB\2009";
+  .framheva blockquote::before,
+  .framheva blockquote::after {
+    position: absolute; z-index: 0; pointer-events: none;
     font-family: Garamond, "EB Garamond", "TeX Gyre Pagella", P052, Palatino, Georgia, serif;
+    font-style: normal; font-size: 2.4em; line-height: 1;
     color: var(--strek);
   }
-  .framheva .sitattekst::after {
-    content: "\2009\00BB";
-    font-family: Garamond, "EB Garamond", "TeX Gyre Pagella", P052, Palatino, Georgia, serif;
-    color: var(--strek);
-  }
-  .framheva .sitattekst:empty::before, .framheva .sitattekst:empty::after { content: ""; }
+  .framheva blockquote::before { content: "\00AB"; left: 0; top: 0; }
+  .framheva blockquote::after { content: "\00BB"; right: 0; bottom: 0; }
+  /* Ikkje noko sitat, ikkje noko merke. */
+  .framheva blockquote:has(.sitattekst:empty)::before,
+  .framheva blockquote:has(.sitattekst:empty)::after { content: ""; }
   .framheva figcaption {
     margin-top: .3rem; font-size: .74rem; color: var(--blekk-lys);
   }
