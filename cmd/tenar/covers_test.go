@@ -87,6 +87,31 @@ func TestSavedCovers(t *testing.T) {
 	}
 }
 
+// A stop in the middle of a write leaves a file with no end. The next
+// start drops it, but not one that is being written now.
+func TestUnfinishedCovers(t *testing.T) {
+	cards := t.TempDir()
+	dir := filepath.Join(cards, "covers")
+	if err := os.Mkdir(dir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	old, now := filepath.Join(dir, ".new-1"), filepath.Join(dir, ".new-2")
+	for _, f := range []string{old, now} {
+		if err := os.WriteFile(f, []byte("x"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	before := time.Now().Add(-2 * time.Hour)
+	if err := os.Chtimes(old, before, before); err != nil {
+		t.Fatal(err)
+	}
+	opnaKatalog(t.TempDir(), cards).makeCovers()
+	files, err := os.ReadDir(dir)
+	if err != nil || len(files) != 1 || files[0].Name() != ".new-2" {
+		t.Errorf("left: %v, %v", files, err)
+	}
+}
+
 // Only the address with the right fingerprint may be kept for a year.
 func TestCoverCaching(t *testing.T) {
 	x := newRig(t)
@@ -111,6 +136,20 @@ func TestCoverCaching(t *testing.T) {
 		if !strings.HasPrefix(c, "private, ") ||
 			strings.Contains(c, "immutable") != year {
 			t.Errorf("%s: %q", path, c)
+		}
+	}
+
+	// The covers are the owner's, like the books.
+	friend := x.in(friendID, "Kari", false)
+	for _, path := range []string{o.coverLink(coverThumb),
+		o.coverLink(coverFront)} {
+		x.want(x.do("GET", path, friend, ""), 404)
+		for _, who := range []string{"", "false"} {
+			w := x.do("GET", path, who, "")
+			if w.Code == 200 || strings.Contains(
+				w.Header().Get("Cache-Control"), "immutable") {
+				t.Errorf("%s for a stranger: %d", path, w.Code)
+			}
 		}
 	}
 }

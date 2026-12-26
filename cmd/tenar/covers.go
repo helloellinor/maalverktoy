@@ -29,6 +29,9 @@ const (
 	coverFront = "front" // full size, without the edge around it
 )
 
+// coverNew starts the name of a file that is not written to its end yet.
+const coverNew = ".new-"
+
 // coverKey is the fingerprint of the covers of a book. It changes with
 // the file, with the parser and with the size, so a picture at an address
 // with this key in it never changes.
@@ -98,7 +101,7 @@ func writeCover(path string, t *thumb) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		return err
 	}
-	f, err := os.CreateTemp(filepath.Dir(path), ".new-*") // 0600
+	f, err := os.CreateTemp(filepath.Dir(path), coverNew+"*") // 0600
 	if err != nil {
 		return err
 	}
@@ -159,13 +162,23 @@ func (k *katalog) makeCovers() {
 		for _, f := range files {
 			key, kind, _ := strings.Cut(f.Name(), ".")
 			if !keep[key] && (kind == coverThumb ||
-				kind == coverFront) {
+				kind == coverFront) || unfinished(f) {
 				os.Remove(filepath.Join(k.coverDir(), f.Name()))
 			}
 		}
 	}
 	log.Printf("%d covers ready, %.1f s", made,
 		time.Since(start).Seconds())
+}
+
+// unfinished tells if tenar stopped while it wrote this file. A write
+// takes no time, so one that is an hour old will never be done.
+func unfinished(f os.DirEntry) bool {
+	if !strings.HasPrefix(f.Name(), coverNew) {
+		return false
+	}
+	i, err := f.Info()
+	return err == nil && time.Since(i.ModTime()) > time.Hour
 }
 
 // sendCover sends one of these pictures. The browser may keep it for a
