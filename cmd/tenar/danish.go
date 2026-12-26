@@ -196,6 +196,12 @@ func explained(k []Ordkjelda, source string) bool {
 	})
 }
 
+// explainedNorwegian segjer um ei norsk ordbok hev ei tyding.
+func explainedNorwegian(k []Ordkjelda) bool {
+	return slices.ContainsFunc(strings.Split(norwegianSources, ","),
+		func(s string) bool { return explained(k, s) })
+}
+
 // onlyLemma er dei uppslagi som er ordet sjølv i rett ordklassa. Dei som
 // hev same norrøne upphavet som det danske ordet, kjem fyrst, og so dei med
 // flest tydingar: «dag» er helst ein dag, og ikkje «dekagram».

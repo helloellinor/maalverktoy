@@ -252,6 +252,18 @@ func (b *Bibliotek) slaaUpp(ctx context.Context,
 		side.Feil = "Ordboki svarar ikkje."
 		return side
 	}
+	if slag == "aasen" && !explainedNorwegian(k) {
+		// Aasen skriv sjølv paa dansk: «Omſtændighed» stend ikkje i
+		// ei norsk ordbok fyrr me veit kva det heiter der.
+		lemmas, _ := b.danishLemmas(ctx, ord)
+		da := Ordside{Ord: side.Ord, Utg: side.Utg}
+		if b.lookUpDanish(ctx, &da, lemmas, &late) &&
+			explained(da.Kjelder, "") {
+			da.Late = late.Load()
+			b.minne.legg(nykel, da)
+			return da
+		}
+	}
 	side.Kjelder = ordna(k, kjeldeRekkje[slag])
 	if form != ord {
 		side.Form = form

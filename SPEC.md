@@ -236,6 +236,15 @@ made small when the rest is small. A word with no line has not been
 looked up. `dict` is `non` for blocks in Old Norse, and the language
 itself (`en`) for articles that are neither Norwegian nor Danish.
 
+A word that has not been looked up, a reader can ask for:
+
+    POST /api/v1/lookup  {book, lang, form}   the line, as above
+
+`lang` is the block's, or empty. The answer is remembered, and is in the
+next package. `X-Late: 1`: a dictionary did not answer in time, so ask
+again another day. 502: none of them answered. The word is sent in the
+body, so that it does not end up in a request log.
+
 ## The log
 
 The log is the truth: cards, schedules, stars, streak and places are

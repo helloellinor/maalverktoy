@@ -127,6 +127,37 @@ func (b *Bibliotek) apiruter(mux *http.ServeMux) {
 	})
 
 	mux.HandleFunc("POST /api/v1/log", b.taImotLogg)
+	mux.HandleFunc("POST /api/v1/lookup", b.lookUpWord)
+}
+
+// lookUpWord slær upp eit ord for telefonen, som paa vevsida, og svarar
+// med lina ordet fær i lookup.jsonl. Ordet kjem i kroppen, so det stend
+// ikkje i nokon logg. X-Late: ei ordbok rakk ikkje svara, spyr att.
+func (b *Bibliotek) lookUpWord(w http.ResponseWriter, r *http.Request) {
+	var q struct {
+		Book string `json:"book"`
+		Lang string `json:"lang"` // maalet til blokki, um ho hev noko
+		Form string `json:"form"`
+	}
+	err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<10)).
+		Decode(&q)
+	if err != nil || reOrd.FindString(q.Form) != q.Form ||
+		q.Form == "" {
+		http.Error(w, "want book, lang and one word",
+			http.StatusBadRequest)
+		return
+	}
+	f := ordform{b.bokslag(q.Book, q.Lang), rettOrd(q.Form)}
+	s := b.slaaUpp(r.Context(), f.form, q.Book, q.Lang)
+	if s.Feil != "" {
+		http.Error(w, "no answer from the dictionaries",
+			http.StatusBadGateway)
+		return
+	}
+	if s.Late {
+		w.Header().Set("X-Late", "1")
+	}
+	svarJSON(w, f.line(s))
 }
 
 // lesHave les «heim:902,phone:184».
