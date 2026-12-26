@@ -14,8 +14,8 @@ each night. Then it takes a minute or so on heim to write:
 
 | File | Articles | Size |
 |---|---|---|
-| `ordbok-nn.db` | 100,685 | 24 MB |
-| `ordbok-nb.db` | 94,101 | 24 MB |
+| `ordbok-nn.db` | 100,685 | 26 MB |
+| `ordbok-nb.db` | 94,101 | 26 MB |
 
 They go to `bøker/nedlasta/uib/`, which is kept out of git, or to `-mappa`.
 `-maal nn` makes one of them, and `-utan-nett` uses the downloads that are
@@ -44,6 +44,8 @@ inside an article. A form finds **all** the articles that have it: in Bokmål
 
 - Meanings with examples, fixed phrases, origin, pronunciation, and every
   inflected form with UiB's tags.
+- `short`, the endings beside the word: *-a, -er, -ene*. The rules are the
+  library's own (`internal/endings`).
 - Abbreviations are spelled out: *t.d.* is *til dømes*.
 - Forms that are no longer allowed find the article, and are not in its tables.
 - Classes and genders have slaaupp's names. A word that is masculine or

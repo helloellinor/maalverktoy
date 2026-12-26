@@ -5,7 +5,10 @@ import (
 	"database/sql"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
+
+	"aasen/internal/uib"
 )
 
 // Invented words, in the shape of the download.
@@ -59,6 +62,41 @@ func TestRun(t *testing.T) {
 		if err != nil || got != want {
 			t.Errorf("%s: %q, want %q (%v)", key, got, want, err)
 		}
+	}
+}
+
+// forms are «skjomra Sing Def».
+func forms(all ...string) (out []uib.Form) {
+	for _, s := range all {
+		f, tags, _ := strings.Cut(s, " ")
+		out = append(out, uib.Form{Form: f, Tags: tags})
+	}
+	return out
+}
+
+func TestShort(t *testing.T) {
+	for _, c := range []struct {
+		class, lemma string
+		forms        []uib.Form
+		want         string
+	}{
+		{"namnord", "skjomre", forms("skjomre Sing Ind",
+			"skjomra Sing Def", "skjomrer Plur Ind",
+			"skjomrene Plur Def"), "-a, -er, -ene"},
+		{"gjerningord", "fjuke", forms("fjuke Inf",
+			"fjukast Inf Pass", "fjuk Pres",
+			"fauk Past", "foke <PerfPart>"),
+			"fjuk, fauk, foke"},
+		{"biord", "skjomt", forms("skjomt"), ""},
+	} {
+		got := short(uib.Article{Class: c.class,
+			Tables: []uib.Table{{Lemma: c.lemma, Forms: c.forms}}})
+		if got != c.want {
+			t.Errorf("%s: %q, want %q", c.lemma, got, c.want)
+		}
+	}
+	if s := short(uib.Article{}); s != "" {
+		t.Errorf("no table: %q", s)
 	}
 }
 

@@ -26,6 +26,8 @@ type Article struct {
 	// Phrases are the fixed expressions, with meanings of their own.
 	Phrases []Phrase `json:"phrases,omitempty"`
 	Tables  []Table  `json:"tables,omitempty"`
+	// Short is the first table beside the word: «-a, -er, -ene».
+	Short string `json:"short,omitempty"`
 	// Old are forms that were allowed before. They find the article, and
 	// are not in its tables.
 	Old []string `json:"-"`

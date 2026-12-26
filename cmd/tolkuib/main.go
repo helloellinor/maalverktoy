@@ -11,8 +11,10 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
+	"aasen/internal/endings"
 	"aasen/internal/nedlasting"
 	"aasen/internal/ordstore"
 	"aasen/internal/uib"
@@ -110,7 +112,35 @@ func read(articles, concepts string) (*ordstore.Store, error) {
 	return s, nil
 }
 
+// shown are the forms that stand beside a word: of a noun, a verb and an
+// adjective.
+var shown = []string{"Sing Def", "Plur Ind", "Plur Def",
+	"Pres", "Past", "<PerfPart>",
+	"Pos Neuter Ind Sing", "Pos Plur", "Cmp", "Sup Ind"}
+
+// short is the first table as the library writes it on its cards.
+func short(a uib.Article) string {
+	if len(a.Tables) == 0 {
+		return ""
+	}
+	t := a.Tables[0]
+	var all, some []string
+	for _, f := range t.Forms {
+		all = append(all, f.Form)
+	}
+	for _, tag := range shown {
+		i := slices.IndexFunc(t.Forms, func(f uib.Form) bool {
+			return f.Tags == tag
+		})
+		if i >= 0 {
+			some = append(some, t.Forms[i].Form)
+		}
+	}
+	return strings.Join(endings.Of(a.Class, t.Lemma, all).All(some), ", ")
+}
+
 func add(s *ordstore.Store, a uib.Article) error {
+	a.Short = short(a)
 	for _, l := range a.Lemmas {
 		s.Form(l, ordstore.Headword, a.ID)
 	}
