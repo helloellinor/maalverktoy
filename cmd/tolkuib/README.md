@@ -1,0 +1,53 @@
+# tolkuib
+
+Makes the dictionary files the phone reads, from Nynorskordboka and
+Bokmålsordboka as the [University of Bergen](https://ord.uib.no/) publishes
+them.
+
+```sh
+go run ./cmd/tolkuib
+```
+
+It downloads `article.json.gz` and `concepts.json` for each language, 38 MB
+in all, and only when the server has newer ones; the articles are made anew
+each night. Then it takes a minute or so on heim to write:
+
+| File | Articles | Size |
+|---|---|---|
+| `ordbok-nn.db` | 100,685 | 24 MB |
+| `ordbok-nb.db` | 94,101 | 24 MB |
+
+They go to `bøker/nedlasta/uib/`, which is kept out of git, or to `-mappa`.
+`-maal nn` makes one of them, and `-utan-nett` uses the downloads that are
+there. With fewer than 60,000 articles nothing is written, and the old file
+stays. The same articles give the same bytes.
+
+## The file
+
+SQLite, written by `internal/ordstore`, which other languages can use too.
+
+| Table | |
+|---|---|
+| `article (id, lemma, data)` | `data` is JSON (`uib.Article`), as zlib with a preset dictionary |
+| `form (key, kind, id)` | every form of every word, and the articles it finds |
+| `meta (name, value)` | `format`, `dictionary` (for zlib), `lang`, `source`, `date` |
+
+`kind` is 0 for a headword, 1 for an inflected form and 2 for a fixed phrase
+inside an article. A form finds **all** the articles that have it: in Bokmål
+*meg* is a pronoun and a verb, and the reader is the one to choose.
+
+`key` is the form in lower case, NFC, and nothing else. Accents count, so
+*òg* does not find *og*. Old and foreign spellings are not in the file:
+`slaaupp` knows those, and is asked when a word has no exact hit.
+
+## What is kept
+
+- Meanings with examples, fixed phrases, origin, pronunciation, and every
+  inflected form with UiB's tags.
+- Abbreviations are spelled out: *t.d.* is *til dømes*.
+- Forms that are no longer allowed find the article, and are not in its tables.
+- Classes and genders have slaaupp's names. A word that is masculine or
+  feminine is *samkjøn*, as there.
+- Lists of compounds are left out.
+- About 800 articles in each say nothing but how the word is inflected; that
+  is all UiB has.

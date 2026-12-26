@@ -96,6 +96,8 @@ type Bibliotek struct {
 	vising  *visingar   // korleis kvar tvimaalt bok vert synt
 	plass   *leseplassar
 	pakkar  *pakkar // bokpakkone til /api/v1 (package.go)
+	// dictionaries go to the phone whole (dictionaries.go), nil: none
+	dictionaries *dictionaryFiles
 	hyllebygg
 	klient *http.Client
 	// sogaminne held upphav, bøygning og sitat medan tenaren gjeng.
