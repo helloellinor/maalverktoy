@@ -275,3 +275,34 @@ func TestExcerptAtOwnAddress(t *testing.T) {
 		t.Error("the marks are open to all")
 	}
 }
+
+// Only the account that is said to be the owner's is the owner. A kind of
+// account that is not known here sees and closes no more than a friend.
+func TestOnlyTheOwnerIsOwner(t *testing.T) {
+	x := newRig(t)
+	owner := x.in(ownerID, "Eigar", true)
+	x.want(x.do("POST", "/api/v1/log", owner, events(
+		markAt(1, 0, setMark("m-1", "eiga", "Katten søv")))), 200)
+	l := makePage(x, owner, `{"marks":["m-1"]}`)
+
+	x.b.reader = friendID // this library is now someone else's
+	for _, v := range []struct {
+		account string
+		owner   bool
+	}{{accountFriend, false}, {"guest", false}, {"Owner", false},
+		{"", false}, {accountOwner, true}} {
+		x.b.account = v.account
+		list := x.do("GET", "/api/v1/excerpts", owner, "").Body.String()
+		page := x.do("GET", "/marks", owner, "").Body.String()
+		if strings.Contains(list, l.Id) != v.owner ||
+			strings.Contains(page, "data-owner") != v.owner {
+			t.Errorf("account %q: the list is %s", v.account, list)
+		}
+		code := 404
+		if v.owner {
+			code = 204
+		}
+		x.want(x.do("DELETE", "/api/v1/excerpts/"+l.Id, owner, ""), code)
+	}
+	x.want(x.do("GET", l.Path, "", ""), 404)
+}

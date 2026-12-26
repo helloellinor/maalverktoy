@@ -104,8 +104,9 @@ func nameIn(r *http.Request) string {
 	return name
 }
 
-// isOwner is true without a login too: then there is only one reader.
-func (b *Bibliotek) isOwner() bool { return b.account != accountFriend }
+// isOwner is true only for the owner, signed in. Every other kind of
+// account, and a library without a login, has only its own pages.
+func (b *Bibliotek) isOwner() bool { return b.account == accountOwner }
 
 type excerptStore struct{ dir string }
 
