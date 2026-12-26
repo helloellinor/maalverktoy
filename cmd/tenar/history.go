@@ -186,7 +186,8 @@ func (b *Bibliotek) sogaOf(ctx context.Context, side Ordside, dict string,
 	}
 	now, there := b.minne.hent(dict + "|" + side.Ord)
 	if ok && there && len(side.Kjelder) > 0 &&
-		now.grunnform() == side.grunnform() {
+		now.grunnform() == side.grunnform() &&
+		maps.Equal(now.Heads, side.Heads) {
 		b.minne.addHistory(dict+"|"+side.Ord, historyOf(s))
 	}
 	return s, ok
