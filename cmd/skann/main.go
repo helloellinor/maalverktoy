@@ -8,6 +8,9 @@
 //	tesseract  brew install tesseract tesseract-lang   (frk-modellen)
 //
 // Utdatamappa er den attreis og sanalyse les frå.
+//
+// Med -nb hentar han i staden ei bok fraa nb.no, les ho med Apple
+// Vision og set ho saman til tekst; sjaa nb.go.
 package main
 
 import (
@@ -16,6 +19,8 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
+	"time"
 )
 
 func main() {
@@ -24,10 +29,49 @@ func main() {
 	fraSide := flag.Int("fra", 1, "fyrste side")
 	tilSide := flag.Int("til", 1, "siste side")
 	sprak := flag.String("sprak", "frk", "tesseract-spraakmodell")
+	// Ei bok fraa nb.no i staden for ei PDF; sjaa nb.go.
+	var nb nbOptions
+	flag.StringVar(&nb.id, "nb", "",
+		"nb.no id, e.g. digibok_2007032901031 (instead of -pdf)")
+	flag.StringVar(&nb.slug, "slug", "", "file name for the book")
+	flag.StringVar(&nb.shelf, "shelf", "bøker/vesaas",
+		"folder for the finished text, e.g. bøker/haff")
+	lang := flag.String("lang", "nn",
+		"language of the book: nn or nb (with -nb)")
+	flag.StringVar(&nb.work, "work", "bøker/nb",
+		"folder for manifest, page images and OCR")
+	flag.IntVar(&nb.jobs, "jobs", 4, "OCR runs at once")
+	flag.DurationVar(&nb.pause, "pause", time.Second,
+		"pause between pages from nb.no")
+	flag.Float64Var(&nb.blank, "blank", breakGap,
+		"gap that counts as a blank line, in line heights")
+	words := flag.String("words", "",
+		"extra word lists for check, comma-separated")
+	flag.BoolVar(&nb.lookup, "lookup", false,
+		"ask ord.uib.no about words no list knows")
+	steps := flag.String("steps", "fetch,ocr,assemble,check,epub",
+		"nb steps to run, comma-separated")
 	flag.Parse()
 
+	if nb.id != "" {
+		var ok bool
+		if nb.lang, ok = languages[*lang]; !ok {
+			stopp(fmt.Errorf("-lang wants nn or nb, not %q", *lang))
+		}
+		nb.steps = map[string]bool{}
+		for _, s := range strings.Split(*steps, ",") {
+			nb.steps[strings.TrimSpace(s)] = true
+		}
+		if *words != "" {
+			nb.words = strings.Split(*words, ",")
+		}
+		if err := runNB(nb); err != nil {
+			stopp(err)
+		}
+		return
+	}
 	if *pdf == "" {
-		fmt.Fprintln(os.Stderr, "treng -pdf")
+		fmt.Fprintln(os.Stderr, "treng -pdf eller -nb")
 		os.Exit(1)
 	}
 

@@ -53,3 +53,8 @@
 # Whole dictionaries downloaded for slaaupp, and the files made from them
 # (cmd/tolkislex/README.md).
 /bøker/nedlasta/
+
+# Bøker fraa nb.no (go run ./cmd/skann -nb …): sidebilete og OCR i
+# nb/, den ferdige teksten i ei hylle (-shelf), til dømes vesaas/. Til
+# privat lesing; utanfor git. Difor er alle mapper i bøker/ ute.
+/bøker/*/
