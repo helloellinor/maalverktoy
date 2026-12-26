@@ -44,6 +44,9 @@ func Of(class, base string, forms []string) Stem {
 	if !strings.ContainsAny(strings.ToLower(cut), vowels) {
 		return in // «tre», «gå», «be»
 	}
+	if class == "gjerningord" && shortVerb(cut, last, forms) {
+		return in // «bergta» som «ta»
+	}
 	switch last {
 	case 'e':
 		// «kafe, kafeen» og «tee, tee-en»: e-en høyrer til stomnen.
@@ -76,6 +79,28 @@ func Of(class, base string, forms []string) Stem {
 	}
 	in.stem, in.loose = cut, class == "gjerningord"
 	return in
+}
+
+// strong er det som stend etter fyrste konsonantane i stutte verb: «t-ok»,
+// «dr-og», «gj-ev», «s-å», «l-o», «tr-ådte». Ingi linne verb hev det.
+var strong = []string{"ok", "ek", "eke", "og", "eg", "ege", "ev", "eve",
+	"o", "å", "ådte", "ådt", "att", "add", "adde",
+	"ett", "edd", "edde", "edt", "edte"}
+
+// shortVerb segjer um verbet endar paa eit stutt verb, som «bergta» og
+// «ikle». Daa høyrer den siste vokalen til stomnen. cut er ordet utan han.
+func shortVerb(cut string, last rune, forms []string) bool {
+	for _, cell := range forms {
+		for f := range strings.SplitSeq(cell, " eller ") {
+			rest, ok := strings.CutPrefix(Bare(f), cut)
+			// «tilbad» er sterkt, men svensk «kallad» er linnt.
+			if ok && (slices.Contains(strong, rest) ||
+				last == 'e' && rest == "ad") {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 func startsWithVowel(s string) bool {
