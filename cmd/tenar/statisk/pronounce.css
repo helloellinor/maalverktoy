@@ -56,11 +56,6 @@
 
 /* -- The key ------------------------------------------------------- */
 .hylletopp .keybutton { font: inherit; }
-/* Two buttons beside the title on a phone: they give way a little. */
-@media (max-width: 700px) {
-  .hogre:has(.keybutton) { gap: 0.4rem; }
-  .hogre:has(.keybutton) .knapp { padding-inline: 0.6rem; }
-}
 .keybutton[aria-pressed="true"], .nr[aria-pressed="true"] {
   --peikfarge: var(--papir);
 }

@@ -689,7 +689,8 @@ button:disabled {
   top: calc(var(--luft) + 1.25rem); bottom: calc(var(--luft) + 1.25rem);
 }
 .rift-att {
-  position: sticky; top: 14px; display: block; pointer-events: auto;
+  position: sticky; top: calc(var(--bar, 0px) + 14px); display: block;
+  pointer-events: auto;
   width: 2.25rem; height: 2.25rem; padding: 0; border-radius: 999px;
   color: var(--blekk-mjuk);
 }

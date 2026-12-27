@@ -38,7 +38,7 @@
 .read-button[aria-pressed="true"] { --peikfarge: var(--papir); }
 .read-button .check { margin-right: 0.45em; }
 .folio .read-button {
-  grid-area: 1 / 3; justify-self: end; min-height: 44px;
+  grid-area: 1 / 2; justify-self: end; min-height: 44px;
   padding: 0.35rem 1.1rem 0.45rem; border-radius: 22px; font: inherit;
 }
 #stamp {

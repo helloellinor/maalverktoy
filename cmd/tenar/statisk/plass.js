@@ -1,5 +1,5 @@
 // Leseplassen: prosenten fylgjer rullingi, staden vert lagra hjaa
-// tenaren, og innhaldslista fell ned fraa namnet paa boki.
+// tenaren, og innhaldslista fell ned fraa ryggen.
 //
 // Medan ein rullar, vert berre eitt maal lese (arket) og eitt sett
 // (lengdi paa lina). Staden vert funnen fyrst naar ein stoggar, og berre
@@ -20,6 +20,11 @@
     return document.querySelector(".bolk, .stykkeark[data-del]");
   }
   var volume = document.querySelector(".volume");
+  var bar = document.querySelector(".bokstong");
+  // under er kvar stonga endar no; ho kann vera burte.
+  function under() {
+    return bar ? Math.max(0, bar.getBoundingClientRect().bottom) : 0;
+  }
   function les() {
     var l = linja();
     if (!l || !arket() || +l.dataset.del < 0) return;
@@ -46,12 +51,9 @@
   function teikn() {
     if (!bok || riftOpen()) return;
     var p = 100 * (fyre + ord * brok()) / alt;
-    var t = Math.round(p) + " %";
-    [document.getElementById("prosent"),
-      document.querySelector(".contents [aria-current=page] .merk")]
-      .forEach(function (e) {
-        if (e && e.textContent !== t) e.textContent = t;
-      });
+    linja().firstElementChild.style.width = p.toFixed(2) + "%";
+    var t = Math.round(p) + " %", e = document.getElementById("prosent");
+    if (e.textContent !== t) e.textContent = t;
   }
 
   // blokkene er borni av arket, utan remsa til ei note (notes.js).
@@ -62,7 +64,8 @@
   // fyrsteSynt er nummeret paa den fyrste blokka med ei heil line i
   // vindauget. Blokkene stend i rekkja, so ein kann halvera seg fram.
   function fyrsteSynt(blokker) {
-    var grense = parseFloat(getComputedStyle(arket()).lineHeight) || 30;
+    var grense = under() +
+      (parseFloat(getComputedStyle(arket()).lineHeight) || 30);
     var a = 0, b = blokker.length - 1;
     while (a < b) {
       var m = (a + b) >> 1;
@@ -77,7 +80,7 @@
   function nummer(blokker, i) {
     var sider = arket().querySelectorAll(".sidetal");
     if (sider.length) {
-      var t = 40, nr = +sider[0].dataset.side - 1;
+      var t = under() + 40, nr = +sider[0].dataset.side - 1;
       for (var j = 0; j < sider.length; j++) {
         if (sider[j].getBoundingClientRect().top > t && j) break;
         nr = +sider[j].dataset.side;
@@ -164,18 +167,54 @@
     jumping = Date.now() + 600;
   });
 
-  // Arket lyt vita kor høgt det som stend i margen hans, er.
+  // ---- Stonga gjeng undan --------------------------------------------
+  // Rullar ein nedyver, gjeng stonga upp or vindauget, og ho kjem att
+  // naar ein rullar uppyver, er øvst paa sida eller tek i henne med
+  // tastaturet. Flyttar eit skript sida, stend ho som ho stod.
+  var DOWN = 24, UP = 12; // pikslar i same leidi fyrr noko hender
+  var from = scrollY, at = scrollY;
+
+  function show() { bar.classList.remove("away"); }
+
+  function slide() {
+    var end = document.documentElement.scrollHeight - innerHeight;
+    // Safari let sida sprette utyver endane; det er ikkje rulling.
+    var y = Math.max(0, Math.min(end, scrollY));
+    if (!eigi()) {
+      from = at = y;
+      return;
+    }
+    if ((y > at) !== (at > from)) from = at; // ein snudde
+    at = y;
+    if (y < bar.offsetHeight || from - y > UP) show();
+    else if (y - from > DOWN && !open() &&
+      !bar.querySelector(":focus-visible")) bar.classList.add("away");
+  }
+
+  if (bar) {
+    addEventListener("scroll", slide, { passive: true });
+    // Er stonga ikkje framme naar tabulatoren kjem til henne, rullar
+    // nettlesaren sida for aa finna knappen.
+    document.addEventListener("keydown", function (e) {
+      if (e.key !== "Tab" || !bar.classList.contains("away")) return;
+      bar.style.transition = "none";
+      show();
+      void bar.offsetHeight;
+      bar.style.transition = "";
+    }, true);
+  }
+
+  // Stilarket kann ikkje vita kor høg stonga er: ho kjem av kor lange
+  // namni er. Arket lyt òg vita kor høgt det som stend nedst i margen
+  // hans, er.
   function measure() {
-    if (!volume) return;
-    [["--head", ".running summary"], ["--foot", ".folio"]]
-      .forEach(function (p) {
-        var e = volume.querySelector(p[1]);
-        if (e) volume.style.setProperty(p[0], e.offsetHeight + "px");
-      });
+    if (bar) document.documentElement.style.setProperty("--bar",
+      bar.offsetHeight + "px");
+    var foot = volume && volume.querySelector(".folio");
+    if (foot) volume.style.setProperty("--foot", foot.offsetHeight + "px");
   }
   measure();
-  var measured = document.querySelectorAll(
-    ".volume > .running, .volume > .folio");
+  var measured = document.querySelectorAll(".bokstong, .volume > .folio");
   if (window.ResizeObserver) {
     var watcher = new ResizeObserver(measure);
     measured.forEach(function (e) { watcher.observe(e); });
@@ -204,7 +243,7 @@
 
   // ---- Innhaldslista -------------------------------------------------
   // <details> opnar og let att sjølv. Her er det som gjer henne til ei
-  // luke: ho fyller rommet under namnet, syner staden ein er paa, og vert
+  // luke: ho fyller rommet under ryggen, syner staden ein er paa, og vert
   // att naar ein trykkjer attmed, gjeng ut or henne eller trykkjer Escape.
   function open() { return document.querySelector(".spine[open]"); }
   function latAtt() {

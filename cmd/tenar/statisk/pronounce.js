@@ -88,8 +88,17 @@
   key.className = "knapp keybutton";
   key.textContent = "Lydar";
   key.setAttribute("aria-pressed", "false");
-  document.querySelector(".hylletopp .kortlenkje").before(key);
+  // Paa telefonen treng ryggen rommet, og knappen stend i lista under.
+  var narrow = matchMedia("(max-width: 700px)");
+  function putKey() {
+    if (narrow.matches) document.querySelector(".contents .knapperad")
+      .append(key);
+    else document.querySelector(".hylletopp .kortlenkje").before(key);
+  }
+  narrow.addEventListener("change", putKey);
+  putKey();
   key.addEventListener("click", function () {
+    document.getElementById("spine").open = false;
     if (window.Rift.eigar() === "lydar") {
       key.setAttribute("aria-pressed", "false");
       window.Rift.lukk();

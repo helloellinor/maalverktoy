@@ -1,18 +1,22 @@
 {{/* Det som stend ikring teksten i kvar bok og artikkel (topp.go). */}}
 
-{{/* Hyrno: vegen heim stend paa same staden paa alle sidone. Umslaget
-     hev ikkje noko blad aa setja namnet paa, so der stend det her. */}}
+{{/* Hyrno: vegen heim stend paa same staden paa alle sidone. Millom deim
+     ligg bokryggen, so naer som paa tittelbladet: der er det inkje aa
+     gjeva att. */}}
 {{define "topp"}}
-<nav class="hylletopp apparat" aria-label="Bok og stad">
+<nav class="hylletopp apparat{{if .Spine}} bokstong{{end}}"
+     aria-label="Bok og stad">
   <span class="vinstre">{{template "home" .Home}}
     {{- if .Kjelde}}{{template "back" listName}}{{end}}</span>
-  {{- if .Cover}}{{template "running" .}}{{end}}
+  {{- if .Spine}}{{template "spine" .}}{{end}}
   <span class="hogre">{{template "kortlenkje" .Forfalne}}</span>
 </nav>
 {{- end}}
 
+{{/* Er det trongt, stend pili aaleine; namnet er der for skjermlesaren. */}}
 {{define "back"}}
-<a class="knapp back" href="{{veg "/articles"}}">‹ {{.}}</a>
+<a class="knapp back" href="{{veg "/articles"}}">‹ <span
+  class="word">{{.}}</span></a>
 {{- end}}
 
 {{/* Vegen heim: ei liti hylle med dei tri bøkene ein sist las. Er ein
@@ -39,21 +43,38 @@
 {{- if .Merkt}}<span class="ribbon" aria-hidden="true"></span>{{end}}
 {{- end}}
 
-{{/* Namnet øvst paa sida. <details>, so lista opnar seg utan skript òg. */}}
-{{define "running"}}
-<details class="spine running" id="spine">
-  <summary>{{with .Namn}}{{.Fyre}}<span
-    class="last">{{.Siste}}</span>{{end}}</summary>
+{{/* Ryggen segjer kva bok ein er i, kvar og kor langt, og heile ryggen
+     slepper innhaldslista ned. <details>, so ho opnar seg utan skript òg.
+     Ein artikkel hev ingi liste. */}}
+{{define "spine"}}
+{{- if .Kjelde}}
+<div class="spine {{.Bok.Fargeklasse}}" id="spine">
+  <div class="spine-face">{{template "spine-face" .}}</div>
+</div>
+{{- else}}
+<details class="spine {{.Bok.Fargeklasse}}" id="spine"
+         {{- with .Bok.Drakt}} style="{{.}}"{{end}}>
+  <summary class="spine-face">{{template "spine-face" .}}</summary>
   {{template "contents" .}}
 </details>
 {{- end}}
+{{- end}}
 
-{{/* Kor langt ein er komen. plass.js reknar det um medan ein les. */}}
-{{define "share"}}
-<span class="share" id="linja" data-bok="{{.Bok.Id}}" data-del="{{.Del}}"
+{{/* plass.js reknar prosenten og lina um medan ein les. */}}
+{{define "spine-face"}}
+<span class="spine-text">
+  <span class="spine-name"><span>{{.Namn}}</span></span>
+  {{- with .Delnamn}}
+  <span class="spine-part"
+    {{- with $.Lang}} lang="{{.}}"{{end}}><span>{{.}}</span></span>{{end}}
+  {{- if .Syner}}
+  <span class="spine-share" id="prosent">{{.Prosent}} %</span>{{end}}
+</span>
+<span class="rail" id="linja" data-bok="{{.Bok.Id}}" data-del="{{.Del}}"
       data-before="{{.Fyre}}" data-part="{{.DelOrd}}"
-      data-all="{{.Bok.Ord}}"><span
-      id="prosent">{{.Prosent}} %</span></span>
+      data-all="{{.Bok.Ord}}" aria-hidden="true"><i
+      style="width:{{.Prosent}}%"></i>
+  {{- range .Hakk}}<u style="left:{{printf "%.2f" .}}%"></u>{{end}}</span>
 {{- end}}
 
 {{/* Vegen til sida fyre og etter. Pilene er teikna av stilarket. */}}
@@ -78,7 +99,7 @@
 </div>
 {{- end}}
 
-{{/* Radene i innhaldslista: under namnet og paa tittelbladet. */}}
+{{/* Radene i innhaldslista: under ryggen og paa tittelbladet. */}}
 {{define "innhaldsrader"}}
 <ol class="innh{{if .Rutor}} rutor{{else if .Mange}} tett{{end}}">
   {{- with .Bok.Cover}}
@@ -93,7 +114,8 @@
     <a class="knapp stille" href="{{veg .Lenkja}}"
        {{- if .No}} aria-current="page"{{end}}>
       <span class="tittel">{{.Bolk}}</span>
-      {{- if .Her}}<span class="merk">{{$.Prosent}} %</span>{{end}}</a></li>
+      {{- if and .Her (not $.Spine)}}<span class="merk">
+        {{- $.Prosent}} %</span>{{end}}</a></li>
   {{- continue}}
   {{- end}}
   {{- if and .Fyrst .Bolk}}
@@ -103,7 +125,8 @@
     <a class="knapp stille" href="{{veg .Lenkja}}"
        {{- if .No}} aria-current="page"{{end}}>
       <span class="tittel">{{.Tittel}}</span>
-      <span class="merk">{{if .Her}}{{$.Prosent}} %{{else}}
+      <span class="merk">{{if and .Her (not $.Spine)}}
+        {{- $.Prosent}} %{{else}}
         {{- .Attaat}}{{end}}</span>
     </a>
     {{- if and .No $.Headings}}

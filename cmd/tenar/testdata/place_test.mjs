@@ -1,5 +1,5 @@
-// Prøver kva tid plass.js lagrar staden. Køyrd av TestPlaceSaves;
-// aaleine: node testdata/place_test.mjs
+// Prøver kva tid plass.js lagrar staden, og kva tid stonga gjeng undan.
+// Køyrd av TestPlaceSaves; aaleine: node testdata/place_test.mjs
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
@@ -16,15 +16,23 @@ function page() {
     getBoundingClientRect: () => ({ top: 10, bottom: 90 }) };
   const sheet = { querySelectorAll: (q) => q === ".sidetal" ? [] : [block],
     getBoundingClientRect: () => ({ top: -win.scrollY, height: 5000 }) };
-  const line = { dataset: { bok: "eiga", del: "1", before: "0",
-    part: "10", all: "20" } };
+  const names = new Set(), bar = { offsetHeight: 70, style: {},
+    classList: { add: (c) => names.add(c), remove: (c) => names.delete(c),
+      contains: (c) => names.has(c) },
+    querySelector: () => null,
+    getBoundingClientRect: () => ({ bottom: names.size ? -16 : 70 }) };
+  const text = { textContent: "" };
+  const line = { firstElementChild: { style: {} },
+    dataset: { bok: "eiga", del: "1", before: "0", part: "10", all: "20" } };
   const document = { documentElement: { scrollHeight: 5000,
     style: { setProperty() {} } }, visibilityState: "visible",
-  getElementById: (id) => id === "linja" ? line : null,
+  getElementById: (id) => ({ linja: line, prosent: text })[id] || null,
   querySelector: (q) => q.startsWith(".bolk") ? sheet
-    : q === ".rift:not(.open)" ? win.moving : null,
+    : { ".bokstong": bar, ".spine[open]": win.list,
+      ".rift:not(.open)": win.moving }[q] || null,
   querySelectorAll: () => [], addEventListener: listen };
   const win = { document, scrollY: 0, innerHeight: 800, moving: null,
+    list: null,
     location: { hash: "" }, navigator: { onLine: true },
     URLSearchParams, addEventListener: listen,
     getComputedStyle: () => ({ lineHeight: "30px" }),
@@ -43,7 +51,8 @@ function page() {
     timers = timers.filter((t) => t.at > now);
     due.forEach((t) => t.f());
   };
-  return { win, sent, later, wait, fire,
+  return { win, sent, later, wait, fire, text, line,
+    away: () => names.has("away"),
     scroll(y) { win.scrollY = y; fire("scroll"); },
     hide() { document.visibilityState = "hidden";
       fire("visibilitychange"); } };
@@ -92,4 +101,39 @@ function page() {
   p.wait(900);
   assert.equal(p.later.length, 1);
   assert.equal(p.later[0].ago, 900);
+}
+{ // stonga gjeng undan nedyver og kjem att uppyver
+  const p = page();
+  p.scroll(400);
+  assert.equal(p.away(), false); // nettlesaren sette sida attende
+  p.fire("wheel");
+  p.scroll(420);
+  assert.equal(p.away(), false);
+  p.scroll(430);
+  assert.equal(p.away(), true);
+  p.scroll(422);
+  assert.equal(p.away(), true);
+  p.scroll(410);
+  assert.equal(p.away(), false);
+  p.scroll(600);
+  p.scroll(30); // øvst paa sida
+  assert.equal(p.away(), false);
+  p.scroll(600);
+  p.fire("jump");
+  p.scroll(300); // eit skript flytte sida
+  assert.equal(p.away(), true);
+}
+{ // stonga stend medan innhaldslista er open
+  const p = page();
+  p.fire("wheel");
+  p.win.list = { querySelector: () => null };
+  p.scroll(500);
+  assert.equal(p.away(), false);
+}
+{ // prosenten og lina segjer det same
+  const p = page();
+  p.fire("wheel");
+  p.scroll(2100);
+  assert.equal(p.text.textContent, "25 %");
+  assert.equal(p.line.firstElementChild.style.width, "25.00%");
 }

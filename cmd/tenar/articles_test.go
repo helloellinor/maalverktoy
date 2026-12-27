@@ -476,3 +476,18 @@ func TestArticleAsBook(t *testing.T) {
 		t.Errorf("the archive is in the library: %+v", n)
 	}
 }
+
+// An article wears the same top bar as a book, and the page is whole.
+func TestArticleHasSpine(t *testing.T) {
+	_, mux := testReader(t)
+	w := get(mux, "/articles/"+saveKettle(t, mux).Id)
+	page := w.Body.String()
+	if w.Code != http.StatusOK {
+		t.Fatalf("%d %s", w.Code, page)
+	}
+	for _, s := range []string{"spine-face", `id="prosent"`, "</html>"} {
+		if !strings.Contains(page, s) {
+			t.Errorf("the page lacks %s", s)
+		}
+	}
+}
