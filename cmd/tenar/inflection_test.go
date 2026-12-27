@@ -156,7 +156,7 @@ func TestChosenInTheAnswer(t *testing.T) {
 	if strings.Contains(line, `"chosen"`) || !strings.Contains(line,
 		`"tables":[{"marks":["ar"],"text":"-en, -ar, -ane","forms":[`+
 			`"fvagjest","fvagjesten","fvagjestar","fvagjestane"]},`+
-			`{"marks":["er","norse"],"text":"-en, -er, -ene"`) {
+			`{"marks":["er","norse"],"default":true,"text":"-en, -er, -ene"`) {
 		t.Errorf("lookup.jsonl: %s", line)
 	}
 }

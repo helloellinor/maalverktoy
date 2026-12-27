@@ -111,10 +111,37 @@ func TestChoose(t *testing.T) {
 		{"no table", "nn", "namnord", nil, nil, 0},
 	} {
 		marks := Marks(c.lang, c.class, c.tables)
-		if got := Choose(marks, Valid(c.lang, c.want)); got != c.is {
+		if got := Choose(marks, Valid(c.lang, c.want),
+			Ours(c.lang, marks)); got != c.is {
 			t.Errorf("%s: table %d, want %d; marks %v", c.name, got, c.is,
 				marks)
 		}
+	}
+}
+
+func TestOurs(t *testing.T) {
+	for _, c := range []struct {
+		lang  string
+		marks [][]string
+		is    int
+	}{
+		{"nn", nil, -1}, {"nn", [][]string{{"er"}}, -1},
+		{"nn", [][]string{{"ar"}, {"er", "norse"}}, 1},
+		{"nb", [][]string{{"usual-def"}, {"usual-def"}}, 0},
+	} {
+		if got := Ours(c.lang, c.marks); got != c.is {
+			t.Errorf("%v: %d", c.marks, got)
+		}
+	}
+}
+
+// A word that is only in the plural has no gender to choose.
+func TestOnlyPlural(t *testing.T) {
+	got := Marks("nb", "namnord", []Table{
+		{Lemma: "gvøns", Plural: "gvøns", PluralDef: "gvønsa"},
+		{Lemma: "gvøns", Plural: "gvøns", PluralDef: "gvønsene"}})
+	if Ours("nb", got) != 1 || slices.Contains(got[0], "m") {
+		t.Errorf("%v", got)
 	}
 }
 
@@ -189,13 +216,18 @@ func TestVectors(t *testing.T) {
 			Why    string
 			Chosen []string
 			Marks  [][]string
-			Table  int
+			// Default is our table; missing in answers from before it.
+			Default *int
+			Table   int
 		}
 		Forms []struct {
 			Why    string
 			Chosen []string
-			Forms  []struct{ Form, Mark string }
-			Form   string
+			Forms  []struct {
+				Form, Mark string
+				Default    bool
+			}
+			Form string
 		}
 	}
 	if err := json.Unmarshal(vectors.Inflection, &f); err != nil {
@@ -210,7 +242,11 @@ func TestVectors(t *testing.T) {
 		}
 	}
 	for _, c := range f.Tables {
-		if got := Choose(c.Marks, c.Chosen); got != c.Table {
+		ours := -1
+		if c.Default != nil {
+			ours = *c.Default
+		}
+		if got := Choose(c.Marks, c.Chosen, ours); got != c.Table {
 			t.Errorf("%s: table %d", c.Why, got)
 		}
 	}
@@ -220,6 +256,9 @@ func TestVectors(t *testing.T) {
 			forms = append(forms, x.Form)
 			if len(c.Forms) > 1 && FormMark(x.Form) != x.Mark {
 				t.Errorf("%s: mark %q", x.Form, FormMark(x.Form))
+			}
+			if x.Default && ChooseForm(forms, Default("nn")) != x.Form {
+				t.Errorf("%s is not ours", x.Form)
 			}
 		}
 		if got := ChooseForm(forms, c.Chosen); got != c.Form {

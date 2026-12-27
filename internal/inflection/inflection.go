@@ -97,16 +97,18 @@ func (r Row) has(mark string) bool {
 // form is one the table does not have.
 type Table struct {
 	Lemma                     string
-	Gender                    string // hankjøn, or "": seen from Def
 	Def, Plural, PluralDef    string
 	Present, Past, Participle string
 	Neuter                    string // of an adjective: «ope»
 }
 
+// gender is seen from the form, since that is all the library has: then the
+// phone's files, which could know better, never say another thing. A word
+// that is only in the plural has none.
 func (t Table) gender() string {
 	switch {
-	case t.Gender != "":
-		return t.Gender
+	case t.Def == "":
+		return ""
 	case strings.HasSuffix(t.Def, "a"):
 		return "hokjøn"
 	case strings.HasSuffix(t.Def, "et"):
@@ -204,7 +206,7 @@ func nynorskNoun(t Table) []string {
 
 func bokmaalNoun(all []Table, t Table) []string {
 	var out []string
-	if g := t.gender(); g != "inkjekjøn" {
+	if g := t.gender(); g == "hokjøn" || g == "hankjøn" {
 		return mark(out, (g == "hokjøn") == Feminine(t.Lemma), "usual-f")
 	} else if t.PluralDef == "" {
 		return nil
@@ -260,9 +262,19 @@ func vowels(s string) (out []rune) {
 	return out
 }
 
+// Ours is the number of our table, the one with "default" in the files and
+// the answers; -1 when there is nothing to choose among.
+func Ours(lang string, marks [][]string) int {
+	if len(marks) < 2 {
+		return -1
+	}
+	return Choose(marks, defaults[lang], -1)
+}
+
 // Choose is the number of the table a reader gets: of those left, keep the
-// ones that have the next mark in want, if there are any.
-func Choose(marks [][]string, want []string) int {
+// ones that have the next mark in want, if there are any. Are there several
+// in the end, it is ours when that is among them, and else the first.
+func Choose(marks [][]string, want []string, ours int) int {
 	left := make([]int, len(marks))
 	for i := range left {
 		left[i] = i
@@ -280,6 +292,9 @@ func Choose(marks [][]string, want []string) int {
 	}
 	if len(left) == 0 {
 		return 0
+	}
+	if slices.Contains(left, ours) {
+		return ours
 	}
 	return left[0]
 }

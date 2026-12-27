@@ -5,20 +5,23 @@
     "nb": ["usual-f", "et", "usual-def"]
   },
   "tables": [
-    {"why": "the default", "chosen": ["f", "umlaut", "norse"], "marks": [["ar"], ["er", "norse"]], "table": 1},
-    {"why": "another choice", "chosen": ["f", "umlaut", "ar"], "marks": [["ar"], ["er", "norse"]], "table": 0},
-    {"why": "the gender comes before the plural", "chosen": ["f", "umlaut", "ar"], "marks": [["m", "ar"], ["f", "er"]], "table": 1},
-    {"why": "nobody has the mark", "chosen": ["f", "umlaut", "norse"], "marks": [["ar"], ["ar"]], "table": 0},
-    {"why": "two are left: the first of them", "chosen": ["usual-f", "et", "usual-def"], "marks": [["def-a"], ["def-ene", "usual-def"], ["def-a"], ["def-ene", "usual-def"]], "table": 1},
-    {"why": "no marks at all: the first", "chosen": ["usual-f", "et", "usual-def"], "marks": [[], [], []], "table": 0},
-    {"why": "marks nobody knows are passed over", "chosen": ["f", "new", "norse"], "marks": [["ar"], ["er", "norse", "newer"]], "table": 1}
+    {"why": "the default", "chosen": ["f", "umlaut", "norse"], "marks": [["ar"], ["er", "norse"]], "default": 1, "table": 1},
+    {"why": "another choice", "chosen": ["f", "umlaut", "ar"], "marks": [["ar"], ["er", "norse"]], "default": 1, "table": 0},
+    {"why": "the gender comes before the plural", "chosen": ["f", "umlaut", "ar"], "marks": [["m", "ar"], ["f", "er"]], "default": 1, "table": 1},
+    {"why": "nobody has the mark", "chosen": ["f", "umlaut", "norse"], "marks": [["ar"], ["ar"]], "default": 0, "table": 0},
+    {"why": "two are left, and ours is one of them", "chosen": ["usual-f", "et", "usual-def"], "marks": [["def-a"], ["def-ene", "usual-def"], ["def-a"], ["def-ene", "usual-def"]], "default": 1, "table": 1},
+    {"why": "no marks at all: the first", "chosen": ["usual-f", "et", "usual-def"], "marks": [[], [], []], "default": 0, "table": 0},
+    {"why": "marks nobody knows are passed over", "chosen": ["f", "new", "norse"], "marks": [["ar"], ["er", "norse", "newer"]], "default": 1, "table": 1},
+    {"why": "two are left, and neither is ours: the first", "chosen": ["usual-f", "et", "def-a"], "marks": [["def-ene", "usual-def"], ["def-a"], ["def-a"]], "default": 0, "table": 1},
+    {"why": "two are left, and ours is the last", "chosen": ["m"], "marks": [["ar"], ["er", "norse"]], "default": 1, "table": 1},
+    {"why": "an old answer without a default", "chosen": ["m"], "marks": [["ar"], ["er", "norse"]], "table": 0}
   ],
   "forms": [
-    {"why": "Inf", "chosen": ["inf-a"], "forms": [{"form": "gvaste", "mark": "inf-e"}, {"form": "gvasta", "mark": "inf-a"}], "form": "gvasta"},
-    {"why": "Inf", "chosen": ["inf-e"], "forms": [{"form": "gvaste", "mark": "inf-e"}, {"form": "gvasta", "mark": "inf-a"}], "form": "gvaste"},
-    {"why": "Imp, the first has no mark", "chosen": ["inf-a"], "forms": [{"form": "gvadl"}, {"form": "gvadle", "mark": "inf-e"}, {"form": "gvadla", "mark": "inf-a"}], "form": "gvadl"},
-    {"why": "Imp, two with the mark", "chosen": ["inf-e"], "forms": [{"form": "gvigne", "mark": "inf-e"}, {"form": "gvegne", "mark": "inf-e"}, {"form": "gvigna", "mark": "inf-a"}], "form": "gvigne"},
-    {"why": "nobody has the mark", "chosen": ["inf-e"], "forms": [{"form": "gventa", "mark": "inf-a"}, {"form": "gventa", "mark": "inf-a"}], "form": "gventa"},
+    {"why": "Inf", "chosen": ["inf-a"], "forms": [{"form": "gvaste", "mark": "inf-e"}, {"form": "gvasta", "mark": "inf-a", "default": true}], "form": "gvasta"},
+    {"why": "Inf", "chosen": ["inf-e"], "forms": [{"form": "gvaste", "mark": "inf-e"}, {"form": "gvasta", "mark": "inf-a", "default": true}], "form": "gvaste"},
+    {"why": "Imp, the first has no mark", "chosen": ["inf-a"], "forms": [{"form": "gvadl", "default": true}, {"form": "gvadle", "mark": "inf-e"}, {"form": "gvadla", "mark": "inf-a"}], "form": "gvadl"},
+    {"why": "Imp, two with the mark", "chosen": ["inf-e"], "forms": [{"form": "gvigne", "mark": "inf-e"}, {"form": "gvegne", "mark": "inf-e"}, {"form": "gvigna", "mark": "inf-a", "default": true}], "form": "gvigne"},
+    {"why": "nobody has the mark", "chosen": ["inf-e"], "forms": [{"form": "gventa", "mark": "inf-a", "default": true}, {"form": "gventa", "mark": "inf-a"}], "form": "gventa"},
     {"why": "one form", "chosen": ["inf-a"], "forms": [{"form": "gvå"}], "form": "gvå"}
   ]
 }

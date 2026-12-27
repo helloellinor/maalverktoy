@@ -207,27 +207,32 @@ func TestMark(t *testing.T) {
 		{"nn", "namnord", []uib.Table{
 			noun("fvagjest", "fvagjesten fvagjestar fvagjestane"),
 			noun("fvagjest", "fvagjesten fvagjester fvagjestene")},
-			"ar: -en, -ar, -ane | er norse: -en, -er, -ene"},
+			"ar: -en, -ar, -ane | *er norse: -en, -er, -ene"},
 		{"nb", "namnord", []uib.Table{
 			noun("fvajente", "fvajenten fvajenter fvajentene"),
 			noun("fvajente", "fvajenta fvajenter fvajentene")},
-			"m: -en, -er, -ene | f usual-f: -a, -er, -ene"},
+			"m: -en, -er, -ene | *f usual-f: -a, -er, -ene"},
 		{"nn", "gjerningord", []uib.Table{
 			verb("gvuke", "gvuka", "gvuker gvukte gvukt"),
 			verb("gvuke", "gvuka", "gvukar gvuka gvuka")},
-			"e-past: -er, -te, -t | norse-past: -ar, -a, -a"},
+			"e-past: -er, -te, -t | *norse-past: -ar, -a, -a"},
 		{"nb", "gjerningord", []uib.Table{
 			verb("gvaste", "gvaste", "gvaster gvasta gvasta"),
 			verb("gvaste", "gvaste", "gvaster gvastet gvastet")},
-			"a: -er, -a, -a | et: -er, -et, -et"},
+			"a: -er, -a, -a | *et: -er, -et, -et"},
 		{"nn", "kjenneord", []uib.Table{adjective("gvopent"),
 			adjective("gvope")},
-			"t-neuter: -t, gvopne | short-neuter: gvope, gvopne"},
+			"t-neuter: -t, gvopne | *short-neuter: gvope, gvopne"},
 		// each way to write the word by itself
 		{"nn", "namnord", []uib.Table{
 			noun("gvær", "gværen gværar gværane"),
 			noun("gver", "gveren gverer gverene")},
 			": -en, -ar, -ane | : -en, -er, -ene"},
+		// nothing sets them apart: the first is ours
+		{"nb", "namnord", []uib.Table{
+			noun("gvormon", "gvormonet gvormon gvormonene"),
+			noun("gvormon", "gvormonet gvormoner gvormonene")},
+			"*: -et, –, -ene | : -et, -er, -ene"},
 		{"nn", "namnord", []uib.Table{
 			noun("gvusk", "gvusken gvuskar gvuskane")}, ": "},
 		{"nn", "determinativ", []uib.Table{{Lemma: "gvin",
@@ -237,7 +242,11 @@ func TestMark(t *testing.T) {
 		mark(c.lang, a)
 		var got []string
 		for _, x := range a.Tables {
-			got = append(got, strings.Join(x.Marks, " ")+": "+x.Short)
+			ours := ""
+			if x.Default {
+				ours = "*"
+			}
+			got = append(got, ours+strings.Join(x.Marks, " ")+": "+x.Short)
 		}
 		if g := strings.Join(got, " | "); g != c.want {
 			t.Errorf("%s: %q, want %q", c.tables[0].Lemma, g, c.want)
@@ -247,7 +256,8 @@ func TestMark(t *testing.T) {
 		verb("gvuke", "gvuka", "gvuker gvukte gvukt")}}
 	mark("nn", a)
 	if f := a.Tables[0].Forms; f[0].Mark != "inf-e" ||
-		f[1].Mark != "inf-a" || f[2].Mark != "" {
+		f[1].Mark != "inf-a" || f[2].Mark != "" ||
+		f[0].Default || !f[1].Default || f[2].Default {
 		t.Errorf("%+v", f)
 	}
 	a.Tables[0].Forms = f0(a.Tables[0].Forms)
@@ -261,7 +271,7 @@ func TestMark(t *testing.T) {
 func f0(all []uib.Form) []uib.Form {
 	all = slices.Clone(all)
 	for i := range all {
-		all[i].Mark = ""
+		all[i].Mark, all[i].Default = "", false
 	}
 	return all
 }

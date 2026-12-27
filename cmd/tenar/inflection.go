@@ -284,7 +284,8 @@ func (t SogaTabell) chosen(want wanted) SogaTabell {
 		ways, marks := t.ways(i)
 		var way *wholeTable
 		if len(ways) > 0 {
-			way = &ways[inflection.Choose(marks, want[lang])]
+			way = &ways[inflection.Choose(marks, want[lang],
+				inflection.Ours(lang, marks))]
 		}
 		out = out.single(i, way, want[lang])
 		if name == t.Lang {
@@ -315,8 +316,10 @@ func (s Soga) chosen(want wanted) Soga {
 // endingTable is one of the whole ways to inflect the word.
 type endingTable struct {
 	Marks []string `json:"marks"`
-	Text  string   `json:"text"`
-	Forms []string `json:"forms"`
+	// Default: this is the one for who has not chosen.
+	Default bool     `json:"default,omitempty"`
+	Text    string   `json:"text"`
+	Forms   []string `json:"forms"`
 }
 
 // endingTables are the ways for the language of Former; nil when there is
@@ -330,12 +333,13 @@ func (t SogaTabell) endingTables() (out []endingTable) {
 	if len(ways) < 2 {
 		return nil
 	}
+	ours := inflection.Ours(inflectionLang[t.Lang], marks)
 	for n := range ways {
 		forms := t.single(i, &ways[n], nil).beside(i, t.Former)
 		if marks[n] == nil {
 			marks[n] = []string{} // [] and not null
 		}
-		out = append(out, endingTable{marks[n],
+		out = append(out, endingTable{marks[n], n == ours,
 			endings.Three(t.Klassa, forms, nil), forms})
 	}
 	return out
@@ -362,7 +366,8 @@ func (want wanted) withChosen(all []lineEnding) []lineEnding {
 			for n, t := range e.Tables {
 				marks[n] = t.Marks
 			}
-			t := e.Tables[inflection.Choose(marks, want[lang])]
+			t := e.Tables[inflection.Choose(marks, want[lang],
+				inflection.Ours(lang, marks))]
 			c = chosenEnding{t.Text, t.Forms}
 		}
 		all[i].Chosen = &c

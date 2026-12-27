@@ -55,6 +55,9 @@ type Table struct {
 	// own endings (internal/inflection, cmd/tolkuib).
 	Marks []string `json:"marks,omitempty"`
 	Short string   `json:"short,omitempty"`
+	// Default: this is the table for who has not chosen, among those with
+	// the same Lemma. Left out when there is only one.
+	Default bool `json:"default,omitempty"`
 }
 
 // Form has the tags as they come: «Sing Def».
@@ -63,6 +66,8 @@ type Form struct {
 	Tags string `json:"tags,omitempty"`
 	// Mark tells it from another form with the same tags in the table.
 	Mark string `json:"mark,omitempty"`
+	// Default: and this is the one for who has not chosen.
+	Default bool `json:"default,omitempty"`
 }
 
 // Concepts are the abbreviations, spelled out: «t_d» is «til dømes».
