@@ -23,6 +23,7 @@
   {{- with .Neste}}
   <a class="knapp turn" rel="next" href="{{veg "/del/%d" .Id}}">
     {{- template "after"}}{{rund .Tittel}}</a>
+  {{- else}}{{template "read" .Topp}}
   {{- end}}
 </nav>
 </div>

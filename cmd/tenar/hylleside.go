@@ -121,6 +121,7 @@ type hyllerad struct {
 	Stad  *lesestad
 	Treff string // det leitingi fann inne i boki
 	Rygg  rygg
+	Read  readable // read.go
 	// Framme: framsida er vend ut (front.go).
 	Framme bool
 }
@@ -170,10 +171,12 @@ func (b *Bibliotek) hylleside(v hylleval) hylleside {
 		Home: b.homeSpines(), Alle: len(h.verk),
 		Articles: b.articles != nil,
 		Marks:    b.hasMarks() || b.isOwner() && b.excerpts.any()}
+	read := b.readMarks()
 	var funne []*hyllerad
 	for _, bk := range h.verk {
 		if t, ok := bk.finn(v.Q); ok {
-			r := &hyllerad{hyllebok: bk, Treff: t}
+			r := &hyllerad{hyllebok: bk, Treff: t,
+				Read: read.of(bk)}
 			r.Lesi, r.Stad = b.sistLesi(bk)
 			funne = append(funne, r)
 		}

@@ -36,12 +36,14 @@
   <section class="siste" aria-label="Sist lese">
     <div class="ledge">
       {{- range .Siste}}
-      <a href="{{veg (.Attende .Stad)}}">
+      <a {{- if .Read.Marked}} class="is-read"{{end}}
+         href="{{veg (.Attende .Stad)}}" data-book="{{.Id}}"
+         data-editions="{{.Read.Editions}}" data-marked="{{.Read.Marked}}">
         {{template "cover-small" .}}
         <span class="ledge-text">
           <b>{{.Short}}</b>
           <span>{{.Forfattar}}</span>
-          <span>{{.Prosent .Stad}} %</span>
+          <span>{{.Prosent .Stad}} %{{template "done"}}</span>
         </span>
       </a>
       {{- end}}
@@ -94,6 +96,9 @@
         <button class="knapp" id="sound" type="button"
                 aria-pressed="false">Lyd</button>
       </div>
+      <button class="knapp read-button" id="stamp" type="button"
+              aria-pressed="false" hidden>
+        {{- template "check"}}<span>Lesen</span></button>
     </div>
 
     <div id="samling">
@@ -123,8 +128,10 @@
     <div class="ryggjer">
       {{- range .Bøker}}
       {{- if .Framme}}{{template "book-cover" .}}{{else}}
-      <a class="bokrygg{{if .Vist.Pale}} pale{{end}}{{if .Frak}} frak{{end}}"
-         href="{{veg .Lenkja}}"
+      <a class="bokrygg{{if .Vist.Pale}} pale{{end}}{{if .Frak}} frak{{end}}
+         {{- if .Read.Marked}} is-read{{end}}"
+         href="{{veg .Lenkja}}" data-book="{{.Vist.Id}}"
+         data-editions="{{.Read.Editions}}" data-marked="{{.Read.Marked}}"
          style="{{.Vist.Binding}}--w:{{.Rygg.Breidd}}px;
          {{- ""}}--grad:{{.Rygg.Grad}}px;--up:{{.Rygg.Up}}px"
          title="{{.Rund}}{{with .Forfattar}} – {{.}}{{end}}{{with .Treff}}
@@ -133,6 +140,7 @@
           {{- range .Rygg.Tittel}}<span>{{.}}</span> {{end}}
           {{- range .Rygg.Forfattar}}<i>{{.}}</i> {{end}}</span>
         <span class="aar">{{if .Aar}}{{.Aar}}{{end}}</span>
+        {{- template "done"}}
         {{- if .Stad}}<span class="merkeband"></span>{{end}}</a>
       {{- end}}{{end}}
     </div>
@@ -145,8 +153,11 @@
 {{define "book-cover"}}
 {{- $b := .Vist}}
       <a class="book-cover{{if not $b.Front}} cloth
-        {{- if $b.Pale}} pale{{end}}{{if $b.Frak}} frak{{end}}{{end}}"
-         href="{{veg .Lenkja}}" style="
+        {{- if $b.Pale}} pale{{end}}{{if $b.Frak}} frak{{end}}{{end}}
+        {{- if .Read.Marked}} is-read{{end}}"
+         href="{{veg .Lenkja}}" data-book="{{$b.Id}}"
+         data-editions="{{.Read.Editions}}" data-marked="{{.Read.Marked}}"
+         style="
          {{- with $b.Front}}--ratio:{{.Ratio}}
          {{- else}}{{$b.Binding}}{{end}}"
          title="{{.Rund}}{{with .Forfattar}} – {{.}}{{end}}{{with .Treff}}
@@ -160,6 +171,7 @@
           <b>{{range .Tittel}}<span>{{.}}</span> {{end}}</b>
           {{- with $b.Forfattar}}<i>{{.}}</i>{{end}}</span>{{end}}
         {{- with $b.Aar}}<small>{{.}}</small>{{end}}{{end}}
+        {{- template "done"}}
         {{- if .Stad}}<span class="merkeband"></span>{{end}}</a>
 {{- end}}
 
@@ -195,7 +207,9 @@
   </div>
   <ol>
     {{- range .Bøker}}
-    <li><a class="rad" href="{{veg .Lenkja}}">
+    <li><a class="rad{{if .Read.Marked}} is-read{{end}}" href="{{veg .Lenkja}}"
+         data-book="{{.Vist.Id}}"
+         data-editions="{{.Read.Editions}}" data-marked="{{.Read.Marked}}">
       <span class="tittel"><i class="{{.Vist.Fargeklasse}}"
         {{- with .Vist.Drakt}} style="{{.}}"{{end}}></i><b>{{.Rund}}</b>
         {{- with .Treff}}<small>{{.}}</small>
@@ -208,7 +222,8 @@
       <span class="lengd">{{.Lengd}}</span>
       <span class="lese">{{if .Stad}}<span class="linja"
         aria-hidden="true"><i style="--p:{{.Prosent .Stad}}%"></i></span>
-        {{- .Prosent .Stad}} %{{end}}</span>
+        <span>{{.Prosent .Stad}} %</span>{{end}}
+        {{- template "done"}}</span>
     </a></li>
     {{- end}}
   </ol>

@@ -163,6 +163,7 @@ func (bk *hyllebok) Attende(s *lesestad) string {
 type sistlese struct {
 	*hyllebok
 	Stad *lesestad
+	Read readable
 }
 
 // Short er tittelen utan undertittel, so korti er like høge.
@@ -186,9 +187,10 @@ func (b *Bibliotek) homeSpines() []*hyllebok {
 // sisteBøker gjev dei n bøkene lesaren sist hadde oppe.
 func (b *Bibliotek) sisteBøker(n int) []sistlese {
 	var ut []sistlese
+	read := b.readMarks()
 	for _, bk := range b.hylla().bøker {
 		if s := b.place(bk); s != nil {
-			ut = append(ut, sistlese{bk, s})
+			ut = append(ut, sistlese{bk, s, read.edition(bk)})
 		}
 	}
 	sort.SliceStable(ut, func(i, j int) bool {

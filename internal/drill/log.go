@@ -34,6 +34,8 @@ const (
 	MarkSet    = "mark.set"
 	MarkDelete = "mark.delete"
 	NoteSet    = "note.set"
+	ReadSet    = "read.set"
+	ReadClear  = "read.clear"
 )
 
 // The kinds of cards.
@@ -63,7 +65,7 @@ type Event struct {
 
 	// card.add: what the card asks, so that the log stands alone
 	Kind   string `json:"kind,omitempty"`
-	Book   string `json:"book,omitempty"` // place too
+	Book   string `json:"book,omitempty"` // place and read too
 	Part   string `json:"part,omitempty"` // place too
 	Block  string `json:"block,omitempty"`
 	Form   string `json:"form,omitempty"`
@@ -490,6 +492,10 @@ func check(e Event) (Event, error) {
 			return e, errors.New("bad place")
 		}
 	case MarkSet, MarkDelete, NoteSet:
+	case ReadSet, ReadClear:
+		if e.Book == "" {
+			return e, errors.New("no book")
+		}
 	default:
 		return e, fmt.Errorf("unknown type %q", e.Type)
 	}
