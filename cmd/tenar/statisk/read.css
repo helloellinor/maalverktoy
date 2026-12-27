@@ -1,0 +1,66 @@
+/* =====================================================================
+   «Lesen»: the mark on a book that is read, and the buttons that set it
+   (read.js). The mark is in the page for every book, and shows when the
+   book has the class is-read.
+   ===================================================================== */
+.check {
+  width: 0.86em; height: 0.86em; vertical-align: -0.05em; fill: none;
+  stroke: currentColor; stroke-width: 2.4; stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.done, .is-read .merkeband { display: none; }
+.is-read .done { display: block; }
+
+/* On a spine it stands in the foot, over the year: a long title goes all
+   the way down to the band. */
+.bokrygg .done {
+  position: absolute; bottom: 15px; inset-inline: 0; text-align: center;
+  font-size: 11px; line-height: 10px;
+}
+.bokrygg.is-read .aar { bottom: 3px; }
+
+/* On a cover it is a small seal, so it can be seen on any picture. */
+.book-cover .done {
+  position: absolute; z-index: 1; right: 7px; bottom: 7px; width: 24px;
+  height: 24px; border-radius: 50%; text-align: center;
+  font-size: 14px; line-height: 23px; color: #F3DC9E;
+  background: rgb(30 18 8 / 0.82);
+  box-shadow: 0 0 0 1px rgb(243 220 158 / 0.55);
+}
+
+/* In the list it takes the place of how far one has come. */
+.hylleliste .is-read .lese > :not(.done) { display: none; }
+.hylleliste .done { color: var(--blekk); font-size: 1.05rem; }
+.ledge .is-read .done { display: inline; margin-left: 0.4em; }
+
+/* -- The buttons ---------------------------------------------------- */
+.read-button { white-space: nowrap; }
+.read-button[aria-pressed="true"] { --peikfarge: var(--papir); }
+.read-button .check { margin-right: 0.45em; }
+.folio .read-button {
+  grid-area: 1 / 3; justify-self: end; min-height: 44px;
+  padding: 0.35rem 1.1rem 0.45rem; border-radius: 22px; font: inherit;
+}
+#stamp {
+  flex: none; align-self: flex-start; padding: 0.3rem 1rem;
+  border-radius: 999px; font: 0.95rem/1.4 var(--antiqua);
+}
+.stamping [data-editions] { cursor: copy; }
+@media (max-width: 700px) {
+  /* Under the thumb, beside the name of the shelf. */
+  #stamp {
+    position: fixed; z-index: 12; right: 14px;
+    bottom: calc(10px + env(safe-area-inset-bottom));
+    display: grid; place-items: center; width: 48px; height: 48px;
+    padding: 0; font-size: 1.25rem;
+  }
+  #stamp .check { margin: 0; }
+  #stamp span {
+    position: absolute; width: 1px; height: 1px; overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .index-pull {
+    display: block; max-width: calc(100vw - 144px); overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}

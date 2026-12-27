@@ -72,6 +72,7 @@
     {{- if not .LastParagraph}}
     <a class="knapp" href="{{veg .Bok.Lenkja}}">Tittelbladet</a>
     {{- end}}
+    {{- if .LastParagraph}}{{template "read" .}}{{end}}
     {{template "tamed" .}}
   </p>
 </div>
@@ -130,8 +131,24 @@
 {{define "haldfram"}}
 <p class="haldfram">
   {{- with .Stad}}<a class="knapp" href="{{veg ($.Bok.Attende .)}}">Hald fram:
-  {{$.Bok.Her .}}</a>{{end}}{{template "tamed" .}}</p>
+  {{$.Bok.Her .}}</a>{{end}}{{template "read" .}}{{template "tamed" .}}</p>
 {{end}}
+
+{{/* «Lesen» set merket paa boki og tek det burt att (read.js). */}}
+{{define "read"}}
+<button type="button" class="knapp read-button"
+        data-read-book="{{.Bok.Id}}" aria-pressed="{{.Read}}">
+  {{- template "check"}}Lesen</button>
+{{- end}}
+
+{{define "check"}}<svg class="check" viewBox="0 0 16 16"
+  aria-hidden="true"><path d="M2.5 8.8 6.3 12.6 13.6 3.6"/></svg>
+{{- end}}
+
+{{/* Merket paa ei bok i hylla. Det syner berre naar boki er lesi. */}}
+{{define "done"}}<span class="done">{{template "check"}}<span
+  class="visuelt-skjult">Lesen</span></span>
+{{- end}}
 
 {{/* «Ta med»: boki vert liggjande i nettlesaren (offline.js). Knappen
      er løynd der nettlesaren ikkje kann det. */}}
