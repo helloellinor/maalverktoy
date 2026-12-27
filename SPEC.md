@@ -585,7 +585,8 @@ apart from the others of the same word:
       "text":"-en, -ar/-er, -ane/-ene", "forms":[…], "alt":[…],
       "tables":[
         {"marks":["ar"], "text":"-en, -ar, -ane", "forms":[…]},
-        {"marks":["er","norse"], "text":"-en, -er, -ene", "forms":[…]}],
+        {"marks":["er","norse"], "default":true, "text":"-en, -er, -ene",
+         "forms":[…]}],
       "chosen":{"text":"-en, -er, -ene", "forms":[…]}}]
 
 `tables` is there when the word has more than one; `marks` may be `[]`.
@@ -645,17 +646,23 @@ again it sends what it has not sent, and then keeps what the answer says.
    from the library they are left out already.
 2. Take the marks in `chosen` in the order they stand, which is not that of
    `rows`. For each, keep the tables that have it, if any do.
-3. The first one left is the reader's: the first in the order of the file, or
-   of the line. Both have the dictionary's own order.
+3. Is there more than one left, take the one with `"default":true`, and if
+   none of them has it, the first in the order of the file or the line.
+
+`default` is our own table, worked out where the marks are. For a reader who
+has not chosen, take that one straight away. It is there when the word has
+more than one table, on exactly one for each `lemma`. In files and answers
+from before it, use the marks in the defaults instead.
 
 **To choose a form** where one table has several in the same place, take the
 first whose `mark` is among the reader's. If the first of them has no
-`mark`, or none fits, take the first. This is for Nynorsk infinitives and
+`mark`, or none fits, take the first. `default` is on the one for who has
+not chosen. This is for Nynorsk infinitives and
 imperatives in the dictionary files, which often have only one table:
 
     {"form":"kaste", "tags":"Inf", "mark":"inf-e"},
-    {"form":"kasta", "tags":"Inf", "mark":"inf-a"}
-    {"form":"adl", "tags":"Imp"}, {"form":"adle", …, "mark":"inf-e"}, …
+    {"form":"kasta", "tags":"Inf", "mark":"inf-a", "default":true}
+    {"form":"adl", "tags":"Imp", "default":true}, {"form":"adle", …, "mark":"inf-e"}, …
 
 A line from the library has no marks on its forms. There, for a `nynorsk`
 `gjerningord` and a reader with `inf-a`, a `forms[0]` in `-e` gives way to
@@ -684,8 +691,10 @@ from it.
 | `usual-def` | husene, but barna |
 | `def-a`, `def-ene` | husa, barna; husene, barnene |
 
-The marks for a word are worked out when the files and the lines are made, so
-the phone needs no list of which words are `norse` or `usual-f`.
+The marks and the default are worked out when the files and the lines are
+made, by the same code from the same facts, so the phone needs no list of
+which words are `norse` or `usual-f`, and never has to look in the Nynorsk
+file for a Bokmål word.
 
 `short` in the files stays as it is: on the article it has the alternatives
 after a slash, for phones from before the choice, and on a table that table's

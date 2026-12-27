@@ -196,14 +196,17 @@ func mark(lang string, a uib.Article) {
 				return ""
 			}
 			tables = append(tables, inflection.Table{
-				Lemma: t.Lemma, Gender: t.Gender,
-				Def: form("Sing Def"), Plural: form("Plur Ind"),
+				Lemma: t.Lemma, Def: form("Sing Def"), Plural: form("Plur Ind"),
 				PluralDef: form("Plur Def"), Present: form("Pres"),
 				Past: form("Past"), Participle: form("<PerfPart>"),
 				Neuter: form("Pos Neuter Ind Sing")})
 		}
-		for n, marks := range inflection.Marks(lang, a.Class, tables) {
+		all := inflection.Marks(lang, a.Class, tables)
+		for n, marks := range all {
 			a.Tables[at[n]].Marks = marks
+		}
+		if ours := inflection.Ours(lang, all); ours >= 0 {
+			a.Tables[at[ours]].Default = true
 		}
 	}
 	for i := range a.Tables {
@@ -222,11 +225,16 @@ func mark(lang string, a uib.Article) {
 					same = append(same, j)
 				}
 			}
-			for _, j := range same {
-				if len(same) > 1 {
-					t.Forms[j].Mark = inflection.FormMark(t.Forms[j].Form)
-				}
+			if len(same) < 2 {
+				continue
 			}
+			var forms []string
+			for _, j := range same {
+				forms = append(forms, t.Forms[j].Form)
+				t.Forms[j].Mark = inflection.FormMark(t.Forms[j].Form)
+			}
+			ours := inflection.ChooseForm(forms, inflection.Default(lang))
+			t.Forms[same[slices.Index(forms, ours)]].Default = true
 		}
 	}
 }

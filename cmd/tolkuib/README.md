@@ -51,6 +51,11 @@ inside an article. A form finds **all** the articles that have it: in Bokmål
 - `tables[].marks`: what sets a table apart from the others of the same
   `lemma`, such as `["er","norse"]`. SPEC.md, Inflection, says how to choose
   one. A table without the field has nothing that sets it apart.
+- `default`, on a table and on a form: the one for a reader who has not
+  chosen. It is there where there are several to choose among. Which Bokmål
+  words have `-a` comes from Nynorskordboka: when the downloads are new,
+  `go run ./internal/inflection/make` makes that list again. The library has
+  the same list, so build and swap both from one commit.
 - `tables[].short`: the endings of that table alone, when the article has
   more than one table. Otherwise `short` of the article is the one.
 - `tables[].forms[].mark`: `inf-a` or `inf-e`, where a Nynorsk table has
