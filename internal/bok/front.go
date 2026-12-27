@@ -6,6 +6,7 @@ package bok
 
 import (
 	"regexp"
+	"slices"
 	"strings"
 	"unicode"
 )
@@ -22,13 +23,22 @@ const (
 	backParts  = 3    // og so langt fraa enden
 	titleSize  = 400  // det meste eit tittelblad hev av tekst
 	rightsSize = 2500 // og det meste sida med rettane hev
-	footSize   = 60   // namnet paa forlaget nedst paa tittelbladet
+	// Er sida kalla det i fili, kann ho standa lenger inn og vera lenger.
+	namedParts = 10
+	namedSize  = 4000
+	footSize   = 60 // namnet paa forlaget nedst paa tittelbladet
 )
 
 // rights er det som stend der rettane stend. Ordet «copyright» aaleine
 // stend òg i innhaldslista.
 var rights = regexp.MustCompile(`©|\bISBN\b|` +
 	`(?i:\bcopyright\b[\s:,]*(\(c\)|\d{4})|\brights reserved\b)`)
+
+// aboutRights er det som i det minste stend paa ei sida som er kalla
+// sida med rettane, løyvet eller kolofonen.
+var aboutRights = regexp.MustCompile(`(?i)©|\bISBN|copyright|` +
+	`åndsverk|\b(opp|op|upp)hav[os]|\brett(ar\b|ighe)|rättighet|` +
+	`public domain|\be-?bo?ok|\bpublish|f[oö]rlag|\butg[ie]v`)
 
 // contents er yverskrifti paa innhaldslista, som òg kann ha tittelen i seg.
 var contents = regexp.MustCompile(`(?i)^\s*(table of )?contents\s*$|` +
@@ -100,6 +110,14 @@ func (d *Del) hasRights() bool {
 	return false
 }
 
+// namedRights segjer um delen er ei slik sida etter fili sjølv.
+func (d *Del) namedRights() bool {
+	return d.Rights && d.size() <= namedSize &&
+		slices.ContainsFunc(d.Blokker, func(bl *Blokk) bool {
+			return aboutRights.MatchString(bl.Tekst())
+		})
+}
+
 // SetKinds finn sidone fyre og etter teksten. cover: fyrste delen er
 // umslaget. Tittelen paa boki lyt vera den rette.
 func (b *Bok) SetKinds(cover bool) {
@@ -119,6 +137,15 @@ func (b *Bok) SetKinds(cover bool) {
 			}
 		}
 	}
+	// Ei bok kann hava fleire: løyvet fremst og kolofonen bak.
+	for i := range b.Delar {
+		d := &b.Delar[i]
+		ends := i < namedParts || i >= len(b.Delar)-backParts
+		if ends && d.Slag != CoverPart && d.Slag != CopyrightPart &&
+			d.namedRights() {
+			d.setNamedRights()
+		}
+	}
 	// Stend rettane fremst, er det bak helst lysingar for andre bøker.
 	for i := len(b.Delar) - 1; !found && i >= frontParts &&
 		i >= len(b.Delar)-backParts; i-- {
@@ -133,6 +160,16 @@ func (d *Del) setRights() {
 	d.Slag = CopyrightPart
 	for _, bl := range d.Blokker {
 		bl.Role = RoleRights
+	}
+}
+
+// setNamedRights let yverskrifti standa: slike sidor hev gjerne ei.
+func (d *Del) setNamedRights() {
+	d.Slag = CopyrightPart
+	for _, bl := range d.Blokker {
+		if bl.Role = RoleRights; bl.Slag == Yverskrift {
+			bl.Role = ""
+		}
 	}
 }
 
