@@ -384,7 +384,7 @@ func TestSectionsInPackage(t *testing.T) {
 		if err != nil || p == nil {
 			t.Fatal(p, err)
 		}
-		raw, err := lib.pakka(m, p.Rev)
+		raw, err := lib.pakka(m, p)
 		if err != nil {
 			t.Fatal(err)
 		}

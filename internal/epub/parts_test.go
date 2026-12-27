@@ -359,7 +359,7 @@ func TestRettetavla(t *testing.T) {
 	if len(filer) != 2 ||
 		filer[0].Retting != (Retting{Aar: "1939"}) ||
 		filer[1].Retting != (Retting{"Katten", "Kari Testar", "1931",
-			"da", "Dyr"}) {
+			"da", "Dyr", ""}) {
 		t.Fatalf("%+v", filer)
 	}
 	b, err := filer[0].Les()
@@ -370,6 +370,24 @@ func TestRettetavla(t *testing.T) {
 	b.Rett(filer[0].Retting)
 	if b.Aar != "1939" || b.Tittel != fyrr {
 		t.Errorf("%q %q", b.Tittel, b.Aar)
+	}
+}
+
+// The spelling is old or new, and nothing else.
+func TestSpellingInTable(t *testing.T) {
+	path := filepath.Join(t.TempDir(), Rettetavla)
+	err := os.WriteFile(path, []byte("katt | | | | | | old\n"+
+		"hund | | | | | Dyr | new\nrev | | | | | | gamal\n"), 0o600)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := lesRettingar(path)
+	if err == nil || !strings.Contains(err.Error(), "line 3") {
+		t.Errorf("the error should name the line: %v", err)
+	}
+	if len(got) != 2 || got["katt"].Spelling != "old" ||
+		got["hund"] != (Retting{Samling: "Dyr", Spelling: "new"}) {
+		t.Errorf("%+v", got)
 	}
 }
 

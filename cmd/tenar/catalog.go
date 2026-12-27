@@ -39,6 +39,8 @@ type oversyn struct {
 	Colour   string            `json:"colour,omitempty"` // paa umslaget
 	// Samling kjem berre fraa books.txt.
 	Samling string `json:"-"`
+	// OldSpelling er etter teksti (oldspelling.go) eller books.txt.
+	OldSpelling bool `json:"-"`
 }
 
 type kapitteloversyn struct {
@@ -148,9 +150,13 @@ func (k *katalog) legg(e *eigaBok) {
 	k.etter[e.fil.Id] = e
 }
 
+// katalogform skal aukast naar oversynet fær noko nytt som boki lyt
+// lesast for, men pakka er den same.
+const katalogform = 1
+
 // filmerke skifter naar fili gjer det, eller naar tolken er ny.
 func filmerke(f epub.Fil) string {
-	ut := fmt.Sprintf("%d.%d", epub.Versjon, pakkeform)
+	ut := fmt.Sprintf("%d.%d.%d", epub.Versjon, pakkeform, katalogform)
 	for _, s := range []string{f.Stig, f.Reserve} {
 		if s == "" {
 			continue
@@ -181,6 +187,10 @@ func rettaOversyn(o *oversyn, r epub.Retting) *oversyn {
 	ut := *o
 	ut.Hovud.Rett(r)
 	ut.Samling = r.Samling
+	ut.OldSpelling, _ = isOldSpelling(o.Maal, o.Pakka.OldWords)
+	if r.Spelling != "" {
+		ut.OldSpelling = r.Spelling == "old"
+	}
 	return &ut
 }
 
@@ -205,11 +215,13 @@ func (k *katalog) rekn() {
 		go func() {
 			defer vent.Done()
 			for e := range arbeid {
-				_, err := k.oversyn(e)
+				o, err := k.oversyn(e)
 				if err != nil {
 					log.Printf("bøker: %s: %v",
 						e.fil.Id, err)
+					continue
 				}
+				k.tellUnsure(e, o)
 			}
 		}()
 	}
@@ -223,6 +235,16 @@ func (k *katalog) rekn() {
 	debug.FreeOSMemory()
 	log.Printf("%d bøker nye i katalogen, %.1f s", len(vantar),
 		time.Since(fyrr).Seconds())
+}
+
+// tellUnsure segjer ifraa um ei bok som hev nokre gamle ord, men ikkje
+// mange nok, so nokon kann skriva «old» eller «new» i books.txt.
+func (k *katalog) tellUnsure(e *eigaBok, o *oversyn) {
+	_, unsure := isOldSpelling(o.Maal, o.Pakka.OldWords)
+	if unsure && e.fil.Retting.Spelling == "" {
+		log.Printf("spelling: %s: %.0f old words in 10,000, "+
+			"taken as new", e.fil.Id, o.Pakka.OldWords)
+	}
 }
 
 // oversyn gjev oversynet yver boki, og reknar det ut um det vantar.

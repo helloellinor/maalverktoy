@@ -38,6 +38,10 @@ type bokpost struct {
 	Work    string `json:"work,omitempty"`
 	Edition string `json:"edition,omitempty"`
 
+	// OldSpelling: teksti er i eldre rettskriving enn den i dag
+	// (oldspelling.go).
+	OldSpelling bool `json:"oldSpelling,omitempty"`
+
 	Rev   string `json:"rev"`
 	Bytes int    `json:"bytes"` // um lag
 }
@@ -106,7 +110,7 @@ func (b *Bibliotek) apiruter(mux *http.ServeMux) {
 				w.WriteHeader(http.StatusNotModified)
 				return
 			}
-			raatt, err = b.pakka(b.model(id), p.Rev)
+			raatt, err = b.pakka(b.model(id), p)
 		}
 		if err != nil {
 			log.Printf("pakke %s: %v", id, err)
