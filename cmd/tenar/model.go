@@ -367,7 +367,8 @@ func epubmodell(e *epub.Bok, maal string) *bok.Bok {
 	b.Aar, _ = strconv.Atoi(e.Aar)
 	for i, k := range e.Kapittel {
 		b.Delar = append(b.Delar, bok.Del{Id: delId(i),
-			Tittel: k.Namn(), Blokker: k.Blokker})
+			Tittel: k.Namn(), Blokker: k.Blokker,
+			Rights: k.Rights})
 	}
 	return b
 }

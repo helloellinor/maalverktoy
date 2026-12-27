@@ -29,7 +29,7 @@ import (
 // (cmd/tenar/catalog.go), vert reikna ut paa nytt. Det same gjeld naar
 // yverskriftene vert laga annleis (internal/bok/labels.go og opening.go):
 // telefonen hentar ikkje boki paa nytt fyrr merket hennar er nytt.
-const Versjon = 18
+const Versjon = 19
 
 // Bok er ei EPUB-bok, eller ei bok i Markdown (md.go).
 type Bok struct {
@@ -61,6 +61,8 @@ type Kapittel struct {
 	Bitar []Bit
 	Maal  [2]string // maalet paa kvar sida av pari
 	Cover bool      // kapitlet er umslaget og ikkje noko anna
+	// Rights: fili kallar det sida med rettane (rights.go).
+	Rights bool
 }
 
 // lesar les ei fil i arkivet.
@@ -186,6 +188,7 @@ func Les(sti string) (*Bok, error) {
 			}
 			k.Cover = k.erCover(b.Cover)
 		}
+		k.Rights = saysRights(d, k.Tittel)
 		b.Kapittel = append(b.Kapittel, k)
 		files = append(files, namn)
 		named = append(named, titlar[namn] != "")
