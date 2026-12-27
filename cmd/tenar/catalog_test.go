@@ -4,10 +4,12 @@ import (
 	"archive/zip"
 	"bytes"
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -355,6 +357,89 @@ func TestKindChangesRev(t *testing.T) {
 	if rev("") == rev(bok.TitlePart) ||
 		rev(bok.TitlePart) == rev(bok.CopyrightPart) {
 		t.Error("rev er den same endaa slaget er eit anna")
+	}
+}
+
+// Kvar del i pakka segjer kva bolk han høyrer til, og takken bak i boki
+// høyrer ikkje til nokon.
+func TestSectionsInPackage(t *testing.T) {
+	head := func(s string) *bok.Blokk {
+		return &bok.Blokk{Slag: bok.Yverskrift, Nivaa: 1,
+			Bitar: []bok.Bit{{T: s}}}
+	}
+	chapter := func(title, section string, page bool) epub.Kapittel {
+		return epub.Kapittel{Tittel: title, Bolk: section, PartPage: page,
+			Blokker: []*bok.Blokk{head(title)}}
+	}
+	pack := func(kk ...epub.Kapittel) (rev string, files map[string]string) {
+		e := &epub.Bok{Id: "fjoset", Tittel: "Fjøset", Kapittel: kk}
+		m := epubmodell(e, "nn")
+		if err := gjevIdar(m, ""); err != nil {
+			t.Fatal(err)
+		}
+		spellBook(e, "nn")(m)
+		lib := prøvebibliotek(t, t.TempDir())
+		lib.modell[m.Id] = m
+		p, err := lib.bokpost(m.Id)
+		if err != nil || p == nil {
+			t.Fatal(p, err)
+		}
+		raw, err := lib.pakka(m, p.Rev)
+		if err != nil {
+			t.Fatal(err)
+		}
+		z, err := zip.NewReader(bytes.NewReader(raw), int64(len(raw)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		files = map[string]string{}
+		for _, f := range z.File {
+			r, err := f.Open()
+			if err != nil {
+				t.Fatal(err)
+			}
+			data, _ := io.ReadAll(r)
+			files[f.Name] = string(data)
+		}
+		return p.Rev, files
+	}
+	rev, files := pack(chapter("Forord", "", false),
+		chapter("I. Kua", "I. Kua", true),
+		chapter("Kalven", "I. Kua", false),
+		chapter("II. Oksen", "II. Oksen", true),
+		chapter("Horni", "II. Oksen", false),
+		chapter("Takk", "", false))
+	type part struct {
+		Id, Section string
+		PartPage    bool
+	}
+	want := []part{{"a1", "", false}, {"a2", "I. Kua", true},
+		{"a3", "I. Kua", false}, {"a4", "II. Oksen", true},
+		{"a5", "II. Oksen", false}, {"a6", "", false}}
+	var book struct{ Parts []part }
+	if err := json.Unmarshal([]byte(files["book.json"]),
+		&book); err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(book.Parts, want) {
+		t.Errorf("book.json: %v", book.Parts)
+	}
+	for _, w := range want {
+		var got part
+		raw := files["parts/"+w.Id+".json"]
+		if json.Unmarshal([]byte(raw), &got) != nil || got != w {
+			t.Errorf("%s: %s", w.Id, raw)
+		}
+		if w.Section == "" && strings.Contains(raw, "section") {
+			t.Errorf("%s hev eit tomt felt: %s", w.Id, raw)
+		}
+	}
+	flat, _ := pack(chapter("Forord", "", false),
+		chapter("I. Kua", "", false), chapter("Kalven", "", false),
+		chapter("II. Oksen", "", false), chapter("Horni", "", false),
+		chapter("Takk", "", false))
+	if flat == rev {
+		t.Error("rev er den same endaa bolkane er nye")
 	}
 }
 

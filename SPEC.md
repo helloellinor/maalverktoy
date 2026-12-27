@@ -77,8 +77,9 @@ goes away once Nøklar has taken over.
                                  collection, genre, work, edition,
                                  shown, rev, bytes}]
     GET /api/v1/books/{id}.zip ETag = rev
-        book.json              the book, with parts:[{id, title, kind}]
-        parts/a1.json          {id, title, kind, blocks:[…]}
+        book.json              the book, with
+                               parts:[{id, title, kind, section, partPage}]
+        parts/a1.json          the same fields, and blocks:[…]
         lookup.jsonl           the words looked up so far
     GET /api/v1/books/{id}/img/{src}  a picture in a book or article
 
@@ -93,21 +94,27 @@ but an article. It is only for comparing: don't read anything out of it, and
 don't show it. `edition` is what to call this edition beside the others, as
 the web does: `1. versjon, 1850`, or `Bokmål, 2013`. It is left out when the
 work has only one edition here. The list is not in the order of the versions;
-the web shows the numbered ones first, by number, and then the others. Each
-edition is still a book of its own, with its own `id`, place, marks and cards.
+the web shows the numbered ones first, by number, and then the others, those
+that name their original last. Each edition is still a book of its own, with its own `id`, place, marks and cards.
 From a server that sends no `work`, every book is a work of its own.
 
 `shown` is true on the one edition of a work that the shelf shows, with its
 cover: the one the reader last chose (`edition.set`) or read in, or else the
 main one. It is left out on the others, and when there is only one edition.
-A list with one row for each work shows this one. It is the only field that
-does not change `rev`.
+A list with one row for each work shows this one. Neither `shown` nor `read`
+changes `rev`.
+
+`read` is there when the reader has marked the book as read, and is the time
+of the mark: `"2026-12-26T21:14:03+01:00"`. Many books were read long before
+they were marked, so never show it as the day the book was read. It is not in
+`book.json`. The mark is made with `read.set` in the log, and goes for one
+edition; the web shows the work as read when any edition is.
 
 `bytes` is about how big the package is. The zip has no pictures.
 
 `rev` changes whenever anything in the zip or in this list does, so a reader
-fetches a book again only when its `rev` is new. That goes for the format
-too: when the server starts to send a new field, as with `kind` on parts, or
+fetches a book again only when its `rev` is new. Only `read` and `shown`
+are left out of it. That goes for the format too: when the server starts to send a new field, as with `kind` on parts, or
 decides it in another way, every book it touches gets a new `rev`.
 
 A book is parts, a part is blocks, a block is runs. One model for plays,
@@ -125,6 +132,8 @@ has one part; those in the archive are left out of the library.
 | `hyph` | book | the hyphenation pattern: `da`, `nn`, `nb`; see Hyphenation |
 | `cast` | play | `{id, name, desc, speeches, words}` |
 | `kind` | part | `cover`, `title`, `copyright`; see below |
+| `section` | part | the part of the book it belongs to; see below |
+| `partPage` | part | true on the page of such a part itself; see below |
 | `id` | block | `a3.b17`; see below |
 | `kind` | block | one of the kinds below |
 | `level` | heading | 1 is the highest; 4 in a poem is the stanza number |
@@ -174,6 +183,33 @@ The server decides this when a book is read in, and a reader takes it as
 it is. Only when no part of a book has a `kind` may a reader look for
 itself, for then the book may come from an older server.
 
+«Part» is two things here: a piece of the package (`a3`), and what the
+printed book calls a part, «Part One», with chapters in it. `section` and
+`partPage` tell which pieces make up a part of the second sort:
+
+    {"id": "a4", "title": "I. The Barn", "section": "I. The Barn",
+     "partPage": true}
+    {"id": "a5", "title": "Kapittel 1", "section": "I. The Barn"}
+    {"id": "a6", "title": "Kapittel 2", "section": "I. The Barn"}
+    {"id": "a7", "title": "Thanks"}
+
+- `section` (text) is the whole name of the part, number and all, ready to
+  show. It is on every piece that belongs to the part, its own page too,
+  and is the same text on them all.
+- Without `section` a piece belongs to no part: a preface, thanks, an
+  appendix, an index. It never belongs to the part before it.
+- `partPage` (`true`, or left out) is the page with nothing but the name of
+  the part. It always has a `section`, and comes before the chapters. In
+  the contents it is the heading of the part and links to the page, and is
+  not a row of its own as well.
+- Many books have `section` and no `partPage`: the name then stands over
+  the first chapter, on the same page. Make a heading where `section`
+  is another than on the piece before.
+
+A reader takes these as they are and does not guess from the titles or the
+headings. When no piece of a book has a `section`, the book has no parts, or
+comes from an older server.
+
 A book made from a PDF is put together again when it is read in: the foot
 of each page (title, author, `Page 12`) is taken out, the sentences it cut
 in two are joined, and each chapter is a part. Its parts then get other
@@ -186,7 +222,7 @@ name of a part of the book, and stood on a leaf of its own in the print.
 A heading with a `label` is shown as the label, in place of its runs:
 «Del 1: Siss og Unn», «Kapittel 4». Runs, levels and offsets are as in the
 book. The part and its first chapter are two headings, each shown by
-itself. No chapter names its part, in any field.
+itself. No heading of a chapter names its part; `section` does.
 
 A heading that opens a part or a chapter has an `opening`, the same words
 in up to two lines. It goes before the `label`. All other headings are
@@ -209,6 +245,8 @@ in the data. A part or chapter with only a number has it as the `title`,
 with the rules beside it; so has a chapter with only a name. When the book
 has «Chapter 3» and the name as two headings, the first has only `over`
 and the next only `title`; they stand close, and the title has no rules.
+So it is with a part on a page of its own (`partPage`) that has «VI» and the
+name as two headings: both are `part`, and the name is no chapter.
 A `\n` in a line is a line break. The act of a play has no heading block;
 the web sets the title of the part as a `title`.
 
@@ -550,12 +588,17 @@ not sent yet.
 | `mark.delete` | `mark, book` |
 | `note.set` | `mark, book, text` |
 | `edition.set` | `book` |
+| `read.set` | `book` |
+| `read.clear` | `book` |
 
 `place`: `block` is the first one in view, `frac` how far into the part
 (0–1), `n` the number the book counts by there. The last one counts.
 
 `edition.set`: the reader chose `book` among the editions of its work. The
 newest of these and the places in the editions decides which is `shown`.
+
+`read.set` marks a book as read and `read.clear` takes the mark away. The
+last one counts. Reading on in a marked book does not change the mark.
 
 ### Marks
 

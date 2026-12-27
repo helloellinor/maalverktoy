@@ -37,9 +37,6 @@ type bokpost struct {
 	// naar verket hev fleire (editions.go).
 	Work    string `json:"work,omitempty"`
 	Edition string `json:"edition,omitempty"`
-	// Shown: hylla syner denne utgaava. Han er ikkje med i Rev, so eit
-	// val gjer ikkje at telefonen hentar boki paa nytt.
-	Shown bool `json:"shown,omitempty"`
 
 	Rev   string `json:"rev"`
 	Bytes int    `json:"bytes"` // um lag
@@ -74,15 +71,17 @@ func (b *Bibliotek) apiruter(mux *http.ServeMux) {
 		r *http.Request) {
 		b.egne.vent()
 		b.samstellPlass() // det telefonen las, tel òg
-		ut, shown := []bokpost{}, b.shownIds()
+		ut, read := []libraryBook{}, b.readMarks()
+		shown := b.shownIds()
 		for _, h := range iHyllerekkja(b.allBooks()) {
 			p, err := b.bokpost(h.Id)
 			if err != nil || p == nil {
 				log.Printf("pakke %s: %v", h.Id, err)
 				continue
 			}
-			p.Shown = shown[h.Id]
-			ut = append(ut, *p)
+			l := read.post(*p)
+			l.Shown = shown[h.Id]
+			ut = append(ut, l)
 		}
 		svarJSON(w, ut)
 	})

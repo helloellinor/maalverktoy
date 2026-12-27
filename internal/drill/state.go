@@ -44,6 +44,7 @@ type State struct {
 	Places   map[string]Event // the last place in each book
 	Marks    map[string]Mark
 	Editions map[string]time.Time // when each book was last chosen
+	Read     map[string]time.Time // when each read book was marked
 
 	// made is when each mark was first set. It outlives the mark: a mark
 	// that is deleted and brought back with undo is as old as it was.
@@ -66,6 +67,7 @@ func NewState() *State {
 		Places:    map[string]Event{},
 		Marks:     map[string]Mark{},
 		Editions:  map[string]time.Time{},
+		Read:      map[string]time.Time{},
 		made:      map[string]time.Time{},
 		scheduler: fsrs.NewFSRS(fsrs.DefaultParam())}
 }
@@ -103,6 +105,10 @@ func (s *State) Apply(e Event) {
 			s.Marks[e.Mark] = Mark{e, s.Marks[e.Mark].Note,
 				s.made[e.Mark]}
 		}
+	case ReadSet:
+		s.Read[e.Book] = e.T
+	case ReadClear:
+		delete(s.Read, e.Book)
 	case MarkDelete:
 		delete(s.Marks, e.Mark)
 	case NoteSet:

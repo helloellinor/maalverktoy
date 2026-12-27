@@ -29,7 +29,7 @@ import (
 // (cmd/tenar/catalog.go), vert reikna ut paa nytt. Det same gjeld naar
 // yverskriftene vert laga annleis (internal/bok/labels.go og opening.go):
 // telefonen hentar ikkje boki paa nytt fyrr merket hennar er nytt.
-const Versjon = 17
+const Versjon = 19
 
 // Bok er ei EPUB-bok, eller ei bok i Markdown (md.go).
 type Bok struct {
