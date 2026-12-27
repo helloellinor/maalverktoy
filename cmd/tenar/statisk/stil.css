@@ -543,7 +543,15 @@ body, .rift {
    Ingen ting flytter seg: korkje under peikaren eller under trykket.
    Lepane, kanten og peikaren segjer at det er ein knapp; rørsle attaat
    gjorde folk sjøsjuke. Berre fargen skifter.
-   Ein einskild knapp gjev berre form, --eigen og ev. --peikfarge
+   Forma er òg éi: eit avlangt merke, 36 px høgt med mus og 44 px under
+   tommelen. Berre desse hev ei onnor, og kvar av ein grunn:
+     .byte            eitt val: same merket, skore i bitar
+     rund             eitt teikn og ikkje noko ord
+     .stille, .resten rader i ei lista, kant i kant: 8 px
+     .keygrid         bokstav og ljod yver kvarandre: rute, 8 px
+     .fane            ho heng fast i kortet, so ho er open nede
+     .note-slip       papir; .note-dot, eit merke i margen
+   Ein einskild knapp gjev breidd og luft til sides, --eigen og ev. --peikfarge
    (tekstfargen naar ein peikar); aldri cursor, box-shadow eller
    :hover. Grunnregelen stend i :where(), so kvar form vinn over han
    utan aa slaass. */
@@ -556,27 +564,44 @@ body, .rift {
               border-color var(--rørsle),
               text-decoration-color var(--rørsle);
 }
-:where(button) { font-family: var(--apparat); font-size: 0.8125rem; }
 :where(button, .knapp) {
   --lepp: inset 0 1px 0 var(--lepp-ljos), inset 0 -2px 0 var(--lepp-mørk);
   --glod: 0 1px 6px -1px color-mix(in srgb, var(--eigen) 55%, transparent);
   display: inline-flex; align-items: center; justify-content: center;
-  gap: 0.35rem; padding: 0.4rem 0.85rem;
+  gap: 0.35rem; min-height: 2.25rem; padding: 0.3rem 1rem;
+  font: 400 1rem/1.4 var(--antiqua);
   color: var(--blekk); text-decoration: none;
   background-color: var(--papir);
   border: 1px solid var(--eigen);
-  border-radius: 6px;
+  border-radius: 1.375rem;
   box-shadow: var(--lepp), var(--glod);
 }
-/* Stille: same knappen, men han syner seg fyrst naar ein peikar. */
+/* Eit felt er same forma, søkkt ned. */
+:where(input) {
+  min-height: 2.25rem; padding: 0.3rem 1rem; border-radius: 1.375rem;
+}
+/* Rund: eitt teikn og ikkje noko ord. */
+:is(.rift-att, .quote-steps button, .paragraph-form .knapp) {
+  width: 2.25rem; padding: 0 0 0.2em;
+}
+/* Under tommelen er alt 44 px høgt. */
+@media (pointer: coarse), (max-width: 700px) {
+  :where(button, .knapp, input) { min-height: 2.75rem; }
+  :is(.rift-att, .quote-steps button, .paragraph-form .knapp) {
+    width: 2.75rem;
+  }
+}
+/* Stille: ei rad i ei lista. Ho syner seg fyrst naar ein peikar. */
 :where(.knapp.stille) {
+  min-height: 0; padding: 0.4rem 0.85rem; font: inherit;
+  border-radius: 8px;
   background-color: transparent; border-color: transparent;
   box-shadow: none;
 }
 /* I satsen: ein prikka strek under, i blekkfarge. */
 .i-tekst {
   font: inherit; color: inherit; background: none; border: 0;
-  padding: 0; box-shadow: none;
+  min-height: 0; padding: 0; border-radius: 0; box-shadow: none;
   text-decoration: underline dotted 1px;
   text-decoration-color: color-mix(in srgb, var(--indigo) 45%, transparent);
   text-underline-offset: 0.22em;
@@ -690,7 +715,6 @@ button:disabled {
 }
 .rift-att {
   position: sticky; top: 14px; display: block; pointer-events: auto;
-  width: 2.25rem; height: 2.25rem; padding: 0; border-radius: 999px;
   color: var(--blekk-mjuk);
 }
 .rift-att::before, .rift-att::after {

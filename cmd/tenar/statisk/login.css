@@ -10,13 +10,7 @@
 @media (min-width: 30rem) { .login { margin-top: 12vh; } }
 @media (max-width: 30rem) { .login { max-width: none; } }
 .login h1 { margin: 0 0 1.5rem; font-weight: 400; overflow-wrap: anywhere; }
-.login .knapp, .readers .knapp {
-  padding: 0.5rem 1rem; border-radius: 999px; font-size: 1rem;
-}
-.login > .knapp {
-  display: block; box-sizing: border-box; width: 100%;
-  margin: 0 0 0.75rem; text-align: center;
-}
+.login > .knapp { display: flex; width: 100%; margin: 0 0 0.75rem; }
 .login > .knapp[hidden] { display: none; }
 .login form { margin: 1.75rem 0 0; }
 .login label { display: block; margin: 0 0 0.35rem;
@@ -25,10 +19,9 @@
 
 .row { display: flex; gap: 0.5rem; }
 .row input {
-  flex: 1; min-width: 0; padding: 0.5rem 0.75rem;
+  flex: 1; min-width: 0;
   font: inherit; font-size: 1rem; color: var(--blekk);
   background: transparent; border: 1px solid var(--knappekant);
-  border-radius: 6px;
 }
 .row input:focus-visible {
   outline: 2px solid var(--indigo); outline-offset: 1px;

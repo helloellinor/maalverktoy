@@ -90,9 +90,8 @@
 .index { display: flex; flex-direction: column; min-height: 0; }
 #leit { flex: none; }
 #leit input {
-  width: 100%; padding: 0.4rem 0.9rem; font: inherit; color: var(--ink);
+  width: 100%; font: inherit; color: var(--ink);
   background: var(--papir); border: 1px solid var(--knappekant);
-  border-radius: 999px;
 }
 #leit input::placeholder { color: var(--ink-soft); opacity: 1; }
 #leit input:focus-visible {
@@ -147,46 +146,41 @@
   }
 }
 .index .byte { flex: none; margin-top: 12px; }
-.index .byte .knapp {
-  flex: 1 1 auto; padding: 0.3rem 0.4rem; font: 0.95rem/1.4 var(--antiqua);
-}
+/* Registeret er berre 236 px breidt, so her er det mindre luft. */
+.index .byte .knapp { flex: 1 1 auto; padding-inline: 0.3rem; }
 /* Vali syner seg sjølve: kvar drakt i sitt papir, med ei rand av sitt eige
-   skrivebord, og kvar vising med ei liti teikning. Det valde er vanleg,
-   for det syner sida. Breidd og høgd er dei same valt og uvalt, so ingen
-   ting flyt paa seg. */
+   skrivebord, og kvar vising med ei liti teikning. Den valde drakti er
+   vanleg, for henne syner sida. Draktene hev ingen strek ikring seg:
+   fargen er kant nok, og rundt den mørke vart han ein ljos ring. */
 #modes .knapp:not([aria-pressed="true"]) {
+  --eigen: transparent; --glod: 0 0 transparent;
   background-image: linear-gradient(var(--skrivebord) 0 0);
   background-position: bottom; background-size: 100% 3px;
+  background-origin: border-box;
   background-repeat: no-repeat;
   --lepp: inset 0 1px 0 var(--lepp-ljos);
 }
 #modes, #visingar { flex-wrap: wrap; }
-#visingar .knapp { flex: 1 1 4.5rem; padding-inline: 0.2rem; }
-#visingar [data-vis="covers"] { flex-basis: 5.3rem; }
-#visingar .knapp:not([aria-current])::before {
+#visingar .knapp::before {
   --i: linear-gradient(currentColor 0 0);
   content: ""; flex: none; width: 18px; height: 14px; opacity: 0.85;
-  background: var(--i) 0 100% / 2px 9px, var(--i) 4px 100% / 2px 13px,
-    var(--i) 8px 100% / 2px 11px, var(--i) 12px 100% / 2px 14px,
-    var(--i) 16px 100% / 2px 10px;
+  background: var(--i) 0 100% / 3px 11px, var(--i) 5px 100% / 3px 14px,
+    var(--i) 10px 100% / 3px 10px, var(--i) 15px 100% / 3px 13px;
   background-repeat: no-repeat;
 }
-#visingar [data-vis="covers"]:not([aria-current])::before {
+#visingar [data-vis="covers"]::before {
   background: var(--i) 0 0 / 8px 13px, var(--i) 10px 0 / 8px 13px;
   background-repeat: no-repeat;
 }
-#visingar [data-vis="liste"]:not([aria-current])::before {
+#visingar [data-vis="liste"]::before {
   background: var(--i) 0 1px / 16px 2px, var(--i) 0 6px / 12px 2px,
     var(--i) 0 11px / 14px 2px;
   background-repeat: no-repeat;
 }
-#sound {
-  align-self: flex-start; margin-top: 12px; padding: 0.3rem 1rem;
-  border-radius: 999px; font: 0.95rem/1.4 var(--antiqua);
-}
+#sound { align-self: flex-start; margin-top: 12px; }
 .index-pull { display: none; }
 .inkje { margin: 2rem 0; text-align: center; }
-.inkje .knapp { margin-left: 0.5rem; border-radius: 999px; }
+.inkje .knapp { margin-left: 0.5rem; }
 
 /* -- Skaapet --------------------------------------------------------- */
 /* Kvar hylle er eit rom i skaapet, med eit bord under kvar rad og ein
@@ -438,9 +432,7 @@
   .index-pull {
     display: flex; position: fixed; z-index: 12; left: 50%;
     bottom: calc(12px + env(safe-area-inset-bottom)); translate: -50%;
-    max-width: calc(100vw - 32px); padding: 0.55rem 1.4rem 0.7rem;
-    font: 1.06rem/1.3 var(--antiqua); border-radius: 999px;
-    white-space: nowrap;
+    max-width: calc(100vw - 32px); white-space: nowrap;
   }
   .index-rail.open .index {
     display: flex; position: fixed; z-index: 11; inset-inline: 14px;
@@ -452,7 +444,6 @@
   .index-tabs { justify-content: space-around; }
   .index-tabs a { padding-block: 9px; font-size: 1.1rem; }
   .index-list a { padding-block: 8px; }
-  .index .byte .knapp { padding-block: 0.5rem; }
   /* Kvar hylle er éi rad ein skuvar til sides. */
   .bookcase { gap: 20px; }
   .shelf { flex-basis: 100%; }

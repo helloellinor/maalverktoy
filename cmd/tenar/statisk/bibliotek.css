@@ -43,9 +43,6 @@
   grid-column: 3; justify-self: end; display: flex; align-items: center;
   gap: 8px; margin: 0;
 }
-.hylletopp .hogre .knapp, .vinstre .knapp, .home {
-  min-height: 44px; min-width: 44px;
-}
 .hylletopp .teljing {
   color: var(--blekk-mjuk); font-variant-numeric: lining-nums;
   white-space: nowrap;
@@ -65,8 +62,7 @@ a.namn:focus-visible {
 /* Vegen heim er ei liti hylle; den siste boki hallar seg naar ein
    peikar. */
 .home {
-  gap: 0.6rem; padding: 0 1rem 2px 0.75rem; border-radius: 999px;
-  font: 400 1rem/1.4 var(--antiqua); white-space: nowrap;
+  gap: 0.6rem; padding-block: 0; white-space: nowrap;
 }
 /* Ein er heime: knappen er trykt inn og lyser. */
 .home[aria-current] {
@@ -92,14 +88,9 @@ a.namn:focus-visible {
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   a.home:hover .mini i:last-child { transform: rotate(9deg) translateX(1px); }
 }
-/* Pillene. Stoffet er .knapp; her stend berre forma. */
-.kortlenkje, .hylletopp :where(.vinstre, .hogre) .knapp:not(.del) {
-  padding: 0.3rem 0.8rem; border-radius: 999px;
-}
 .hylletopp .vinstre .knapp { white-space: nowrap; }
 .vinstre .knapp.del {
-  padding: 0.15rem 0.7rem; border-radius: 6px; max-width: 24rem;
-  font-size: 1.1rem; font-style: italic; font-weight: 600;
+  max-width: 24rem; font-style: italic; font-weight: 600;
 }
 .vinstre .del > span {
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
@@ -125,9 +116,7 @@ a.namn:focus-visible {
   .her { flex-direction: column; align-items: center; line-height: 1.2; }
   .her .namn { font-size: 1.05rem; text-align: center; }
   /* 100 %: paa smale telefonar er det mindre rom enn 11rem. */
-  .vinstre .knapp.del {
-    font-size: 0.95rem; padding: 0 0.5rem; max-width: min(11rem, 100%);
-  }
+  .vinstre .knapp.del { max-width: min(11rem, 100%); }
   .hylletopp:not(:has(.framgang)) .teljing { display: none; }
 }
 
@@ -226,20 +215,12 @@ a.namn:focus-visible {
 }
 .mark-tabs ~ .tools { margin-top: 0; }
 .tools .letters { flex-wrap: wrap; margin: 0; }
-.tools .letters .knapp {
-  min-height: 44px; padding-inline: 1.1rem; font-size: 1rem;
-}
-/* Knappen syner bokstavane ein fær; den valde er vanleg. Like breide, so
-   ingen ting flyt paa seg. */
-.tools .letters .knapp { width: 6rem; line-height: 1.25; }
-.tools .letters [data-letters="fraktur"][aria-pressed="false"] {
-  font-family: var(--fraktur);
-}
-.tools .letters [data-letters="antiqua"] { font-family: var(--antiqua); }
+/* Knappen syner bokstavane ein fær. */
+.tools .letters [data-letters="fraktur"] { font-family: var(--fraktur); }
 .tools .letters [aria-pressed="true"] { --peikfarge: var(--papir); }
 .paragraph-form {
-  display: flex; align-items: center; gap: 0.3rem; min-height: 44px;
-  padding: 0 4px 0 1rem; font-size: 1rem; border-radius: 999px;
+  display: flex; align-items: center; gap: 0.3rem;
+  padding: 0 0 0 1rem; font-size: 1rem; border-radius: 1.375rem;
   border: 1px solid var(--linje); background: var(--papir);
   box-shadow: inset 0 2px 4px rgb(var(--skugge) / 0.2);
 }
@@ -249,36 +230,28 @@ a.namn:focus-visible {
 .paragraph-form:has([aria-invalid]) { --indigo: var(--feil); }
 /* 16px, elles zoomar telefonen inn paa feltet. */
 .paragraph-form input {
-  width: 3.4rem; padding: 0; border: 0; outline: 0; background: none;
+  width: 3.4rem; min-height: 0; padding: 0; border: 0; border-radius: 0;
+  outline: 0; background: none;
   font: 400 1rem/1.4 var(--antiqua); font-feature-settings: "lnum" 1;
   color: var(--blekk);
 }
 .paragraph-form input::placeholder { color: var(--blekk-mjuk); opacity: 1; }
-.paragraph-form .knapp {
-  width: 34px; height: 34px; padding: 0 0 3px; border-radius: 50%;
-  font: 1.2rem/1 var(--antiqua);
-}
+/* Knappen er enden av feltet, kant i kant. */
+.paragraph-form .knapp { margin: -1px; font: 1.2rem/1 var(--antiqua); }
 .paragraph-form .knapp::before { content: "›"; }
 .paragraph-form input:placeholder-shown + .knapp { visibility: hidden; }
-.contents :is(.knapperad, .utgaavor) .knapp {
-  min-height: 44px; padding-inline: 1rem; line-height: 1.4;
-}
 .innhaldsnav { margin: var(--heil) 0 0; }
 .contents .knapperad, .haldfram {
   display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1rem 0 0;
-}
-.knapperad .knapp, .haldfram .knapp {
-  padding: 0.3rem 0.85rem; border-radius: 999px; font-size: 1rem;
 }
 .haldfram { justify-content: center; }
 /* Byte: fleire val der eitt gjeld, i éi rad. */
 .byte { display: flex; }
 .byte .knapp {
-  padding: 0.35rem 0.8rem; border-radius: 0; margin-left: -1px;
-  white-space: nowrap;
+  border-radius: 0; margin-left: -1px; white-space: nowrap;
 }
-.byte .knapp:first-child { border-radius: 999px 0 0 999px; margin: 0; }
-.byte .knapp:last-child { border-radius: 0 999px 999px 0; }
+.byte .knapp:first-of-type { border-radius: 1.375rem 0 0 1.375rem; margin: 0; }
+.byte .knapp:last-of-type { border-radius: 0 1.375rem 1.375rem 0; }
 .byte .knapp[aria-current] {
   --eigen: var(--indigo); --peikfarge: var(--papir);
   --lepp: inset 0 1px 0 rgb(255 255 255 / 0.25),
@@ -483,10 +456,7 @@ a.namn:focus-visible {
 .folio .share {
   grid-column: 2; white-space: nowrap; font-variant-numeric: lining-nums;
 }
-.turn {
-  grid-row: 1; min-height: 44px; padding: 0.35rem 1.1rem 0.45rem;
-  border-radius: 22px; font: inherit; text-wrap: balance;
-}
+.turn { grid-row: 1; text-wrap: balance; }
 .turn[rel="prev"] { grid-column: 1; justify-self: start; }
 .turn[rel="next"] { grid-column: 3; justify-self: end; }
 .turn[rel="prev"]::before { content: "‹"; }
@@ -892,23 +862,18 @@ p.anvisning { padding-left: 2em; }
 .bokark.tvimaalt h2.tekst { margin-top: 0; }
 .bokark.tvimaalt h3.tekst { font-size: 0.9em; color: var(--blekk-mjuk); }
 .visval {
-  display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem;
-  margin: 0 0 var(--heil);
+  flex-wrap: wrap; justify-content: center; margin: 0 0 var(--heil);
 }
-.visval button {
-  padding: 0.3rem 1rem; font-family: var(--antiqua); font-size: 0.95rem;
-}
-/* Kvar knapp syner spaltone ein fær: tvo eller éi. Den valde er vanleg, og
-   like breid. */
-.visval button { min-width: 6.75rem; padding-inline: 0.4rem; }
-.visval button:not([aria-pressed="true"])::before {
+/* Kvar knapp syner spaltone ein fær: tvo eller éi. */
+.visval button { padding-inline: 0.8rem; }
+.visval button::before {
   --i: linear-gradient(currentColor 0 0);
   content: ""; flex: none; width: 9px; height: 12px; opacity: 0.85;
   background: var(--i) 0 0 / 9px 1.5px, var(--i) 0 3.5px / 7px 1.5px,
     var(--i) 0 7px / 9px 1.5px, var(--i) 0 10.5px / 6px 1.5px;
   background-repeat: no-repeat;
 }
-.visval [value="saman"]:not([aria-pressed="true"])::before {
+.visval [value="saman"]::before {
   width: 22px;
   background: var(--i) 0 0 / 9px 1.5px, var(--i) 0 3.5px / 7px 1.5px,
     var(--i) 0 7px / 9px 1.5px, var(--i) 0 10.5px / 6px 1.5px,
@@ -1051,6 +1016,13 @@ p.anvisning { padding-left: 2em; }
   .rift-rail {
   top: calc(var(--luft) + 1.6rem - 1.125rem); translate: 50%;
 }
+@media (pointer: coarse), (max-width: 700px) {
+  .riftpakke:has(> .riftinnhald > :is(.plator, .rift-leaf):first-child)
+    .rift-rail {
+    top: calc(var(--luft) + 1.6rem - 1.375rem);
+    translate: calc(50% - 6px); /* elles stend han utanfor skjermen */
+  }
+}
 [data-kjoen="hankjøn"], [data-kjoen="samkjøn"] { color: var(--kj-han); }
 [data-kjoen="hokjøn"] { color: var(--kj-ho); }
 [data-kjoen="inkjekjøn"] { color: var(--kj-inkje); }
@@ -1067,8 +1039,8 @@ p.anvisning { padding-left: 2em; }
   max-width: calc(100% - 1.8rem);
 }
 .fane {
-  flex: none; padding: 0.2rem 1rem 0.45rem; border: 0;
-  border-radius: 7px 7px 0 0; box-shadow: none; color: var(--blekk-mjuk);
+  flex: none; min-height: 0; padding: 0.2rem 1rem 0.45rem; border: 0;
+  border-radius: 8px 8px 0 0; box-shadow: none; color: var(--blekk-mjuk);
   font: italic 600 1.05rem/1.3 var(--antiqua);
   background: var(--card-behind);
 }
@@ -1084,12 +1056,12 @@ p.anvisning { padding-left: 2em; }
   position: absolute; top: calc(100% + 2px); right: 0; z-index: 3;
   display: grid; min-width: 9rem; padding: 0.25rem;
   background: var(--card); border: 1px solid var(--knappekant);
-  border-radius: 6px; box-shadow: 0 6px 18px rgb(0 0 0 / 0.22);
+  border-radius: 12px; box-shadow: 0 6px 18px rgb(0 0 0 / 0.22);
 }
 .resten[hidden], .fleire[hidden] { display: none; }
 .resten .fane {
   justify-content: flex-start; padding: 0.65rem 0.8rem; border: 0;
-  border-radius: 4px; background: none; text-align: left;
+  border-radius: 8px; background: none; text-align: left;
 }
 .midt {
   display: grid; grid-template-columns: 1.55fr 1fr; gap: 0.8rem 1.4rem;
@@ -1158,10 +1130,6 @@ p.anvisning { padding-left: 2em; }
     transparent 80%, rgb(0 0 0 / 0.35)), var(--board-wood), var(--board);
   box-shadow: 0 -7px 12px rgb(0 0 0 / 0.45), 0 14px 24px rgb(0 0 0 / 0.55);
 }
-.modulrad button {
-  font-family: var(--antiqua); font-size: 0.95rem;
-  padding: 0.3rem 0.85rem; border-radius: 999px;
-}
 .modulrad [aria-pressed="false"] .tal { color: var(--blekk-mjuk); }
 .modulrad .modular { display: contents; }
 .modulrad .skil { flex: 1; }
@@ -1187,7 +1155,6 @@ p.anvisning { padding-left: 2em; }
   .steg > .eske { padding-bottom: 0.35rem; }
   .plata { font-size: 1.12rem; }
   .modulrad { padding: 0.8rem 0.8rem 0.9rem; }
-  .modulrad button { font-size: 0.9rem; padding: 0.28rem 0.7rem; }
 }
 
 .fliser { display: grid; gap: 16px; align-content: start; }
@@ -1318,14 +1285,8 @@ p.anvisning { padding-left: 2em; }
   color: var(--blekk-mjuk);
 }
 .quote-steps span { min-width: 3.2em; text-align: center; }
-.quote-steps button {
-  width: 36px; height: 36px; padding: 0 0 0.2em; border-radius: 50%;
-  font: 400 1.5rem/1 var(--antiqua);
-}
+.quote-steps button { font: 400 1.5rem/1 var(--antiqua); }
 .quote-steps button[aria-disabled="true"] { opacity: 0.35; cursor: default; }
-@media (pointer: coarse) {
-  .quote-steps button { width: 44px; height: 44px; }
-}
 
 .rolletal { display: flex; gap: 1.5rem; margin: 0.5rem 0; }
 .rolletal dt {
@@ -1385,11 +1346,8 @@ p.anvisning { padding-left: 2em; }
 .val { display: grid; gap: 0.55rem; grid-template-columns: 1fr 1fr; }
 @media (max-width: 480px) { .val { grid-template-columns: 1fr; } }
 .svarval {
-  display: flex; align-items: center; gap: 0.6rem;
-  padding: 0.7rem 0.9rem; text-align: left;
-  justify-content: flex-start;
-  font-family: var(--antiqua); font-size: 1.1rem;
-  border-radius: 8px; --eigen: var(--stjerne);
+  display: flex; gap: 0.6rem; justify-content: flex-start;
+  text-align: left; --eigen: var(--stjerne);
 }
 .svarval .tast {
   font-size: 0.75rem; color: var(--blekk-mjuk);
@@ -1399,9 +1357,7 @@ p.anvisning { padding-left: 2em; }
 .svarval.rett { --eigen: var(--rett); color: var(--rett); }
 .svarval.feil { --eigen: var(--feil); color: var(--feil); }
 .sporsmaal.tomt { text-align: center; }
-.sporsmaal.tomt .knapp {
-  margin-top: 0.5rem; padding: 0.35rem 0.9rem; border-radius: 999px;
-}
+.sporsmaal.tomt .knapp { margin-top: 0.5rem; }
 
 .stjerneblink {
   position: absolute; left: 50%; top: 40%;

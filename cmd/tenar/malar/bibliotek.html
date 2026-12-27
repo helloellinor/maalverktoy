@@ -309,7 +309,7 @@
 {{end}}
 
 {{define "visval"}}
-<form class="visval" method="post" role="group" aria-label="Vising"
+<form class="visval byte" method="post" role="group" aria-label="Vising"
       action="{{veg "/bok/%s/vising" .B.Id}}">
   <input type="hidden" name="nr" value="{{.Nr}}">
   {{- range .Val}}
