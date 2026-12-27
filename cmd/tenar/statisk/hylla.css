@@ -150,6 +150,36 @@
 .index .byte .knapp {
   flex: 1 1 auto; padding: 0.3rem 0.4rem; font: 0.95rem/1.4 var(--antiqua);
 }
+/* Vali syner seg sjølve: kvar drakt i sitt papir, med ei rand av sitt eige
+   skrivebord, og kvar vising med ei liti teikning. Det valde er vanleg,
+   for det syner sida. Breidd og høgd er dei same valt og uvalt, so ingen
+   ting flyt paa seg. */
+#modes .knapp:not([aria-pressed="true"]) {
+  background-image: linear-gradient(var(--skrivebord) 0 0);
+  background-position: bottom; background-size: 100% 3px;
+  background-repeat: no-repeat;
+  --lepp: inset 0 1px 0 var(--lepp-ljos);
+}
+#modes, #visingar { flex-wrap: wrap; }
+#visingar .knapp { flex: 1 1 4.5rem; padding-inline: 0.2rem; }
+#visingar [data-vis="covers"] { flex-basis: 5.3rem; }
+#visingar .knapp:not([aria-current])::before {
+  --i: linear-gradient(currentColor 0 0);
+  content: ""; flex: none; width: 18px; height: 14px; opacity: 0.85;
+  background: var(--i) 0 100% / 2px 9px, var(--i) 4px 100% / 2px 13px,
+    var(--i) 8px 100% / 2px 11px, var(--i) 12px 100% / 2px 14px,
+    var(--i) 16px 100% / 2px 10px;
+  background-repeat: no-repeat;
+}
+#visingar [data-vis="covers"]:not([aria-current])::before {
+  background: var(--i) 0 0 / 8px 13px, var(--i) 10px 0 / 8px 13px;
+  background-repeat: no-repeat;
+}
+#visingar [data-vis="liste"]:not([aria-current])::before {
+  background: var(--i) 0 1px / 16px 2px, var(--i) 0 6px / 12px 2px,
+    var(--i) 0 11px / 14px 2px;
+  background-repeat: no-repeat;
+}
 #sound {
   align-self: flex-start; margin-top: 12px; padding: 0.3rem 1rem;
   border-radius: 999px; font: 0.95rem/1.4 var(--antiqua);

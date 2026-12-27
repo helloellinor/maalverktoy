@@ -143,7 +143,8 @@
    for lesarvalet. Ljos maa staa ein gong til av same grunn - ho skal slaa
    maskinvalet naar lesaren har bede om ljost paa ei mørk maskin.
    Hald dei fire listene i same rekkjefylgje; det er einaste vernet mot at
-   dei glid frå kvarandre. */
+   dei glid frå kvarandre. Knappen til ei drakt (data-tema) ber fargane
+   hennar, so han syner kva han gjer. */
 @media (prefers-color-scheme: dark) {
   :root {
     --papir: #2C251A; --skrivebord: #261812;
@@ -161,7 +162,7 @@
     --wool: #33201B; --wool-band: #6B5A41; --wool-line: #1F1310;
   }
 }
-:root[data-theme="dark"] {
+:is(:root[data-theme="dark"], [data-tema="dark"]) {
   --papir: #2C251A; --skrivebord: #261812;
   --blekk: #EADFCB; --blekk-mjuk: #CBBD9F; --indigo: #A9B6E2;
   --linje: #413626; --uthev: #362E21;
@@ -176,7 +177,7 @@
   --glow: 0.55; --pool: 0.16; --dim: 0.36;
   --wool: #33201B; --wool-band: #6B5A41; --wool-line: #1F1310;
 }
-:root[data-theme="light"] {
+:is(:root[data-theme="light"], [data-tema="light"]) {
   --papir: #FBF6EB; --skrivebord: #A58462;
   --blekk: #1F1913; --blekk-mjuk: #5B5043; --indigo: #2B3A67;
   --linje: #E5DBC6; --uthev: #F1E8D6;
@@ -192,7 +193,7 @@
   --wool: #C8B596; --wool-band: #8E3B2C; --wool-line: #F3E9D3;
 }
 /* Midt imillom: gulna papir paa brunt tre. Han finst berre som val. */
-:root[data-theme="ivory"] {
+:is(:root[data-theme="ivory"], [data-tema="ivory"]) {
   --papir: #F4E8CF; --skrivebord: #56382A;
   --blekk: #2A2017; --blekk-mjuk: #5E4E3B; --indigo: #2B3A67;
   --linje: #DDCBA6; --uthev: #EADDC0;
