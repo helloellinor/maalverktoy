@@ -88,17 +88,22 @@ const Aartavla = "aar.txt"
 
 // Rettetavla er fila attmed bøkene med det som er galt i sjølve filene:
 //
-//	filnamn utan ending | tittel | forfattar | aar | maal | samling
+//	filnamn utan ending | tittel | forfattar | aar | maal | samling |
+//	stavemaate
 //
 // Ei tom ruta let det som stend i boki vera, og rutone sist kann ein
 // lata vera aa skriva. Maalet er ein kode: «nn», «nb», «en», eller «da»
 // for dansk og for norsk i den gamle danske stavingi. Samlingi er
 // hylla boki stend paa, med namnet slik det skal lesast. Tvo forfattarar
-// er skrivne «A & B».
+// er skrivne «A & B». Stavemaaten er «old» eller «new», naar teksti
+// ikkje svarar rett sjølv.
 const Rettetavla = "books.txt"
 
 // Retting er det som skal gjelda i staden for det boki sjølv segjer.
-type Retting struct{ Tittel, Forfattar, Aar, Maal, Samling string }
+type Retting struct {
+	Tittel, Forfattar, Aar, Maal, Samling string
+	Spelling                              string // «old», «new» eller tomt
+}
 
 // Rett set rettingane inn i boki. Maalet er ikkje med: Bok.Maal er merket
 // i fili, og den som reknar ut maalet, lyt sjaa baae.
@@ -164,15 +169,16 @@ func lesRettingar(sti string) (map[string]Retting, error) {
 			f[i] = rein(f[i])
 		}
 		n := len(f)
-		f = append(f, "", "", "", "", "")
-		if n < 2 || n > 6 || f[0] == "" ||
+		f = append(f, "", "", "", "", "", "")
+		if n < 2 || n > 7 || f[0] == "" ||
 			f[3] != "" && !reAar.MatchString(f[3]) ||
-			f[4] != "" && !reMaal.MatchString(f[4]) {
+			f[4] != "" && !reMaal.MatchString(f[4]) ||
+			f[6] != "" && f[6] != "old" && f[6] != "new" {
 			return errors.New("vil ha " +
 				"«namn | tittel | forfattar | aar | " +
-				"maal | samling»")
+				"maal | samling | old/new»")
 		}
-		ut[f[0]] = Retting{f[1], f[2], f[3], f[4], f[5]}
+		ut[f[0]] = Retting{f[1], f[2], f[3], f[4], f[5], f[6]}
 		return nil
 	})
 	return ut, err

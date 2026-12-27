@@ -75,7 +75,7 @@ goes away once Nøklar has taken over.
 
     GET /api/v1/library        [{id, kind, title, author, lang, year,
                                  collection, genre, work, edition,
-                                 shown, rev, bytes}]
+                                 oldSpelling, shown, rev, bytes}]
     GET /api/v1/books/{id}.zip ETag = rev
         book.json              the book, with
                                parts:[{id, title, kind, section, partPage}]
@@ -109,6 +109,21 @@ of the mark: `"2026-12-26T21:14:03+01:00"`. Many books were read long before
 they were marked, so never show it as the day the book was read. It is not in
 `book.json`. The mark is made with `read.set` in the log, and goes for one
 edition; the web shows the work as read when any edition is.
+
+`oldSpelling` is true when the text is in an older spelling than today's:
+Norwegian in the old Danish spelling, Landsmål, Riksmål, and older Bokmål
+and Nynorsk. It is left out otherwise, and is in `book.json` too. An old form
+can be another word in today's dictionaries (`sig`, `bog`), so for such a book
+ask the library first, and the dictionaries on the phone only without a
+connection. It says nothing about the language: a book in today's Danish has
+`lang` `da` and no `oldSpelling`, and its words are not in the Norwegian
+dictionaries either. A server from before the field sends it for no book; one
+that has it sends it for every play and for the grammar.
+
+The text decides, not the year, which is often that of the work: words are
+counted that today's spelling does not have (`cmd/tenar/oldspelling.go`). A
+book with a few of them is taken as new, and the log says so (`spelling:`). A
+line in `books.txt` goes before the count.
 
 `bytes` is about how big the package is. The zip has no pictures.
 
@@ -270,7 +285,8 @@ The EPUBs lie in a folder. Two hand-made files beside them put right what
 the books say about themselves; both stay out of git, as the books do.
 
     aar.txt      file name, a space, year
-    books.txt    file name | title | author | year | language | collection
+    books.txt    file name | title | author | year | language | collection |
+                 spelling
 
 The file name is without its ending. An empty field leaves things as
 they are, and `#` begins a comment. The language is a code; `da` is also
@@ -278,7 +294,8 @@ for Norwegian in the old Danish spelling, which is otherwise found from
 the text (`af`, where later books have `av`). Where the files spell one
 author in two ways, choose a spelling here; initials (`J.K.`) are spaced
 alike without it. The collection is the shelf the book stands on in the
-library, named as it should read; without one, the language decides.
+library, named as it should read; without one, the language decides. The
+spelling is `old` or `new`, for a book where the text is judged wrongly.
 
 **The language belongs to the edition.** Each file is one edition with a
 `lang` of its own, so a work can stand on the shelf in Danish as it was

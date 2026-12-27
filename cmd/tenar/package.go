@@ -37,6 +37,8 @@ type pakkehovud struct {
 	Byte  int    `json:"bytes"` // pakka utan uppslagi, um lag
 	// Former er formene i boki, sorterte, fire byte kvar (formtal).
 	Former []byte `json:"forms"`
+	// OldWords er kor mange av 10 000 ord som er i gamal staving.
+	OldWords float64 `json:"oldWords,omitempty"`
 }
 
 // pakkar held hovudi til dei bøkene som ikkje er i katalogen. Dei er
@@ -232,6 +234,7 @@ func pakkehovudet(m *bok.Bok, form []ordform) (h pakkehovud, err error) {
 		z.Write(f)
 	}
 	z.Close()
+	h.OldWords = oldWords(m)
 	h.Merke = hex.EncodeToString(sum.Sum(nil)[:8])
 	// Zip legg til namni paa filene, og book.json nemner alle delane.
 	h.Byte = int(n) + 400 + 160*len(filer)
@@ -254,7 +257,8 @@ func (b *Bibliotek) bokpost(id string) (*bokpost, error) {
 	b.egne.vent() // hylla lyt vera full, so rev ikkje skifter etterpaa
 	if o := b.egne.syn(id); o != nil {
 		p = bokpost{Id: id, Kind: "book", Title: o.Hovud.Tittel,
-			Author: namnFram(o.Hovud.Forfattar), Lang: o.Maal}
+			Author: namnFram(o.Hovud.Forfattar), Lang: o.Maal,
+			OldSpelling: o.OldSpelling}
 		p.Year, _ = strconv.Atoi(o.Hovud.Aar)
 		h = o.Pakka
 	} else {
@@ -267,6 +271,10 @@ func (b *Bibliotek) bokpost(id string) (*bokpost, error) {
 		var err error
 		if h, err = b.gøymtHovud(m); err != nil {
 			return nil, err
+		}
+		p.OldSpelling, _ = isOldSpelling(m.Maal, h.OldWords)
+		if m.Slag == "play" || m.Slag == "grammar" {
+			p.OldSpelling = true // kor stutt stykket enn er
 		}
 	}
 	if bk := b.anyBook(id); bk != nil {
@@ -319,8 +327,8 @@ func (b *Bibliotek) reknHovud() {
 var orddeling = map[string]string{"da": "da", "nn": "nn", "nb": "nb"}
 
 // pakka set pakka med boki. Berre den som hentar henne, treng det;
-// merket veit bokpost.
-func (b *Bibliotek) pakka(m *bok.Bok, rev string) ([]byte, error) {
+// merket og stavemaaten veit bokpost (p).
+func (b *Bibliotek) pakka(m *bok.Bok, p *bokpost) ([]byte, error) {
 	type delhovud struct {
 		Id     string `json:"id"`
 		Tittel string `json:"title"`
@@ -331,11 +339,14 @@ func (b *Bibliotek) pakka(m *bok.Bok, rev string) ([]byte, error) {
 	}
 	hovud := struct {
 		*bok.Bok
-		Format int        `json:"format"`
-		Rev    string     `json:"rev"`
-		Hyph   string     `json:"hyph,omitempty"`
-		Delar  []delhovud `json:"parts"`
-	}{Bok: m, Format: 1, Rev: rev, Hyph: orddeling[m.Maal]}
+		Format int    `json:"format"`
+		Rev    string `json:"rev"`
+		Hyph   string `json:"hyph,omitempty"`
+		// Den same som i lista.
+		OldSpelling bool       `json:"oldSpelling,omitempty"`
+		Delar       []delhovud `json:"parts"`
+	}{Bok: m, Format: 1, Rev: p.Rev, Hyph: orddeling[m.Maal],
+		OldSpelling: p.OldSpelling}
 	delar, err := delfiler(m)
 	if err != nil {
 		return nil, err
