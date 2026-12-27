@@ -194,6 +194,13 @@ func (d *Del) labelHeadings(section string) {
 		if h.Nivaa == 1 || isPartHeading(text, next) {
 			h.Nivaa, first, section = 1, true, text
 			h.Label, h.Opening = partHeading(text)
+			if d.PartPage {
+				// Sida hev berre bolken: merket, og namnet hans.
+				h.Opening = &Opening{Part: true, Over: h.Label}
+				bb[1].Label = next
+				bb[1].Opening = &Opening{Part: true, Title: next}
+				return
+			}
 			h, text, bb = bb[1], next, bb[1:]
 		}
 	} else if h.Nivaa == 1 || partNumber(text) > 0 {
