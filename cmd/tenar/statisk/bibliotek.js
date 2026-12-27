@@ -97,14 +97,22 @@
 
   // stad er kvar i boki ordet stend (ordstad); han segjer tenaren kva
   // setning han skal lesa.
-  function ordAdr(ord, maal, stad) {
+  function ordAdr(ord, maal, stad, bok) {
     return veg("/ord?ord=" + encodeURIComponent(ord) + "&bok=" +
-      encodeURIComponent(BOK) + (maal ? "&maal=" + maal : "") + stad);
+      encodeURIComponent(bok) + (maal ? "&maal=" + maal : "") + stad);
+  }
+
+  // bokVed er boki flata høyrer til. Umsetjingi i den andre spalta er ei
+  // onnor bok enn sida (saman.js).
+  function bokVed(flate) {
+    var s = flate.closest(".other");
+    return s ? s.dataset.book : BOK;
   }
 
   // maalVed gjev maalet der flata stend, naar det er eit anna enn boki er
   // paa: ei sida av eit strofepar, eller eit heilt kapittel.
   function maalVed(flate) {
+    if (flate.closest(".other")) return "";
     var s = flate.closest(".strofepar .side, main[data-lang]");
     return s ? s.lang : "";
   }
@@ -374,9 +382,9 @@
   }
   function smal() { return innerWidth < 600; }
 
-  function sogaAdr(ord, maal, sitat) {
+  function sogaAdr(ord, maal, sitat, bok) {
     return veg("/soga?ord=" + encodeURIComponent(ord) + "&bok=" +
-      encodeURIComponent(BOK) + (maal ? "&maal=" + maal : "") +
+      encodeURIComponent(bok) + (maal ? "&maal=" + maal : "") +
       (sitat ? "&quotes=1" : ""));
   }
 
@@ -814,10 +822,23 @@
     leggFliser();
   }
 
+  // peek syner avsnittet paa det andre maalet i gapet (saman.js).
+  function peek(knapp) {
+    var nummer = tal;
+    Saman.peek(u.data.blokk).then(function (p) {
+      if (nummer !== tal || !innhald || !p) return;
+      innhald.querySelector(".modulrad").after(p);
+      knapp.remove();
+      document.dispatchEvent(new Event("jump"));
+      p.scrollIntoView({ block: "nearest" });
+    }).catch(function () {});
+  }
+
   function paaKlikk(e) {
     var b = e.target.closest("button");
     if (!b || !u) return;
-    if (b.dataset.modul) veksle(b.dataset.modul);
+    if ("peek" in b.dataset) peek(b);
+    else if (b.dataset.modul) veksle(b.dataset.modul);
     else if (b.dataset.fane) byteFane(+b.dataset.fane);
     else if (b.classList.contains("fleire")) vekslFaner(b);
     else if (b.dataset.maalval) {
@@ -900,8 +921,9 @@
 
   // blokkAv er den varige id-en til blokki ordet stend i.
   function blokkAv(flate) {
-    var b = flate.closest("[data-b]") || flate.closest(".oppsett") || flate;
-    return b.dataset.b || b.id;
+    var b = flate.closest("[data-b], [data-other]") ||
+      flate.closest(".oppsett") || flate;
+    return b.dataset.b || b.dataset.other || b.id;
   }
 
   function trykkOrd(e, flate, funne) {
@@ -921,7 +943,9 @@
       tekst = flate.matches("td") ? radtekst(flate)
         : setningAv(flate, funne.range);
     }
-    var ord = funne.ord, maal = maalVed(flate);
+    var other = flate.closest(".other");
+    if (other) del = other.dataset.page - 1;
+    var ord = funne.ord, maal = maalVed(flate), bok = bokVed(flate);
     var stad = ordstad(flate, funne);
     var r = opna({ range: funne.range },
       '<div class="plator"><div class="ordet"><div class="hode">' +
@@ -933,6 +957,9 @@
       "Lag kort</button>" +
       (nr ? '<button type="button" class="kortknapp" ' +
         'data-kort="replikk">Kort av replikken</button>' : "") +
+      (window.Saman && Saman.narrow() ? '<button type="button" ' +
+        'class="kortknapp" data-peek>' + esc(Saman.name) + "</button>"
+        : "") +
       "</div>" + '<div class="fliser i-gapet"></div>');
     if (!r) return;
     var nummer = ++tal;
@@ -943,7 +970,7 @@
     tale.selectNodeContents(flate);
     u = { maler: {}, klassa: "", soga: null, ordFerdig: false,
       sogaFerdig: false, range: funne.range, tale: tale,
-      data: { bok: BOK, del: del, nr: nr, ord: ord, tekst: tekst,
+      data: { bok: bok, del: del, nr: nr, ord: ord, tekst: tekst,
         blokk: blokkAv(flate), rolle: replikk &&
           replikk.querySelector(".talar").dataset.rolle } };
     innhald.addEventListener("click", paaKlikk);
@@ -955,7 +982,7 @@
         .then(function (html) { mottak(html, nummer, false, true); })
         .catch(function () {});
     }
-    u.adr = ordAdr(ord, maal, stad);
+    u.adr = ordAdr(ord, maal, stad, bok);
     tekstAv(u.adr).then(function (html) {
       mottak(html, nummer, false);
     }).catch(function () {
@@ -966,7 +993,7 @@
     });
     // Wikiquote er treg: fyrst alt det andre, so sitati derifraa.
     var soga = function (sitat) {
-      tekstAv(sogaAdr(ord, maal, sitat)).then(function (html) {
+      tekstAv(sogaAdr(ord, maal, sitat, bok)).then(function (html) {
         mottak(html, nummer, true);
         if (!sitat && nummer === tal && u && u.sitatVentar) soga(true);
       }).catch(function () {
@@ -1085,10 +1112,10 @@
     if (!flate) return;
     var funne = under(flate, e.clientX, e.clientY);
     if (!funne || funne.full) return;
-    var maal = maalVed(flate);
-    tekstAv(ordAdr(funne.ord, maal, ordstad(flate, funne)))
+    var maal = maalVed(flate), bok = bokVed(flate);
+    tekstAv(ordAdr(funne.ord, maal, ordstad(flate, funne), bok))
       .catch(function () {});
-    tekstAv(sogaAdr(funne.ord, maal)).catch(function () {});
+    tekstAv(sogaAdr(funne.ord, maal, false, bok)).catch(function () {});
   });
 
   // ---- Visingi av ei tvimaalt bok -----------------------------------

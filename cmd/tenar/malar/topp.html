@@ -9,8 +9,25 @@
   <span class="vinstre">{{template "home" .Home}}
     {{- if .Kjelde}}{{template "back" listName}}{{end}}</span>
   {{- if .Spine}}{{template "spine" .}}{{end}}
-  <span class="hogre">{{template "kortlenkje" .Forfalne}}</span>
+  <span class="hogre">
+    {{- with .Other}}{{template "pair-button" .}}{{end}}
+    {{- template "kortlenkje" .Forfalne}}</span>
 </nav>
+{{- end}}
+
+{{/* The book beside its translation (saman.js). The button says what it
+     gives: the columns, or the one language to go back to; on a phone the
+     other language. */}}
+{{define "pair-button"}}
+<button type="button" class="knapp {{.Class}}" data-columns="{{.On}}"
+        data-own="{{.Own}}" data-other="{{.Lang}}" data-book="{{.Id}}"
+        data-name="{{.Name}}" data-url="{{veg .Url}}"
+        data-save="{{veg .Save}}"><span class="wide">{{.Wide}}</span><span
+  class="narrow">{{.Name}}</span></button>
+{{- end}}
+
+{{define "besides"}}
+<template class="besides" data-rows="{{.Rows}}">{{.Text}}</template>
 {{- end}}
 
 {{/* Er det trongt, stend pili aaleine; namnet er der for skjermlesaren. */}}

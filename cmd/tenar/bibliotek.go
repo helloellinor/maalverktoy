@@ -94,6 +94,7 @@ type Bibliotek struct {
 	history flights
 	ahead   *aheadWords // ordi i bøkene ein tek med (ahead.go)
 	vising  *visingar   // korleis kvar tvimaalt bok vert synt
+	pairs   pairs       // books beside their translation (pairs.go)
 	plass   *leseplassar
 	pakkar  *pakkar // bokpakkone til /api/v1 (package.go)
 	// dictionaries go to the phone whole (dictionaries.go), nil: none

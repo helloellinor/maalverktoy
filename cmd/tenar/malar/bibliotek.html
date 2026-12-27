@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="{{veg "/statisk/pronounce.css"}}">
 <link rel="stylesheet" href="{{veg "/statisk/highlights.css"}}">
 <link rel="stylesheet" href="{{veg "/statisk/read.css"}}">
+<link rel="stylesheet" href="{{veg "/statisk/saman.css"}}">
 {{template "fraakopla"}}
 {{end}}
 
@@ -389,6 +390,10 @@
 {{- /* Notone som stend i eit anna kapittel, til rifta. */}}
 {{- with .Notar}}
 <template class="notar">{{.}}</template>
+{{- end}}
+{{- with .Topp.Other}}
+{{- if .On}}{{template "besides" .}}{{end}}
+<script src="{{veg "/statisk/saman.js"}}" defer></script>
 {{- end}}
 <script src="{{veg "/statisk/rift.js"}}" defer></script>
 <script src="{{veg "/statisk/plass.js"}}" defer></script>

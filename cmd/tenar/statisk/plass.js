@@ -96,10 +96,13 @@
 
   function staden() {
     var b = brok();
-    var blokker = blokkene(), i = fyrsteSynt(blokker);
+    var blokker = blokkene(), i = fyrsteSynt(blokker), e = blokker[i];
+    // I tvo spaltor (saman.js) gjeld blokki i boki sjølv.
+    var par = window.Saman && arket().matches(".saman");
+    if (par) e = Saman.at(e, under() + 30);
     return new URLSearchParams({ bok: bok, del: del, brok: b.toFixed(4),
-      merke: b === 0 ? "" : blokker[i].id || "b" + i,
-      blokk: blokker[i].dataset.b || blokker[i].id,
+      merke: b === 0 ? "" : e.id || (par ? "" : "b" + i),
+      blokk: e.dataset.b || e.id,
       nr: nummer(blokker, i) });
   }
 
@@ -230,6 +233,8 @@
     var e = m ? arket() && blokkene()[+m[1]]
       : /^a\d+\.b\d+$/.test(h) &&
         document.querySelector('[id="' + h + '"],[data-b="' + h + '"]');
+    // Ei blokk i bitar hev ingi rute sjølv (saman.js).
+    if (e && e.matches(".cut")) e = e.firstElementChild;
     if (e) {
       jumping = Date.now() + 600;
       e.scrollIntoView({ block: "start" });

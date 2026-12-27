@@ -94,6 +94,10 @@ func (b *Bibliotek) medliste(id string) (*medliste, error) {
 		}
 	}
 	m.Sidor = append(m.Sidor, "/marks/"+id)
+	if links := b.pairPages(id); links != nil {
+		// Taken along again when the translation is ready.
+		m.Sidor, m.Rev = append(m.Sidor, links...), m.Rev+"-saman"
+	}
 	return m, nil
 }
 

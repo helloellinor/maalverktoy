@@ -279,6 +279,41 @@ and a number is never given twice. The part in an id is where the block
 was first seen; ask the book where it is now. Parts are only numbered:
 their ids may move.
 
+### Side by side
+
+Two editions of a work in different languages can be read side by side. The
+web does it: the server pairs the paragraphs (`internal/pair`), and
+`cmd/tenar/statisk/saman.js` shows them. **The package does not have the
+pairs yet.** This is the shape they will have when a phone wants them, as a
+file of its own, so a reader that does not know it is not disturbed:
+
+    pairs.json    {"book": "naive-super", "rev": "…",
+                   "rows": [{"a": ["a4.b2"], "b": ["a5.b2"]},
+                            {"a": ["a4.b3", "a4.b4"], "b": ["a5.b3"],
+                             "steps": [[1, 0, 0, 41]]}, …]}
+
+- `book` is the other edition, and `rev` the one the rows were made for.
+  When the phone has another `rev` of it, the rows still hold, for block ids
+  never change, but `steps` may be some letters off: leave them out.
+- `rows` are in reading order. `a` is blocks in this book, `b` blocks in
+  the other that say the same. One of them is left out when the other
+  edition has nothing there. Neither the pages before and after the text
+  (`kind` on the part), notes nor breaks are in any row.
+- A row may have up to 14 blocks on one side. `steps` are the places inside
+  it where both sides start on the same thing again: the block in `a` (from
+  0) and the offset in its text, and the same for `b`. The start of the row
+  is a step too, and is not in the list. A step holds whole blocks, or a
+  piece of one block, never a piece together with another block.
+- The text is not in the file. A phone needs both books to show both
+  languages without a connection.
+- The rows are made by machine, and about one in fifty is wrong by a
+  paragraph. The next rows are right again.
+
+A phone has no room for columns. There a word that is looked up can show its
+paragraph in the other language: find the block in `a`, take the steps it is
+in, and show the same steps of `b`. To turn the whole page over, open the
+other book at the first block of the row the reader is in.
+
 ### The reader's own books
 
 The EPUBs lie in a folder. Two hand-made files beside them put right what

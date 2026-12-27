@@ -1238,6 +1238,11 @@
     send(events);
     refresh();
   });
+  // Spaltone er sette eller tekne burt (saman.js).
+  document.addEventListener("columns", () => {
+    letGo();
+    draw();
+  });
   document.addEventListener("rift", () => {
     stack();
     paint();
