@@ -29,20 +29,24 @@ type wordHistory struct {
 // 1: kvar ordklassa er spurd um etter sitt eige grunnord, og «nom.» er
 // ikkje eit norrønt ord.
 // 2: danske pronomen hev formene sine («min, mit, mine»).
-const historyEdition = 2
+// 3: dei andre formene er med («jenten» og «jenta»).
+const historyEdition = 3
 
 // whole segjer um me kann bruka svaret utan aa spyrja att.
 func (h *wordHistory) whole() bool {
 	return !h.Late && h.Edition == historyEdition
 }
 
-// lift segjer at eit svar av utgaava 1 er godt nok: 2 er berre ny for dei
-// danske pronomeni, og resten skal ikkje hentast att.
+// lift segjer at eit gamalt svar er godt nok: 2 er berre ny for dei danske
+// pronomeni, og 3 for ord som hev endingar. Resten skal ikkje hentast att.
 func (h *wordHistory) lift(heads map[string]danishHead) {
 	_, pronoun := heads["pronomen"]
 	_, determiner := heads["determinativ"]
 	if h.Edition == 1 && !pronoun && !determiner {
-		h.Edition = historyEdition
+		h.Edition = 2
+	}
+	if h.Edition == 2 && len(h.Endings) == 0 {
+		h.Edition = 3
 	}
 }
 
@@ -75,6 +79,8 @@ type lineEnding struct {
 	Lang   string   `json:"lang,omitempty"`
 	Text   string   `json:"text"`  // «-en, -ar, -ane»
 	Forms  []string `json:"forms"` // «dag, dagen, dagar, dagane»
+	// Alt[i] er dei andre maatane aa skriva Forms[i] paa.
+	Alt [][]string `json:"alt,omitempty"`
 }
 
 // withoutOthers tek burt danske endingar av eit anna ord fraa eit gøymt
@@ -117,7 +123,8 @@ func historyOf(s Soga) *wordHistory {
 		if text == "" {
 			continue
 		}
-		e := lineEnding{Text: text, Forms: t.Former, Lang: t.Lang}
+		e := lineEnding{Text: text, Forms: t.Former, Alt: t.Alt,
+			Lang: t.Lang}
 		e.Class, e.Gender = splitClass(t.Klassa)
 		h.Endings = append(h.Endings, e)
 	}

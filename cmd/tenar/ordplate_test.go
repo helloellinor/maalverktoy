@@ -71,7 +71,10 @@ func TestEndingsKnowTheirWord(t *testing.T) {
 		{Klassa: "namnord", Former: []string{"gvik", "gviken", "gvikar"}},
 		{Klassa: "gjerningord",
 			Former: []string{"å gvika", "gvikar", "gvika"}},
-		{Klassa: "biord", Former: []string{"gvo"}}}}
+		{Klassa: "biord", Former: []string{"gvo"}},
+		{Klassa: "namnord · hokjøn",
+			Former: []string{"gvinte", "gvinten", "gvinter"},
+			Alt:    [][]string{{}, {"gvinta"}, {}}}}}
 	mal := template.Must(template.New("").Funcs(template.FuncMap{
 		"veg": base("").veg, "rom": func(s string) string { return s },
 		"skil":    func(any) string { return "" },
@@ -87,6 +90,8 @@ func TestEndingsKnowTheirWord(t *testing.T) {
 		`data-endingar="gjerningord" data-base="gvika" ` +
 			`data-whole="gvika, gvikar, gvika">-r, –<`,
 		`data-endingar="biord" data-base="gvo" data-whole=""><`,
+		`data-endingar="namnord · hokjøn" data-base="gvinte" ` +
+			`data-whole="gvinte, gvinten/gvinta, gvinter">-en/-a, -er<`,
 	} {
 		if !strings.Contains(got, want) {
 			t.Errorf("vantar %s i\n%s", want, got)
@@ -110,7 +115,7 @@ func TestShortFormsInTables(t *testing.T) {
 		t.Fatal(err)
 	}
 	b := boygning(m)
-	b.Former, b.Lang = b.lead("jente")
+	b.Former, b.Alt, b.Lang = b.lead("jente")
 	if e := b.Endingar(); e != "-a, -er" || b.Lang != "nynorsk" {
 		t.Errorf("framsida: %q, %s", e, b.Lang)
 	}

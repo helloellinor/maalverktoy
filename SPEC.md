@@ -384,7 +384,7 @@ the whole copyright page.
      "chain":[{lang, word, sense}],
      "origins":[{class, gender, word,
                  "chain":[{lang, word, sense, time, weak}]}],
-     "endings":[{class, gender, lang, text, forms[]}],
+     "endings":[{class, gender, lang, text, forms[], alt[][]}],
      "late":true}
     {"dict":"ibsen", "form":"xyz", "miss":true}
 
@@ -448,6 +448,24 @@ language `lang`. A final `-e` gives way to the ending: `kvinne` has `-a, -er,
 -ene`. A form is whole in `text` only when the stem changes, as in `-a,
 bøker, bøkene`, and `–` is a form like the base. Pronouns and
 determiners are always whole: `min` has `mi, mitt, mine`.
+
+`alt` has the other ways to write each form: `alt[i]` is a list for
+`forms[i]`, `[]` when there are none. It is as long as `forms`, and left out
+when no form has any. `jente` in Bokmål:
+
+    "text":"-en/-a, -er, -ene",
+    "forms":["jente", "jenten", "jenter", "jentene"],
+    "alt":[[], ["jenta"], [], []]
+
+`forms` is as it was before `alt` came. `alt` has all that the web's table
+shows after «òg», and that is more than other spellings: the first row of an
+adjective has its gender and plural (`fint`, `fine`), the superlative its
+definite form (`finaste`), and a word that is written the same may be mixed
+in (`boker`, of another `bok`). So don't make the line beside the word from
+it: `text` has only the word's own, after a slash. With more than two ways in
+one place, or more than 40 characters in all, `text` has only `forms`. An
+answer from before `alt` is `late`, so asking again when someone touches the
+word brings it.
 
 `text` only makes sense beside its own `forms[0]`: `-en` of `snik` is wrong
 beside `snig`, and a Danish book may have `snig` on the card and only the

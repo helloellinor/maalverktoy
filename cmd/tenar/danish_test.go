@@ -253,6 +253,10 @@ func TestDanishFormsAreOfTheWord(t *testing.T) {
 			[]SogaTabell{table("namnord", da, [][]string{{"flå", "flås"}},
 				[][]string{{"flåen", "flåsen"}})},
 			"dansk: flås flåsen"},
+		{"the first of two", "namnord", "flå", nil,
+			[]SogaTabell{table("namnord", da, [][]string{{"flå", "flås"}},
+				[][]string{{"flåen", "flåsen", "flåene"}})},
+			"dansk: flå flåen +flåene"},
 		{"old spelling", "namnord", "flaas", nil,
 			[]SogaTabell{table("namnord", da, [][]string{{"flå", "flås"}},
 				[][]string{{"flåen", "flåsen"}})},
@@ -285,8 +289,12 @@ func TestDanishFormsAreOfTheWord(t *testing.T) {
 				soga: Soga{Boygning: c.danish}}})
 		got := []string{}
 		for _, b := range s.Boygning {
-			got = append(got, b.Spaltor[0]+": "+
-				strings.Join(fyrsteFormer(b.Radar, 0), " "))
+			first, alt := formsOf(b.Radar, 0)
+			line := b.Spaltor[0] + ": " + strings.Join(first, " ")
+			for _, a := range slices.Concat(alt...) {
+				line += " +" + a
+			}
+			got = append(got, line)
 		}
 		if strings.Join(got, "; ") != c.want {
 			t.Errorf("%s: %q, want %q", c.name, got, c.want)

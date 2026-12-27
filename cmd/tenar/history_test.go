@@ -163,7 +163,37 @@ func TestRefusedHistoryKeepsTheOld(t *testing.T) {
 	}
 }
 
-// Edition 2 is new for Danish pronouns only. The rest is not asked again.
+// The library sends every way to write a form, beside the usual one.
+func TestAlternativesInTheAnswer(t *testing.T) {
+	var svar sogaSvar
+	if err := json.Unmarshal([]byte(`{"ord":"gvest","matriser":[
+		{"klassa":"namnord","kolonnor":[{"maal":"nynorsk"}],"radar":[
+		{"namn":"eintal ubunde","bolk":"bøygning","ruter":[
+			{"tekst":"gvest"}]},
+		{"namn":"eintal bunde","bolk":"bøygning","ruter":[
+			{"tekst":"gvesten"}]},
+		{"namn":"fleirtal ubunde","bolk":"bøygning","ruter":[
+			{"tekst":"gvester · gvestar · gvester"}]}]},
+		{"klassa":"kjenneord","kolonnor":[{"maal":"nynorsk"}],"radar":[
+		{"namn":"positiv","bolk":"bøygning","ruter":[
+			{"tekst":"gvest"}]},
+		{"namn":"komparativ","bolk":"bøygning","ruter":[
+			{"tekst":"gvestare"}]}]}]}`), &svar); err != nil {
+		t.Fatal(err)
+	}
+	got, _ := json.Marshal(historyOf(byggSoga(svar)).Endings)
+	want := `[{"class":"namnord","lang":"nynorsk",` +
+		`"text":"-en, -er/-ar","forms":["gvest","gvesten","gvester"],` +
+		`"alt":[[],[],["gvestar"]]},` +
+		`{"class":"kjenneord","lang":"nynorsk","text":"-are",` +
+		`"forms":["gvest","gvestare"]}]`
+	if string(got) != want {
+		t.Errorf("%s\nwant %s", got, want)
+	}
+}
+
+// Edition 2 is new for Danish pronouns only, and 3 for words that have
+// endings. The rest is not asked again.
 func TestLiftHistory(t *testing.T) {
 	dir := t.TempDir()
 	word := func(class string, edition int) Ordside {
@@ -178,12 +208,15 @@ func TestLiftHistory(t *testing.T) {
 		"ibsen|gvas": word("namnord", 0),
 		"nn|gvelv": {Utg: ordutgaave,
 			History: &wordHistory{Edition: 1}},
+		"nn|gvest": {Utg: ordutgaave, History: &wordHistory{Edition: 2,
+			Endings: []lineEnding{{Class: "namnord", Text: "-en",
+				Forms: []string{"gvest", "gvesten"}}}}},
 	})
 	os.WriteFile(filepath.Join(dir, "uppslag.json"), raatt, 0o644)
 	m := lesMinne(dir)
 	for key, want := range map[string]bool{"ibsen|gvin": false,
 		"ibsen|gver": false, "ibsen|gvus": true, "ibsen|gvas": false,
-		"nn|gvelv": true} {
+		"nn|gvelv": true, "nn|gvest": false} {
 		if s, _ := m.hent(key); s.History.whole() != want {
 			t.Errorf("%s: %+v", key, s.History)
 		}

@@ -10,7 +10,7 @@ import (
 )
 
 func (t SogaTabell) Endingar() string {
-	return endings.Three(t.Klassa, t.Former)
+	return endings.Three(t.Klassa, t.Former, t.Alt)
 }
 
 // Base er ordet endingane høyrer til. Dei gjev berre meining attmed det:
@@ -25,14 +25,7 @@ func (t SogaTabell) Base() string {
 // Whole er dei same formene heile, med grunnforma, til eit kort som hev eit
 // anna ord øvst.
 func (t SogaTabell) Whole() string {
-	if len(t.Former) < 2 {
-		return ""
-	}
-	var ut []string
-	for _, f := range t.Former[:min(4, len(t.Former))] {
-		ut = append(ut, endings.Bare(f))
-	}
-	return strings.Join(ut, ", ")
+	return endings.Whole(t.Klassa, t.Former, t.Alt)
 }
 
 // hasBase segjer um rada er grunnforma. Vantar ho i ei spalta, stend
@@ -111,7 +104,8 @@ func (k Kasus) Short() []SogaRad {
 
 // lead gjev formene i den fyrste spalta som bøygjer ordet i yverskrifti,
 // og maalet hennar. «jente» skal ikkje faa «jentor» fraa landsmaalet.
-func (t SogaTabell) lead(word string) ([]string, string) {
+func (t SogaTabell) lead(word string) (forms []string,
+	alt [][]string, lang string) {
 	rows := t.Radar
 	if strings.HasPrefix(t.Klassa, "kjenneord") {
 		// Attmed eit kjenneord stend gradbøygjingi.
@@ -121,11 +115,9 @@ func (t SogaTabell) lead(word string) ([]string, string) {
 					r.Namn != "komparativ" && r.Namn != "superlativ"
 			})
 	}
-	var forms []string
-	var lang string
 	best := 0
 	for i, m := range t.Spaltor {
-		f := fyrsteFormer(rows, i)
+		f, more := formsOf(rows, i)
 		if len(f) == 0 {
 			continue
 		}
@@ -141,8 +133,8 @@ func (t SogaTabell) lead(word string) ([]string, string) {
 			}
 		}
 		if score > best {
-			forms, lang, best = f, m, score
+			forms, alt, lang, best = f, more, m, score
 		}
 	}
-	return forms, lang
+	return forms, alt, lang
 }

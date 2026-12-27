@@ -108,6 +108,61 @@ func TestShort(t *testing.T) {
 	}
 }
 
+// The other tables are other ways to inflect the word.
+func TestShortAlternatives(t *testing.T) {
+	noun := func(lemma, all string) uib.Table {
+		f := strings.Fields(all)
+		return uib.Table{Lemma: lemma, Forms: forms(lemma+" Sing Ind",
+			f[0]+" Sing Def", f[1]+" Plur Ind", f[2]+" Plur Def")}
+	}
+	verb := func(lemma, all string) uib.Table {
+		f := strings.Fields(all)
+		return uib.Table{Lemma: lemma, Forms: forms(lemma+" Inf",
+			f[0]+" Pres", f[1]+" Past")}
+	}
+	for _, c := range []struct {
+		class  string
+		tables []uib.Table
+		want   string
+	}{
+		{"namnord", []uib.Table{
+			noun("gvest", "gvesten gvester gvestene"),
+			noun("gvest", "gvesten gvestar gvestane")},
+			"-en, -er/-ar, -ene/-ane"},
+		{"namnord", []uib.Table{
+			noun("gvinte", "gvinten gvinter gvintene"),
+			noun("gvinte", "gvinta gvinter gvintene")},
+			"-en/-a, -er, -ene"},
+		{"gjerningord", []uib.Table{verb("gvike", "gvek gvekk"),
+			verb("gvike", "gviker gvekk")}, "gvek/gviker, gvekk"},
+		// another way to write the word, with the same endings
+		{"namnord", []uib.Table{
+			noun("fvamning", "fvamningen fvamninger fvamningene"),
+			noun("fvamning", "fvamninga fvamninger fvamningene"),
+			noun("fvemning", "fvemningen fvemninger fvemningene"),
+			noun("fvemning", "fvemninga fvemninger fvemningene")},
+			"-en/-a, -er, -ene"},
+		{"namnord", []uib.Table{noun("gvær", "gværet gvær gværa"),
+			noun("gver", "gveren gver gvera")},
+			"-et/gveren, –, -a"},
+		// three ways in one place: only the usual ones
+		{"namnord", []uib.Table{
+			noun("gvest", "gvesten gvester gvestene"),
+			noun("gvest", "gvesta gvestar gvestane"),
+			noun("gvest", "gvestet gvest gvesta")}, "-en, -er, -ene"},
+		// longer than there is room for
+		{"namnord", []uib.Table{
+			noun("gvok", "gvoka gvøkjer gvøkjene"),
+			noun("gvok", "gvoken gvokkarar gvokkarane")},
+			"-a, gvøkjer, gvøkjene"},
+	} {
+		got := short(uib.Article{Class: c.class, Tables: c.tables})
+		if got != c.want {
+			t.Errorf("%s: %q, want %q", c.tables[0].Lemma, got, c.want)
+		}
+	}
+}
+
 // A download with too little in it never replaces a good file.
 func TestTooFew(t *testing.T) {
 	dir := download(t)
