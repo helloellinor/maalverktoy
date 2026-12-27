@@ -318,9 +318,13 @@ func sokOrdbokapi(ctx context.Context, ord string) (Svar, error) {
 			a.Gender, homograf, etym, tydingar); u != nil {
 			for _, l := range a.Lemmas {
 				for _, pa := range l.Paradigms {
+					t := Table{Lemma: l.Lemma, Forms: map[string][]string{}}
 					for _, inf := range pa.Inflections {
-						u.legg(ordbokapiSlot(u.Klassa, inf.Tags), inf.WordForm)
+						s := ordbokapiSlot(u.Klassa, inf.Tags)
+						u.legg(s, inf.WordForm)
+						t.add(s, inf.WordForm)
 					}
+					u.Tables = append(u.Tables, t)
 				}
 			}
 			svar.Uppslag = append(svar.Uppslag, *u)

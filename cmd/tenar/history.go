@@ -30,7 +30,8 @@ type wordHistory struct {
 // ikkje eit norrønt ord.
 // 2: danske pronomen hev formene sine («min, mit, mine»).
 // 3: dei andre formene er med («jenten» og «jenta»).
-const historyEdition = 3
+// 4: dei heile tabellane er med, so lesaren kann velja (inflection.go).
+const historyEdition = 4
 
 // whole segjer um me kann bruka svaret utan aa spyrja att.
 func (h *wordHistory) whole() bool {
@@ -38,7 +39,8 @@ func (h *wordHistory) whole() bool {
 }
 
 // lift segjer at eit gamalt svar er godt nok: 2 er berre ny for dei danske
-// pronomeni, og 3 for ord som hev endingar. Resten skal ikkje hentast att.
+// pronomeni, 3 for ord som hev endingar, og 4 for deim som hev fleire
+// former aa velja i. Resten skal ikkje hentast att.
 func (h *wordHistory) lift(heads map[string]danishHead) {
 	_, pronoun := heads["pronomen"]
 	_, determiner := heads["determinativ"]
@@ -47,6 +49,10 @@ func (h *wordHistory) lift(heads map[string]danishHead) {
 	}
 	if h.Edition == 2 && len(h.Endings) == 0 {
 		h.Edition = 3
+	}
+	if h.Edition == 3 && !slices.ContainsFunc(h.Endings,
+		func(e lineEnding) bool { return len(e.Alt) > 0 }) {
+		h.Edition = 4
 	}
 }
 
@@ -81,6 +87,11 @@ type lineEnding struct {
 	Forms  []string `json:"forms"` // «dag, dagen, dagar, dagane»
 	// Alt[i] er dei andre maatane aa skriva Forms[i] paa.
 	Alt [][]string `json:"alt,omitempty"`
+	// Tables er dei heile tabellane, naar det er fleire.
+	Tables []endingTable `json:"tables,omitempty"`
+	// Chosen er formene lesaren vil ha. Det stend berre i svaret til
+	// honom, og vert aldri hugsa.
+	Chosen *chosenEnding `json:"chosen,omitempty"`
 }
 
 // withoutOthers tek burt danske endingar av eit anna ord fraa eit gøymt
@@ -124,7 +135,7 @@ func historyOf(s Soga) *wordHistory {
 			continue
 		}
 		e := lineEnding{Text: text, Forms: t.Former, Alt: t.Alt,
-			Lang: t.Lang}
+			Lang: t.Lang, Tables: t.endingTables()}
 		e.Class, e.Gender = splitClass(t.Klassa)
 		h.Endings = append(h.Endings, e)
 	}

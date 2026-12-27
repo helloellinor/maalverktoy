@@ -44,6 +44,8 @@ type sogaKolonna struct {
 	Maal  string `json:"maal"`
 	Vis   string `json:"vis"`
 	Lemma string `json:"lemma"`
+	// Tables er dei heile maatane aa bøygja ordet paa (inflection.go).
+	Tables []wholeTable `json:"tables"`
 }
 
 type sogaMatrise struct {
@@ -137,6 +139,11 @@ type SogaTabell struct {
 	// hev fleire.
 	Alt  [][]string `json:"alt,omitempty"`
 	Lang string     `json:"-"` // maalet i Former
+	// Tables er dei heile tabellane i kvar spalta, etter namnet hennar.
+	Tables map[string][]wholeTable `json:"-"`
+	// Heads er infinitivane endingane vert rekna ut av, naar tabellen
+	// berre hev formene lesaren vil ha: «å kasta» stend for «kaste».
+	Heads map[string]string `json:"-"`
 	// Sideformer: dei andre formene i kvar spalta, under tabellen, so
 	// kvar rute held seg til eitt ord.
 	Sideformer []SogaLina `json:"sideformer,omitempty"`
@@ -693,8 +700,8 @@ func (t SogaTabell) with(b SogaTabell) SogaTabell {
 	old := slices.Index(b.Spaltor, lang) // den same spalta ein gong til
 	drop := func(n int) bool { return n == old }
 	ut := SogaTabell{Klassa: b.Klassa, Former: t.Former, Alt: t.Alt,
-		Kasus: b.Kasus,
-		Lang:  lang, Spaltor: []string{lang},
+		Kasus: b.Kasus, Tables: b.Tables,
+		Lang: lang, Spaltor: []string{lang},
 		Sideformer: slices.Clone(t.Sideformer)}
 	for i, n := range b.Spaltor {
 		if !drop(i) {
@@ -754,6 +761,12 @@ func boygning(m sogaMatrise) SogaTabell {
 			namn = k.Maal
 		}
 		t.Spaltor = append(t.Spaltor, namn)
+		if len(k.Tables) > 0 {
+			if t.Tables == nil {
+				t.Tables = map[string][]wholeTable{}
+			}
+			t.Tables[namn] = k.Tables
+		}
 	}
 	fyrr := ""
 	for _, r := range m.Radar {
@@ -899,7 +912,7 @@ func (b *Bibliotek) sogaruter(mux *http.ServeMux,
 			if s.Late {
 				w.Header().Set("X-Late", "1") // bibliotek.js
 			}
-			vis(w, "soga.html", s)
+			vis(w, "soga.html", s.chosen(b.inflections.get()))
 		}
 	})
 	mux.HandleFunc("GET /soga.json", func(w http.ResponseWriter,

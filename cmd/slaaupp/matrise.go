@@ -49,6 +49,10 @@ type Uppslag struct {
 	// deim paa den islandske sida.
 	Knippe int
 
+	// Tables er dei heile tabellane, naar ordet hev fleire: «blokk» er
+	// «-a, -er, -ene» eller «-en, -ar, -ane». Former hev alt i hop.
+	Tables []Table
+
 	Kjoen    string
 	Tydingar []Tyding
 	// Doeme er dei dømi som ikkje høyrer til nokor einskild tyding.
@@ -330,6 +334,10 @@ type Kolonne struct {
 	// «tyding 1» og rad «døme 1» kjenner ikkje kvarandre. Bruk() les
 	// difor herifraa.
 	Tydingar []Tyding `json:"tydingar,omitempty"`
+
+	// Tables er dei heile maatane aa bøygja ordet paa, naar det er
+	// fleire. Rutone i Radar hev alle formene i hop.
+	Tables []Table `json:"tables,omitempty"`
 }
 
 type MRad struct {
@@ -471,6 +479,9 @@ func byggMatriser(ord, jamfor string, alle []Uppslag, knippen []Knippe) []Matris
 			for _, x := range v {
 				f.legg(s, x)
 			}
+		}
+		if len(f.Tables) == 0 {
+			f.Tables = u.Tables
 		}
 		for _, t := range u.Tydingar {
 			// Heile tydingi, ikkje berre teksti. Fyrr gjekk ho gjenom
@@ -723,7 +734,7 @@ func éiMatrise(k ordklassa, rader []*Uppslag) (Matrise, bool) {
 		m.Kolonnor = append(m.Kolonnor, Kolonne{
 			Maal: u.Maal, Vis: maalNamn(u.Maal), Kjelda: u.Kjelde,
 			Lenkja: kjeldeLenkje(u.Kjelde, u.Lemma), Lemma: u.Lemma,
-			Tydingar: u.Tydingar,
+			Tydingar: u.Tydingar, Tables: severalTables(u.Tables),
 		})
 	}
 

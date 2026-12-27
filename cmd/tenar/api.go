@@ -150,6 +150,7 @@ func (b *Bibliotek) apiruter(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/v1/log", b.taImotLogg)
 	mux.HandleFunc("POST /api/v1/lookup", b.lookUpWord)
 	mux.HandleFunc("GET /api/v1/dictionaries/{lang}", b.sendDictionary)
+	b.inflectionRoutes(mux)
 	b.aheadRoutes(mux)
 }
 
@@ -189,7 +190,9 @@ func (b *Bibliotek) lookUpWord(w http.ResponseWriter, r *http.Request) {
 	if s.Late || !whole {
 		w.Header().Set("X-Late", "1")
 	}
-	body, err := json.Marshal(f.line(s))
+	line := f.line(s)
+	line.Endings = b.inflections.get().withChosen(line.Endings)
+	body, err := json.Marshal(line)
 	if err != nil {
 		http.Error(w, "no answer", http.StatusInternalServerError)
 		return

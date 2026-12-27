@@ -7,6 +7,7 @@ package main
 
 import (
 	"compress/gzip"
+	"encoding/json"
 	"flag"
 	"fmt"
 	"os"
@@ -15,6 +16,7 @@ import (
 	"strings"
 
 	"aasen/internal/endings"
+	"aasen/internal/inflection"
 	"aasen/internal/nedlasting"
 	"aasen/internal/ordstore"
 	"aasen/internal/uib"
@@ -65,7 +67,7 @@ func run(dir, lang string, offline bool, least int) (int, string, error) {
 			}
 		}
 	}
-	s, err := read(articles, concepts)
+	s, err := read(lang, articles, concepts)
 	if err != nil {
 		return 0, "", err
 	}
@@ -77,15 +79,22 @@ func run(dir, lang string, offline bool, least int) (int, string, error) {
 	if err != nil {
 		return 0, "", err
 	}
+	choices, err := json.Marshal(map[string]any{
+		"default": inflection.Default(lang),
+		"rows":    inflection.Rows(lang)})
+	if err != nil {
+		return 0, "", err
+	}
 	out := filepath.Join(dir, "ordbok-"+lang+".db")
 	return s.Len(), out, s.Write(out, map[string]string{
-		"lang":   lang,
-		"source": "ord.uib.no",
-		"date":   st.ModTime().UTC().Format("2006-01-02"),
+		"lang":       lang,
+		"source":     "ord.uib.no",
+		"date":       st.ModTime().UTC().Format("2006-01-02"),
+		"inflection": string(choices),
 	})
 }
 
-func read(articles, concepts string) (*ordstore.Store, error) {
+func read(lang, articles, concepts string) (*ordstore.Store, error) {
 	cf, err := os.Open(concepts)
 	if err != nil {
 		return nil, err
@@ -105,7 +114,7 @@ func read(articles, concepts string) (*ordstore.Store, error) {
 		return nil, fmt.Errorf("%s: %w", articles, err)
 	}
 	s := ordstore.New()
-	err = uib.Read(z, c, func(a uib.Article) error { return add(s, a) })
+	err = uib.Read(z, c, func(a uib.Article) error { return add(s, lang, a) })
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", articles, err)
 	}
@@ -167,8 +176,64 @@ func short(a uib.Article) string {
 	return endings.Line(cells)
 }
 
-func add(s *ordstore.Store, a uib.Article) error {
+// mark says what sets the tables of a word apart, so that the phone can
+// show the forms the reader has chosen.
+func mark(lang string, a uib.Article) {
+	groups := map[string][]int{} // the tables of each way to write the word
+	for i, t := range a.Tables {
+		groups[t.Lemma] = append(groups[t.Lemma], i)
+	}
+	for _, at := range groups {
+		var tables []inflection.Table
+		for _, i := range at {
+			t := a.Tables[i]
+			form := func(tag string) string {
+				for _, f := range t.Forms {
+					if f.Tags == tag {
+						return f.Form
+					}
+				}
+				return ""
+			}
+			tables = append(tables, inflection.Table{
+				Lemma: t.Lemma, Gender: t.Gender,
+				Def: form("Sing Def"), Plural: form("Plur Ind"),
+				PluralDef: form("Plur Def"), Present: form("Pres"),
+				Past: form("Past"), Participle: form("<PerfPart>"),
+				Neuter: form("Pos Neuter Ind Sing")})
+		}
+		for n, marks := range inflection.Marks(lang, a.Class, tables) {
+			a.Tables[at[n]].Marks = marks
+		}
+	}
+	for i := range a.Tables {
+		t := &a.Tables[i]
+		if len(a.Tables) > 1 {
+			t.Short = short(uib.Article{Class: a.Class,
+				Tables: a.Tables[i : i+1]})
+		}
+		if lang != inflection.Nynorsk {
+			continue
+		}
+		for _, tag := range []string{"Inf", "Imp"} {
+			var same []int
+			for j, f := range t.Forms {
+				if f.Tags == tag {
+					same = append(same, j)
+				}
+			}
+			for _, j := range same {
+				if len(same) > 1 {
+					t.Forms[j].Mark = inflection.FormMark(t.Forms[j].Form)
+				}
+			}
+		}
+	}
+}
+
+func add(s *ordstore.Store, lang string, a uib.Article) error {
 	a.Short = short(a)
+	mark(lang, a)
 	for _, l := range a.Lemmas {
 		s.Form(l, ordstore.Headword, a.ID)
 	}

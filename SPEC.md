@@ -419,7 +419,8 @@ the whole copyright page.
      "chain":[{lang, word, sense}],
      "origins":[{class, gender, word,
                  "chain":[{lang, word, sense, time, weak}]}],
-     "endings":[{class, gender, lang, text, forms[], alt[][]}],
+     "endings":[{class, gender, lang, text, forms[], alt[][],
+                 tables[], chosen}],
      "late":true}
     {"dict":"ibsen", "form":"xyz", "miss":true}
 
@@ -502,6 +503,9 @@ one place, or more than 40 characters in all, `text` has only `forms`. An
 answer from before `alt` is `late`, so asking again when someone touches the
 word brings it.
 
+`tables` and `chosen` are the ways to inflect the word one by one, and the
+one this reader wants to see (Inflection, below).
+
 `text` only makes sense beside its own `forms[0]`: `-en` of `snik` is wrong
 beside `snig`, and a Danish book may have `snig` on the card and only the
 Norwegian row. So, for the class on the card:
@@ -566,12 +570,86 @@ knows is a `miss` that is `late`. A request without the header is a touch, so
 ask again without it when someone touches a word that is `late`. Words
 Wiktionary refused wait in a queue, two or three a minute.
 
+### Inflection
+
+The dictionaries allow several forms of many words. A reader sees one of
+them, the one they have chosen under «Referansebøying», or ours. Looking up
+goes by every form that is allowed, whatever the reader has chosen:
+`gjestane` finds `gjest` also for one who sees `gjestene`.
+
+The choice is always among whole tables. `blokk` is `-a, -er, -ene` or
+`-en, -ar, -ane`, and never a mix. Each table has marks for what sets it
+apart from the others of the same word:
+
+    "endings":[{"class":"namnord", "lang":"nynorsk",
+      "text":"-en, -ar/-er, -ane/-ene", "forms":[…], "alt":[…],
+      "tables":[
+        {"marks":["ar"], "text":"-en, -ar, -ane", "forms":[…]},
+        {"marks":["er","norse"], "text":"-en, -er, -ene", "forms":[…]}],
+      "chosen":{"text":"-en, -er, -ene", "forms":[…]}}]
+
+`tables` is there when the word has more than one; `marks` may be `[]`.
+`chosen` is in the answers to `POST /api/v1/lookup` for rows in `nynorsk`
+and `bokmål`. The lines in `lookup.jsonl` don't have it, since all readers
+share them. Beside the word and in its table, show:
+
+1. with `tables`: the one the reader's marks give, as below. A change of
+   mind then shows at once, with a network and without.
+2. otherwise `chosen`,
+3. otherwise `forms`, and of `text` only what is before each slash.
+
+Never show the others beside it. `text`, `forms` and `alt` are as before.
+
+A reader's choice is a list of marks for each language, one for each row:
+
+    GET /api/v1/inflection
+    {"chosen":{"nn":["f","umlaut","norse",…], "nb":[…]},
+     "default":{"nn":[…], "nb":[…]},
+     "rows":{"nn":[{"name":"fleirtal", "ways":[
+       {"mark":"norse","words":"gjester, reimar"}, …]}, …], "nb":[…]}}
+
+    PUT /api/v1/inflection  {"nn":[marks], "nb":[marks]}
+
+`rows` is what to show in the settings, in that order; `words` are the
+buttons. The PUT answers like the GET. A language that is left out stays as
+it was, a row without a mark is ours, and marks we don't know are passed
+over. 400: not JSON of this kind. The choice belongs to the reader, and is
+the same on the web and the phone.
+
+**To choose**, begin with the tables of the headword. Take the marks in
+`chosen` in the order they stand, which is not that of `rows`: for each,
+keep the tables that have it, if any do. The first one left is the reader's.
+
+| `nn` | |
+|---|---|
+| `f`, `m` | blokka, blokken: only for words that may be both |
+| `umlaut`, `no-umlaut` | born, barn |
+| `norse` | the plural the word had in Old Norse: gjester, reimar |
+| `ar`, `er` | the same ending in every word that may have it |
+| `strong`, `weak` | teke, tatt |
+| `norse-past`, `e-past` | the past as in Old Norse (bruka, flytte); always brukte |
+| `short-neuter`, `t-neuter` | ope, opent |
+| `inf-a`, `inf-e` | å kasta, å kaste |
+
+| `nb` | |
+|---|---|
+| `usual-f` | -a for the words that are only feminine in Nynorsk: jenta, klassen |
+| `f`, `m` | always jenta, klassa; always jenten, klassen |
+| `et`, `a` | kastet, kasta |
+| `usual-def` | husene, but barna |
+| `def-a`, `def-ene` | husa, barna; husene, barnene |
+
+`inf-a` and `inf-e` are for one form and not for a table. They are in the
+dictionary files, and on the web's table. The word on the card, and
+`forms[0]`, stay as they are: `kaste`. The endings are counted from it.
+
 ### The dictionaries whole
 
     GET /api/v1/dictionaries/{lang}   ETag = SHA-256 of the file, in hex
 
 `nn` and `nb`: a file with every article, to look up in without a network.
 `cmd/tolkuib/README.md` says what is in it. 404 when the server has none.
+Each table in it has `marks`, so the choice works without a network too.
 The phone checks the sum before it puts a new file in the place of the old
 one. An answer from a file is never kept as a lookup: the library may have
 a better one.

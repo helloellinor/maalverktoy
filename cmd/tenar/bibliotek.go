@@ -96,7 +96,9 @@ type Bibliotek struct {
 	vising  *visingar   // korleis kvar tvimaalt bok vert synt
 	pairs   pairs       // books beside their translation (pairs.go)
 	plass   *leseplassar
-	pakkar  *pakkar // bokpakkone til /api/v1 (package.go)
+	// inflections: the forms the reader wants to see (inflection.go)
+	inflections *inflections
+	pakkar      *pakkar // bokpakkone til /api/v1 (package.go)
 	// dictionaries go to the phone whole (dictionaries.go), nil: none
 	dictionaries *dictionaryFiles
 	hyllebygg
