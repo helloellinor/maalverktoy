@@ -51,12 +51,18 @@ type Table struct {
 	Lemma  string `json:"lemma"`
 	Gender string `json:"gender,omitempty"`
 	Forms  []Form `json:"forms"`
+	// Marks tell the table from the others of the word, and Short is its
+	// own endings (internal/inflection, cmd/tolkuib).
+	Marks []string `json:"marks,omitempty"`
+	Short string   `json:"short,omitempty"`
 }
 
 // Form has the tags as they come: «Sing Def».
 type Form struct {
 	Form string `json:"form"`
 	Tags string `json:"tags,omitempty"`
+	// Mark tells it from another form with the same tags in the table.
+	Mark string `json:"mark,omitempty"`
 }
 
 // Concepts are the abbreviations, spelled out: «t_d» is «til dømes».
@@ -211,8 +217,8 @@ func (c Concepts) article(id int64, e entry) Article {
 			t := Table{Lemma: word, Gender: gender(p.Tags)}
 			for _, f := range p.Inflection {
 				if w := tidy(f.Form); w != "" {
-					t.Forms = append(t.Forms, Form{w,
-						strings.Join(f.Tags, " ")})
+					t.Forms = append(t.Forms, Form{Form: w,
+						Tags: strings.Join(f.Tags, " ")})
 				}
 			}
 			if len(p.To) > 0 && string(p.To) != "null" {

@@ -101,8 +101,9 @@ func TestRead(t *testing.T) {
 			{Examples: []string{"skjomra (til dømes glo"}},
 		},
 		Phrases: []Phrase{{"i/på skjomra", []Sense{{Text: "så vidt"}}}},
-		Tables: []Table{{"skjomre", "hokjøn", []Form{
-			{"skjomre", "Sing Ind"}, {"skjomra", "Sing Def"}}}},
+		Tables: []Table{{Lemma: "skjomre", Gender: "hokjøn", Forms: []Form{
+			{Form: "skjomre", Tags: "Sing Ind"},
+			{Form: "skjomra", Tags: "Sing Def"}}}},
 		Old: []string{"skjomren"},
 	}, {
 		ID: 10, Lemmas: []string{"gå/stå i skjom"}, Class: "uttrykk",
@@ -110,7 +111,8 @@ func TestRead(t *testing.T) {
 		ID: 11, Lemmas: []string{"skjommen"}, Class: "kjenneord",
 	}, {
 		ID: 9, Lemmas: []string{"plure"}, Class: "gjerningord",
-		Tables: []Table{{"plure", "", []Form{{"plure", "Inf"}}}},
+		Tables: []Table{{Lemma: "plure",
+			Forms: []Form{{Form: "plure", Tags: "Inf"}}}},
 	}}
 	got := read(t, sample)
 	if !reflect.DeepEqual(got, want) {

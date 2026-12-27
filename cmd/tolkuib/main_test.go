@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -178,5 +179,110 @@ func TestTooFew(t *testing.T) {
 	}
 	if _, _, err := run(dir, "xx", true, 1); err == nil {
 		t.Error("no such language, and no error")
+	}
+}
+
+// Every table says what sets it apart, and has its own short line.
+func TestMark(t *testing.T) {
+	noun := func(lemma, all string) uib.Table {
+		f := strings.Fields(all)
+		return uib.Table{Lemma: lemma, Forms: forms(lemma+" Sing Ind",
+			f[0]+" Sing Def", f[1]+" Plur Ind", f[2]+" Plur Def")}
+	}
+	verb := func(lemma, inf, all string) uib.Table {
+		f := strings.Fields(all)
+		return uib.Table{Lemma: lemma, Forms: forms(lemma+" Inf",
+			inf+" Inf", f[0]+" Pres", f[1]+" Past", f[2]+" <PerfPart>")}
+	}
+	adjective := func(neuter string) uib.Table {
+		return uib.Table{Lemma: "gvopen", Forms: forms(
+			"gvopen Pos Masc/Fem Ind Sing",
+			neuter+" Pos Neuter Ind Sing", "gvopne Pos Plur")}
+	}
+	for _, c := range []struct {
+		lang, class string
+		tables      []uib.Table
+		want        string
+	}{
+		{"nn", "namnord", []uib.Table{
+			noun("fvagjest", "fvagjesten fvagjestar fvagjestane"),
+			noun("fvagjest", "fvagjesten fvagjester fvagjestene")},
+			"ar: -en, -ar, -ane | er norse: -en, -er, -ene"},
+		{"nb", "namnord", []uib.Table{
+			noun("fvajente", "fvajenten fvajenter fvajentene"),
+			noun("fvajente", "fvajenta fvajenter fvajentene")},
+			"m: -en, -er, -ene | f usual-f: -a, -er, -ene"},
+		{"nn", "gjerningord", []uib.Table{
+			verb("gvuke", "gvuka", "gvuker gvukte gvukt"),
+			verb("gvuke", "gvuka", "gvukar gvuka gvuka")},
+			"e-past: -er, -te, -t | norse-past: -ar, -a, -a"},
+		{"nb", "gjerningord", []uib.Table{
+			verb("gvaste", "gvaste", "gvaster gvasta gvasta"),
+			verb("gvaste", "gvaste", "gvaster gvastet gvastet")},
+			"a: -er, -a, -a | et: -er, -et, -et"},
+		{"nn", "kjenneord", []uib.Table{adjective("gvopent"),
+			adjective("gvope")},
+			"t-neuter: -t, gvopne | short-neuter: gvope, gvopne"},
+		// each way to write the word by itself
+		{"nn", "namnord", []uib.Table{
+			noun("gvær", "gværen gværar gværane"),
+			noun("gver", "gveren gverer gverene")},
+			": -en, -ar, -ane | : -en, -er, -ene"},
+		{"nn", "namnord", []uib.Table{
+			noun("gvusk", "gvusken gvuskar gvuskane")}, ": "},
+		{"nn", "determinativ", []uib.Table{{Lemma: "gvin",
+			Forms: forms("gvin Masc Sing", "gvi Fem Sing")}}, ": "},
+	} {
+		a := uib.Article{Class: c.class, Tables: c.tables}
+		mark(c.lang, a)
+		var got []string
+		for _, x := range a.Tables {
+			got = append(got, strings.Join(x.Marks, " ")+": "+x.Short)
+		}
+		if g := strings.Join(got, " | "); g != c.want {
+			t.Errorf("%s: %q, want %q", c.tables[0].Lemma, g, c.want)
+		}
+	}
+	a := uib.Article{Class: "gjerningord", Tables: []uib.Table{
+		verb("gvuke", "gvuka", "gvuker gvukte gvukt")}}
+	mark("nn", a)
+	if f := a.Tables[0].Forms; f[0].Mark != "inf-e" ||
+		f[1].Mark != "inf-a" || f[2].Mark != "" {
+		t.Errorf("%+v", f)
+	}
+	a.Tables[0].Forms = f0(a.Tables[0].Forms)
+	mark("nb", a)
+	if a.Tables[0].Forms[0].Mark != "" {
+		t.Error("Bokmål has one infinitive")
+	}
+}
+
+// f0 is the forms without their marks.
+func f0(all []uib.Form) []uib.Form {
+	all = slices.Clone(all)
+	for i := range all {
+		all[i].Mark = ""
+	}
+	return all
+}
+
+// The rows go with the file, so the phone need not know them.
+func TestInflectionInTheFile(t *testing.T) {
+	_, out, err := run(download(t), "nb", true, 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	db, err := sql.Open("sqlite", out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	var got string
+	err = db.QueryRow(`SELECT value FROM meta WHERE name = 'inflection'`).
+		Scan(&got)
+	if err != nil || !strings.HasPrefix(got,
+		`{"default":["usual-f","et","usual-def"],"rows":[{"name":"hokjøn",`+
+			`"ways":[{"mark":"usual-f","words":"jenta, klassen"}`) {
+		t.Errorf("%v %s", err, got)
 	}
 }

@@ -15,7 +15,7 @@ each night. Then it takes a minute or so on heim to write:
 | File | Articles | Size |
 |---|---|---|
 | `ordbok-nn.db` | 100,685 | 26 MB |
-| `ordbok-nb.db` | 94,101 | 26 MB |
+| `ordbok-nb.db` | 94,101 | 27 MB |
 
 They go to `bøker/nedlasta/uib/`, which is kept out of git, or to `-mappa`.
 `-maal nn` makes one of them, and `-utan-nett` uses the downloads that are
@@ -30,7 +30,7 @@ SQLite, written by `internal/ordstore`, which other languages can use too.
 |---|---|
 | `article (id, lemma, data)` | `data` is JSON (`uib.Article`), as zlib with a preset dictionary |
 | `form (key, kind, id)` | every form of every word, and the articles it finds |
-| `meta (name, value)` | `format`, `dictionary` (for zlib), `lang`, `source`, `date` |
+| `meta (name, value)` | `format`, `dictionary` (for zlib), `lang`, `source`, `date`, `inflection` |
 
 `kind` is 0 for a headword, 1 for an inflected form and 2 for a fixed phrase
 inside an article. A form finds **all** the articles that have it: in Bokmål
@@ -48,6 +48,16 @@ inside an article. A form finds **all** the articles that have it: in Bokmål
   library's own (`internal/endings`). Other ways to inflect it come after a
   slash, *gjest -en, -er/-ar, -ene/-ane*, when there are at most two in each
   place and 40 characters in all. Otherwise only the first table is there.
+- `tables[].marks`: what sets a table apart from the others of the same
+  `lemma`, such as `["er","norse"]`. SPEC.md, Inflection, says how to choose
+  one. A table without the field has nothing that sets it apart.
+- `tables[].short`: the endings of that table alone, when the article has
+  more than one table. Otherwise `short` of the article is the one.
+- `tables[].forms[].mark`: `inf-a` or `inf-e`, where a Nynorsk table has
+  several forms with the tags `Inf` or `Imp`. Show the one the reader wants;
+  if the first of them has no mark, show that.
+- `inflection` in `meta` is `{"default":[marks],"rows":[…]}`, as in the
+  library's `GET /api/v1/inflection`, for a phone that has never asked it.
 - Abbreviations are spelled out: *t.d.* is *til dømes*.
 - Forms that are no longer allowed find the article, and are not in its tables.
 - Classes and genders have slaaupp's names. A word that is masculine or

@@ -95,6 +95,8 @@
         </div>
         <button class="knapp" id="sound" type="button"
                 aria-pressed="false">Lyd</button>
+        <button class="knapp" id="inflection-open" type="button"
+                aria-haspopup="dialog">Referansebøying</button>
       </div>
       <button class="knapp read-button" id="stamp" type="button"
               aria-pressed="false" hidden>
@@ -113,10 +115,38 @@
       {{- with .Index}}{{(index . 0).Namn}}{{end}}</button>
   </div>
 </main>
+{{template "inflection" .Inflection}}
 <script src="{{veg "/statisk/sound.js"}}" defer></script>
 <script src="{{veg "/statisk/hylla.js"}}" defer></script>
 </body>
 </html>
+{{end}}
+
+{{/* Referansebøyingi (inflection.go): kva former kortet syner. Kvart val er
+     ord som syner kva det gjer. */}}
+{{define "inflection"}}
+<dialog class="papir apparat" id="inflection"
+        aria-labelledby="inflection-name">
+  <h2 id="inflection-name">Referansebøying</h2>
+  <div class="languages">
+    {{- range $s := .}}
+    <section data-inflection="{{.Lang}}">
+      <h3>{{.Name}}</h3>
+      {{- range .Rows}}
+      <p>{{.Name}}</p>
+      <div class="byte" role="group" aria-label="{{.Name}}">
+        {{- range .Ways}}
+        <button class="knapp" type="button" value="{{.Mark}}"
+                aria-pressed="{{$s.Has .Mark}}">{{.Words}}</button>
+        {{- end}}
+      </div>
+      {{- end}}
+    </section>
+    {{- end}}
+  </div>
+  <p class="row"><span role="status"></span>
+    <button class="knapp" type="button" data-close>Lat att</button></p>
+</dialog>
 {{end}}
 
 {{define "bookcase"}}

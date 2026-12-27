@@ -177,7 +177,29 @@
     var(--i) 0 11px / 14px 2px;
   background-repeat: no-repeat;
 }
-#sound { align-self: flex-start; margin-top: 12px; }
+#sound, #inflection-open { align-self: flex-start; margin-top: 12px; }
+/* Referansebøyingi: maali jamsides, og kvart val er ord som syner kva det
+   gjer. */
+#inflection {
+  box-sizing: border-box; width: min(54rem, 100vw - 24px);
+  max-height: calc(100dvh - 24px); margin: auto; padding: 18px 20px;
+  overflow: auto; font: 1.1rem/1.4 var(--antiqua);
+}
+#inflection::backdrop { background: rgb(20 8 0 / 0.5); }
+#inflection h2 {
+  margin: 0 0 12px; padding-bottom: 4px; font-size: 1.35rem;
+  border-bottom: 1.5px solid var(--linje);
+}
+#inflection h3 { margin: 0; font-size: 1.15rem; }
+#inflection .languages {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 16px 26px;
+}
+#inflection p { margin: 8px 0 2px; font-style: italic; }
+#inflection .byte .knapp { flex: 1 1 0; padding-inline: 0.45rem; }
+#inflection .row {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; margin-top: 16px;
+}
 .index-pull { display: none; }
 .inkje { margin: 2rem 0; text-align: center; }
 .inkje .knapp { margin-left: 0.5rem; }
@@ -441,7 +463,13 @@
     background: var(--wood), var(--skrivebord);
     box-shadow: 0 6px 30px rgb(0 0 0 / 0.5);
   }
+  .index { overflow-y: auto; }
   .index-tabs { justify-content: space-around; }
+  #inflection { padding: 14px; }
+  #inflection .languages { grid-template-columns: minmax(0, 1fr); }
+  #inflection .byte .knapp {
+    flex: 1 1 auto; padding-inline: 0.3rem; font-size: 1rem;
+  }
   .index-tabs a { padding-block: 9px; font-size: 1.1rem; }
   .index-list a { padding-block: 8px; }
   /* Kvar hylle er éi rad ein skuvar til sides. */
