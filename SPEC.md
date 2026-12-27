@@ -77,8 +77,9 @@ goes away once Nøklar has taken over.
                                  collection, genre, work, edition,
                                  rev, bytes}]
     GET /api/v1/books/{id}.zip ETag = rev
-        book.json              the book, with parts:[{id, title, kind}]
-        parts/a1.json          {id, title, kind, blocks:[…]}
+        book.json              the book, with
+                               parts:[{id, title, kind, section, partPage}]
+        parts/a1.json          the same fields, and blocks:[…]
         lookup.jsonl           the words looked up so far
     GET /api/v1/books/{id}/img/{src}  a picture in a book or article
 
@@ -119,6 +120,8 @@ has one part; those in the archive are left out of the library.
 | `hyph` | book | the hyphenation pattern: `da`, `nn`, `nb`; see Hyphenation |
 | `cast` | play | `{id, name, desc, speeches, words}` |
 | `kind` | part | `cover`, `title`, `copyright`; see below |
+| `section` | part | the part of the book it belongs to; see below |
+| `partPage` | part | true on the page of such a part itself; see below |
 | `id` | block | `a3.b17`; see below |
 | `kind` | block | one of the kinds below |
 | `level` | heading | 1 is the highest; 4 in a poem is the stanza number |
@@ -168,6 +171,33 @@ The server decides this when a book is read in, and a reader takes it as
 it is. Only when no part of a book has a `kind` may a reader look for
 itself, for then the book may come from an older server.
 
+«Part» is two things here: a piece of the package (`a3`), and what the
+printed book calls a part, «Part One», with chapters in it. `section` and
+`partPage` tell which pieces make up a part of the second sort:
+
+    {"id": "a4", "title": "I. The Barn", "section": "I. The Barn",
+     "partPage": true}
+    {"id": "a5", "title": "Kapittel 1", "section": "I. The Barn"}
+    {"id": "a6", "title": "Kapittel 2", "section": "I. The Barn"}
+    {"id": "a7", "title": "Thanks"}
+
+- `section` (text) is the whole name of the part, number and all, ready to
+  show. It is on every piece that belongs to the part, its own page too,
+  and is the same text on them all.
+- Without `section` a piece belongs to no part: a preface, thanks, an
+  appendix, an index. It never belongs to the part before it.
+- `partPage` (`true`, or left out) is the page with nothing but the name of
+  the part. It always has a `section`, and comes before the chapters. In
+  the contents it is the heading of the part and links to the page, and is
+  not a row of its own as well.
+- Many books have `section` and no `partPage`: the name then stands over
+  the first chapter, on the same page. Make a heading where `section`
+  is another than on the piece before.
+
+A reader takes these as they are and does not guess from the titles or the
+headings. When no piece of a book has a `section`, the book has no parts, or
+comes from an older server.
+
 A book made from a PDF is put together again when it is read in: the foot
 of each page (title, author, `Page 12`) is taken out, the sentences it cut
 in two are joined, and each chapter is a part. Its parts then get other
@@ -180,7 +210,7 @@ name of a part of the book, and stood on a leaf of its own in the print.
 A heading with a `label` is shown as the label, in place of its runs:
 «Del 1: Siss og Unn», «Kapittel 4». Runs, levels and offsets are as in the
 book. The part and its first chapter are two headings, each shown by
-itself. No chapter names its part, in any field.
+itself. No heading of a chapter names its part; `section` does.
 
 A heading that opens a part or a chapter has an `opening`, the same words
 in up to two lines. It goes before the `label`. All other headings are
