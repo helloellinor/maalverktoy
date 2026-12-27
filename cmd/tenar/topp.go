@@ -18,6 +18,9 @@ type toppdata struct {
 	Cover    bool        // sida med umslaget, fyre fyrste delen
 	Home     []*hyllebok // homeSpines
 
+	// Other is the translation, on a page that has one (pairs.go).
+	Other *besides
+
 	// Berre i Grammatikken (grammar.go): den siste §, og yverskriftene i
 	// delen ein er i.
 	LastParagraph string

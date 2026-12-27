@@ -34,6 +34,7 @@ func (b *Bibliotek) finnEpub(mappor, kortmappe string) {
 		b.hylla() // ferdig fyrr nokon spyr
 		b.egne.makeCovers()
 		b.reknHovud()
+		b.makePairs()
 	}()
 }
 
@@ -267,6 +268,7 @@ func (b *Bibliotek) epubruter(mux *http.ServeMux,
 		side := kapittelside{Topp: b.topp(bk.Id, n-1), B: bk,
 			Forfattar: namnFram(bk.Forfattar),
 			K:         bk.Kapittel[n-1], Nr: n}
+		side.Topp.Other = b.besides(bk, n, b.vising.columns(bk.Id))
 		side.Maal = kapittelmaal(&side.K, bk.Modell.Maal)
 		side.Notar = epub.Sats(notarUtanfor(bk.Modell, n-1),
 			side.Maal)
@@ -288,6 +290,7 @@ func (b *Bibliotek) epubruter(mux *http.ServeMux,
 	mux.HandleFunc("GET /bok/{id}/img/{name}", b.bilete)
 	b.thumbrute(mux)
 	b.visingrute(mux, g)
+	b.pairRoutes(mux, vis)
 }
 
 // notarUtanfor er notone del nr i viser til, men som stend i andre

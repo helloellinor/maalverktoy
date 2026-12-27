@@ -1,0 +1,56 @@
+/* Side by side (saman.js): a book and its translation. */
+
+/* The button draws what it gives: two columns, or one. */
+.pair-button { gap: 0.5rem; white-space: nowrap; }
+.pair-button::before {
+  --i: linear-gradient(currentColor 0 0);
+  content: ""; flex: none; width: 22px; height: 12px; opacity: 0.85;
+  background: var(--i) 0 0 / 9px 1.5px, var(--i) 0 3.5px / 7px 1.5px,
+    var(--i) 0 7px / 9px 1.5px, var(--i) 0 10.5px / 6px 1.5px,
+    var(--i) 13px 0 / 9px 1.5px, var(--i) 13px 3.5px / 7px 1.5px,
+    var(--i) 13px 7px / 9px 1.5px, var(--i) 13px 10.5px / 6px 1.5px;
+  background-repeat: no-repeat;
+}
+.pair-button.one::before { width: 9px; }
+.pair-button .narrow { display: none; }
+@media (max-width: 599px) {
+  .pair-button .wide, .pair-button::before { display: none; }
+  .pair-button .narrow { display: inline; }
+}
+
+/* One row for each pair, both sides level at the top; the shorter side
+   has the room below. A step inside a pair is a row of the grid with no
+   space between, so the lines of both sides are level all the way, and
+   the rift cuts between lines on both. */
+.prosepar {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start; column-gap: 2.6rem; margin: 0 0 var(--halv);
+}
+@media (max-width: 820px) { .prosepar { column-gap: 1.7rem; } }
+.prosepar :is([id], .piece) { scroll-margin-top: var(--landing); }
+.prosepar > .cut { display: contents; }
+.prosepar .piece { display: block; }
+.prosepar .other { color: var(--blekk-mjuk); }
+/* The columns are narrow: no indents, no stretched lines, no hyphens. */
+.bokark.saman .prosepar :is(.side, .cut) :is(p, .piece),
+.bokark.saman .prosepar :is(p.tekst, p.tekst.cut) {
+  margin: 0; text-indent: 0; text-align: left; text-wrap: pretty;
+  hyphens: manual; -webkit-hyphens: manual;
+}
+.saman .prosepar .hyphen::before { content: none; }
+.bokark.saman .prosepar :is(h2, h3, .opening).tekst { margin-block: 0; }
+.saman .prosepar:has(:is(h2, h3, .opening)) {
+  margin-bottom: var(--heil);
+}
+.saman * + .prosepar:has(:is(h2, h3, .opening)) {
+  margin-top: var(--dobbel);
+}
+
+/* The paragraph in the other language, in the gap under the word. */
+.peek {
+  padding: 0.9rem 1.1rem 1.1rem; border-radius: 7px; margin-top: 12px; scroll-margin-bottom: 1rem;
+  background: var(--papir); color: var(--blekk);
+  font-family: var(--antiqua); font-size: 1.2rem; line-height: 1.45;
+}
+.bokark .peek :is(p, h2, h3) { margin: 0; font-size: 1em; text-align: left; }
+.peek img { max-width: 100%; height: auto; }
