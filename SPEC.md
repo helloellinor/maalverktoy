@@ -240,6 +240,8 @@ in the data. A part or chapter with only a number has it as the `title`,
 with the rules beside it; so has a chapter with only a name. When the book
 has «Chapter 3» and the name as two headings, the first has only `over`
 and the next only `title`; they stand close, and the title has no rules.
+So it is with a part on a page of its own (`partPage`) that has «VI» and the
+name as two headings: both are `part`, and the name is no chapter.
 A `\n` in a line is a line break. The act of a play has no heading block;
 the web sets the title of the part as a `title`.
 

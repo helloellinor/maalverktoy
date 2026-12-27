@@ -61,6 +61,44 @@ func TestOpenings(t *testing.T) {
 	}
 }
 
+// Paa sida til ein bolk er namnet under merket bolken sitt, og ikkje det
+// fyrste kapitlet.
+func TestPartPageOpenings(t *testing.T) {
+	for _, v := range []struct {
+		page  bool
+		heads []string
+		want  []Opening
+	}{
+		{true, []string{"VI", "Kua"}, []Opening{
+			{Part: true, Over: "VI"}, {Part: true, Title: "Kua"}}},
+		{true, []string{"[ VI ]", "Kua"}, []Opening{
+			{Part: true, Over: "VI"}, {Part: true, Title: "Kua"}}},
+		{true, []string{"Part One", "Kua"}, []Opening{
+			{Part: true, Over: "Part One"},
+			{Part: true, Title: "Kua"}}},
+		{true, []string{"VI"}, []Opening{{Part: true, Title: "VI"}}},
+		{false, []string{"VI", "Kua"}, []Opening{
+			{Part: true, Title: "VI"}, {Title: "Kua"}}},
+	} {
+		d := Del{PartPage: v.page}
+		for i, s := range v.heads {
+			d.Blokker = append(d.Blokker, &Blokk{Slag: Yverskrift,
+				Nivaa: i + 1, Bitar: []Bit{{T: s}}})
+		}
+		b := &Bok{Delar: []Del{d}}
+		b.LabelHeadings([]string{"VI. Kua"})
+		for i, want := range v.want {
+			bl := d.Blokker[i]
+			if bl.Opening == nil || *bl.Opening != want {
+				t.Errorf("%v %q: %+v", v.page, v.heads[i], bl.Opening)
+			}
+			if bl.Label == "" || bl.Tekst() != v.heads[i] {
+				t.Errorf("%q: %q", bl.Tekst(), bl.Label)
+			}
+		}
+	}
+}
+
 // Midt i ein del opnar berre eit nytt kapittel seg.
 func TestOpeningsWithin(t *testing.T) {
 	d := &Del{}
