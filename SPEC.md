@@ -176,8 +176,11 @@ sets by itself; all other parts are without one.
   part can be it. The picture is the first figure in the part.
 - `title`: a title page. A book may have more than one, as a half title
   comes before the full one.
-- `copyright`: the page with the rights and the ISBN, near the front
-  or the back.
+- `copyright`: a page with the rights, the licence, the ISBN or the
+  colophon, near the front or the back. A book often has more than one.
+  Its paragraphs have no first-line indent and a little space between
+  them, also when the page is longer than one screen. A `heading` on it
+  may be shown as one.
 
 The server decides this when a book is read in, and a reader takes it as
 it is. Only when no part of a book has a `kind` may a reader look for

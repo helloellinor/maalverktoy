@@ -65,6 +65,7 @@ type Del struct {
 	// er sida til bolken sjølv, og hev berre namnet hans.
 	Section  string   `json:"section,omitempty"`
 	PartPage bool     `json:"partPage,omitempty"`
+	Rights   bool     `json:"-"` // fili kallar han sida med rettane
 	Blokker  []*Blokk `json:"blocks"`
 }
 

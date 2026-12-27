@@ -172,7 +172,9 @@ func isPartHeading(s, next string) bool {
 // bolken kvar del av boki høyrer til, eller "".
 func (b *Bok) LabelHeadings(sections []string) {
 	for i := range b.Delar {
-		if d := &b.Delar[i]; d.Slag == "" {
+		d := &b.Delar[i]
+		// Paa sida med rettane er det berre ei yverskrift utan Role.
+		if d.Slag == "" || d.Slag == CopyrightPart {
 			d.labelHeadings(sections[i])
 			d.setOpenings()
 		}

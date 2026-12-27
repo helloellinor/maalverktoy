@@ -62,6 +62,8 @@ type Kapittel struct {
 	Bitar []Bit
 	Maal  [2]string // maalet paa kvar sida av pari
 	Cover bool      // kapitlet er umslaget og ikkje noko anna
+	// Rights: fili kallar det sida med rettane (rights.go).
+	Rights bool
 }
 
 // lesar les ei fil i arkivet.
@@ -187,6 +189,7 @@ func Les(sti string) (*Bok, error) {
 			}
 			k.Cover = k.erCover(b.Cover)
 		}
+		k.Rights = saysRights(d, k.Tittel)
 		b.Kapittel = append(b.Kapittel, k)
 		files = append(files, namn)
 		named = append(named, titlar[namn] != "")
