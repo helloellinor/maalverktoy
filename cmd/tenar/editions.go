@@ -7,9 +7,13 @@ package main
 
 import (
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
+	"time"
+
+	"aasen/internal/drill"
 )
 
 var reVersjon = regexp.MustCompile(`^(.*), (\d+)\. versjon$`)
@@ -42,26 +46,45 @@ func (h *hylle) samla() {
 			n = nytt
 		}
 		n = leiteform(bk.Forfattar) + "|" + n
-		bk.work = workId(n)
 		if bolk[n] == nil {
 			rekkja = append(rekkja, n)
 		}
 		bolk[n] = append(bolk[n], bk)
+	}
+	// Umsetjingane (translations.go) gjeng inn i det fyrste dei høver til.
+	for i := 0; i < len(rekkja); i++ {
+		for j := i + 1; j < len(rekkja); j++ {
+			a, b := bolk[rekkja[i]], bolk[rekkja[j]]
+			if slices.ContainsFunc(a, func(x *hyllebok) bool {
+				return slices.ContainsFunc(b, func(y *hyllebok) bool {
+					return sameWork(x, y)
+				})
+			}) {
+				bolk[rekkja[i]] = append(a, b...)
+				rekkja = slices.Delete(rekkja, j, j+1)
+				j = i // den nye kann høva til ei som er prøvd
+			}
+		}
+	}
+	for _, n := range rekkja {
+		for _, bk := range bolk[n] {
+			bk.work = workId(n)
+		}
 	}
 	for _, n := range rekkja {
 		h.verk = append(h.verk, verkAv(bolk[n]))
 	}
 }
 
-// workId er merket telefonen fær. Det kjem av forfattaren og tittelen, og
-// ikkje av dei andre utgaavone, so det held seg naar det kjem ei ny.
+// workId er merket telefonen fær. Det kjem av forfattaren og tittelen paa
+// den fyrste av utgaavone.
 func workId(key string) string {
 	return strings.NewReplacer(" ", "-", "|", ".").Replace(key)
 }
 
 // verkAv er ryggen for ei gruppa versjonar. Hovudversjonen er den siste
-// Ibsen sjølv laga; han gjev namn, tjukkleik og lenkja. Aaret er det
-// fyrste, for daa vart verket til.
+// Ibsen sjølv laga, og elles kjem grunnboki fyre umsetjingane. Han gjev
+// namn, tjukkleik og lenkja. Aaret er det fyrste, for daa vart verket til.
 func verkAv(bb []*hyllebok) *hyllebok {
 	if len(bb) == 1 {
 		return bb[0]
@@ -73,6 +96,9 @@ func verkAv(bb []*hyllebok) *hyllebok {
 		}
 		if bk.DelOrd == "akt" {
 			return 1
+		}
+		if bk.Original != "" {
+			return 1001
 		}
 		return 1000
 	}
@@ -131,19 +157,53 @@ func (bk *hyllebok) Versjonar() string {
 	return strconv.Itoa(len(bk.Utgaavor)) + " versjonar"
 }
 
-// sistLesi er versjonen lesaren sist hadde oppe, og staden i honom.
+// sistLesi er versjonen lesaren sist valde eller las i, og staden i honom.
+// Er versjonen vald og ikkje lesen, er staden nil. Hev lesaren gjort
+// ingen av delane, er versjonen nil òg.
 func (b *Bibliotek) sistLesi(bk *hyllebok) (*hyllebok, *lesestad) {
-	alle := bk.Utgaavor
-	if len(alle) == 0 {
-		alle = []*hyllebok{bk}
+	if len(bk.Utgaavor) == 0 {
+		if s := b.place(bk); s != nil {
+			return bk, s
+		}
+		return nil, nil
 	}
+	valde := map[string]time.Time{}
+	b.kort.Look(func(s *drill.State) {
+		for _, u := range bk.Utgaavor {
+			valde[u.Id] = s.Editions[u.Id]
+		}
+	})
 	var beste *hyllebok
 	var stad *lesestad
-	for _, u := range alle {
-		s := b.place(u)
-		if s != nil && (stad == nil || s.Tid.After(stad.Tid)) {
-			beste, stad = u, s
+	var sist time.Time
+	for _, u := range bk.Utgaavor {
+		s, tid := b.place(u), valde[u.Id]
+		if s != nil && s.Tid.After(tid) {
+			tid = s.Tid
+		}
+		if tid.After(sist) {
+			beste, stad, sist = u, s, tid
 		}
 	}
 	return beste, stad
+}
+
+// shown er utgaava hylla syner av verket: den lesaren sist valde eller
+// las i, elles hovudversjonen.
+func (b *Bibliotek) shown(bk *hyllebok) *hyllebok {
+	if u, _ := b.sistLesi(bk); u != nil {
+		return u
+	}
+	return bk
+}
+
+// shownIds er id-ane til utgaavone hylla syner, av verk med fleire.
+func (b *Bibliotek) shownIds() map[string]bool {
+	ut := map[string]bool{}
+	for _, bk := range b.hylla().verk {
+		if len(bk.Utgaavor) > 0 {
+			ut[b.shown(bk).Id] = true
+		}
+	}
+	return ut
 }

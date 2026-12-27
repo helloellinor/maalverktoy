@@ -75,7 +75,7 @@ goes away once Nøklar has taken over.
 
     GET /api/v1/library        [{id, kind, title, author, lang, year,
                                  collection, genre, work, edition,
-                                 rev, bytes}]
+                                 shown, rev, bytes}]
     GET /api/v1/books/{id}.zip ETag = rev
         book.json              the book, with
                                parts:[{id, title, kind, section, partPage}]
@@ -94,9 +94,15 @@ but an article. It is only for comparing: don't read anything out of it, and
 don't show it. `edition` is what to call this edition beside the others, as
 the web does: `1. versjon, 1850`, or `Bokmål, 2013`. It is left out when the
 work has only one edition here. The list is not in the order of the versions;
-the web shows the numbered ones first, by number, and then the others. Each
-edition is still a book of its own, with its own `id`, place, marks and cards.
+the web shows the numbered ones first, by number, and then the others, those
+that name their original last. Each edition is still a book of its own, with its own `id`, place, marks and cards.
 From a server that sends no `work`, every book is a work of its own.
+
+`shown` is true on the one edition of a work that the shelf shows, with its
+cover: the one the reader last chose (`edition.set`) or read in, or else the
+main one. It is left out on the others, and when there is only one edition.
+A list with one row for each work shows this one. Neither `shown` nor `read`
+changes `rev`.
 
 `read` is there when the reader has marked the book as read, and is the time
 of the mark: `"2026-12-26T21:14:03+01:00"`. Many books were read long before
@@ -107,9 +113,8 @@ edition; the web shows the work as read when any edition is.
 `bytes` is about how big the package is. The zip has no pictures.
 
 `rev` changes whenever anything in the zip or in this list does, so a reader
-fetches a book again only when its `rev` is new. Only `read` is left out of
-it. That goes for the format
-too: when the server starts to send a new field, as with `kind` on parts, or
+fetches a book again only when its `rev` is new. Only `read` and `shown`
+are left out of it. That goes for the format too: when the server starts to send a new field, as with `kind` on parts, or
 decides it in another way, every book it touches gets a new `rev`.
 
 A book is parts, a part is blocks, a block is runs. One model for plays,
@@ -585,11 +590,15 @@ not sent yet.
 | `mark.set` | `mark, book, part, block, from, last, to, n, text` |
 | `mark.delete` | `mark, book` |
 | `note.set` | `mark, book, text` |
+| `edition.set` | `book` |
 | `read.set` | `book` |
 | `read.clear` | `book` |
 
 `place`: `block` is the first one in view, `frac` how far into the part
 (0–1), `n` the number the book counts by there. The last one counts.
+
+`edition.set`: the reader chose `book` among the editions of its work. The
+newest of these and the places in the editions decides which is `shown`.
 
 `read.set` marks a book as read and `read.clear` takes the mark away. The
 last one counts. Reading on in a marked book does not change the mark.

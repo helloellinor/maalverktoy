@@ -70,14 +70,18 @@ func (b *Bibliotek) apiruter(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/v1/library", func(w http.ResponseWriter,
 		r *http.Request) {
 		b.egne.vent()
+		b.samstellPlass() // det telefonen las, tel òg
 		ut, read := []libraryBook{}, b.readMarks()
+		shown := b.shownIds()
 		for _, h := range iHyllerekkja(b.allBooks()) {
 			p, err := b.bokpost(h.Id)
 			if err != nil || p == nil {
 				log.Printf("pakke %s: %v", h.Id, err)
 				continue
 			}
-			ut = append(ut, read.post(*p))
+			l := read.post(*p)
+			l.Shown = shown[h.Id]
+			ut = append(ut, l)
 		}
 		svarJSON(w, ut)
 	})

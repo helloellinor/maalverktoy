@@ -240,7 +240,8 @@ func (bk *hyllebok) ClothSmall() cloth {
 
 // ---- Kven som stend med framsida ut ---------------------------------
 
-// Vist er versjonen lenkja gjeng til: den ein er i, elles hovudversjonen.
+// Vist er versjonen lenkja gjeng til: den ein valde eller er i,
+// elles hovudversjonen.
 func (r *hyllerad) Vist() *hyllebok {
 	if r.Lesi != nil {
 		return r.Lesi

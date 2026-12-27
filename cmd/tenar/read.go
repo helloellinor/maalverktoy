@@ -26,12 +26,14 @@ func (b *Bibliotek) readMarks() readMarks {
 	return m
 }
 
-// libraryBook is a book in /api/v1/library. Read is kept out of bokpost,
-// for rev is made of that: a mark must not send the phone after the whole
+// libraryBook is a book in /api/v1/library. Read and Shown, the edition
+// the shelf shows (shownIds), are kept out of bokpost, for rev is made of
+// that: a mark or a choice must not send the phone after the whole
 // book again.
 type libraryBook struct {
 	bokpost
-	Read string `json:"read,omitempty"`
+	Read  string `json:"read,omitempty"`
+	Shown bool   `json:"shown,omitempty"`
 }
 
 func (m readMarks) post(p bokpost) libraryBook {
