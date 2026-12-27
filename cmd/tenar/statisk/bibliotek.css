@@ -128,22 +128,21 @@ a.namn:focus-visible {
 /* Ein rygg i ljos farge fraa umslaget (front.go) hev mørk skrift. */
 .pale { --skrift: #1A1714; }
 
-/* Ryggen ligg yver boki og er so breid som ho. Stonga er det same teppet
-   som sida, med same ljoset, so teksten gjeng inn under henne. */
+/* Ryggen ligg yver boki og er so breid som ho. Stonga er ei fjøl av
+   den same planken som skrivebordet: eit stoff for seg, med ein kant
+   nedst. Ho kastar ingen skugge paa teppet. */
 .hylletopp.bokstong {
   position: sticky; z-index: 10; top: 0; gap: 8px; padding-block: 8px;
   grid-template-columns: minmax(max-content, 1fr)
     minmax(0, calc(43 * var(--grunn) + 24px)) minmax(max-content, 1fr);
-  background: inherit; box-shadow: 0 7px 13px -7px rgb(0 0 0 / 0.35);
+  background: var(--wood), var(--skrivebord);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.16),
+    inset 0 -1px 0 rgb(0 0 0 / 0.45);
   transition: top 0.24s var(--riftekurve);
 }
-.bokstong::before {
-  content: ""; position: absolute; z-index: -1; inset: 0;
-  background: var(--lamp) 0 0 / 100vw 100vh no-repeat;
-}
-/* Stonga gjeng undan medan ein rullar nedyver (plass.js). Skuggen skal
-   ut or vindauget han òg. Med transform trur nettlesaren at stonga er
-   burte naar tastaturet kjem til henne, og rullar sida. */
+/* Stonga gjeng undan medan ein rullar nedyver (plass.js). Med transform
+   trur nettlesaren at ho er burte naar tastaturet kjem til henne, og
+   rullar sida. */
 .hylletopp.bokstong.away { top: calc(-16px - var(--bar)); }
 @media (prefers-reduced-motion: reduce) {
   .hylletopp.bokstong { transition: none; }
@@ -216,12 +215,6 @@ summary :is(.spine-part, .spine-name:not(:has(~ .spine-part)))::after {
 }
 .pale .rail { background: rgb(0 0 0 / 0.2); }
 .pale .rail u { background: rgb(255 255 255 / 0.75); }
-/* Her gjeng rendene paa teppet tvers yver, og vilde ha skori ryggen. */
-@media (max-width: 820px) {
-  .hylletopp.bokstong {
-    background: var(--twill), url("fibre.png") var(--wool);
-  }
-}
 /* Er det ikkje rom til ordi attmed ryggen, stend teikni aaleine. */
 @media (max-width: 1240px) {
   .bokstong .word {
