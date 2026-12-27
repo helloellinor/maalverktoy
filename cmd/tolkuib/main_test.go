@@ -87,7 +87,15 @@ func TestShort(t *testing.T) {
 			"fjukast Inf Pass", "fjuk Pres",
 			"fauk Past", "foke <PerfPart>"),
 			"fjuk, fauk, foke"},
+		{"kjenneord", "skjom", forms("skjom Pos Masc/Fem Ind Sing",
+			"skjomt Pos Neuter Ind Sing", "skjome Pos Plur",
+			"skjomare Cmp", "skjomast Sup Ind",
+			"skjomaste Sup Def"), "-t, -e, -are, -ast"},
 		{"biord", "skjomt", forms("skjomt"), ""},
+		{"biord", "skjomte", forms("skjomte Pos", "skjomtare Cmp",
+			"skjomtast Sup"), "-are, -ast"},
+		{"biord", "fjuke", forms("fjuke Pos", "fjøkre Cmp",
+			"fjøkst Sup"), "fjøkre, fjøkst"},
 	} {
 		got := short(uib.Article{Class: c.class,
 			Tables: []uib.Table{{Lemma: c.lemma, Forms: c.forms}}})

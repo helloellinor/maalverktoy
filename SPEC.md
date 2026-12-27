@@ -439,8 +439,17 @@ Norwegian row. So, for the class on the card:
 1. Take the row whose `forms[0]` is the word on the card, and show its
    `text`. Capital and small letters are the same, and a leading `å`, `at` or
    `att` in `forms[0]` doesn't count.
-2. If no row has it, take the row that fits the class and gender best, and show
-   its first four `forms` whole, `forms[0]` too: `snik, sniken, sniker`.
+2. If no row has it, take the row that fits the class and gender best, and
+   show its `forms[0]` before its `text`: `snik -en, -er, -ene` beside
+   `snig`. A row with only one form is left out.
+
+The card then has the base word and the endings after the stem, with whole
+forms only where the stem changes: `bok -a, bøker, bøkene`. The button
+«Bøyingstabell» beside the word opens the whole table under it, and closes it
+again. There every form is whole and has its name: *eintal*, *bunde*,
+*fleirtal*. In the dictionary files (below) UiB's tags say what each form is.
+In a line from here it goes by the class and the order of `forms`. When that
+doesn't settle it, there is no button.
 
 `late` is there when a dictionary did not answer, or was not asked. What the
 line says is good, but there may be more: ask for the word again when
