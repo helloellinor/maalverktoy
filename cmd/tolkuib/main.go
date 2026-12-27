@@ -112,11 +112,11 @@ func read(articles, concepts string) (*ordstore.Store, error) {
 	return s, nil
 }
 
-// shown are the forms that stand beside a word: of a noun, a verb and an
-// adjective.
+// shown are the forms that stand beside a word: of a noun, a verb, an
+// adjective and an adverb. An adverb has one superlative, a plain «Sup».
 var shown = []string{"Sing Def", "Plur Ind", "Plur Def",
 	"Pres", "Past", "<PerfPart>",
-	"Pos Neuter Ind Sing", "Pos Plur", "Cmp", "Sup Ind"}
+	"Pos Neuter Ind Sing", "Pos Plur", "Cmp", "Sup Ind", "Sup"}
 
 // short is the first table as the library writes it on its cards.
 func short(a uib.Article) string {
