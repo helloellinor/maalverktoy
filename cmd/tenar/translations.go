@@ -11,6 +11,12 @@ import (
 	"unicode"
 )
 
+// omdøypt er bøker som skifte namn i eit anna land med same maalet, slik
+// bokstavar skriv deim. Umsetjingane nemner det fyrste namnet.
+var omdøypt = map[string]string{
+	"harrypotterandthesorcerersstone": "harrypotterandthephilosophersstone",
+}
+
 // bokstavar er teksten slik titlar vert jamførde: bokstavar og siffer.
 func bokstavar(s string) string {
 	return strings.Map(func(r rune) rune {
@@ -30,7 +36,11 @@ func (bk *hyllebok) namni() []string {
 		if nytt := gamaltNamn[leiteform(rundS(s))]; nytt != "" {
 			s = nytt
 		}
-		ut = leggTil(ut, bokstavar(s))
+		heil := bokstavar(s)
+		if fyrst := omdøypt[heil]; fyrst != "" {
+			heil = fyrst
+		}
+		ut = leggTil(ut, heil)
 		for _, skil := range []string{": ", ". "} {
 			// Er det fyrste stykket stutt, kann mange bøker heita det.
 			hovud, _, ok := strings.Cut(s, skil)

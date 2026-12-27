@@ -31,6 +31,11 @@ func TestTranslationsAreOneWork(t *testing.T) {
 		// tvo umsetjingar, og grunnboki vantar
 		bok("sea-en", moe, "The Sea", "en", "Havet"),
 		bok("sea-nn", moe, "Sjøen", "nn", "Havet"),
+		// den amerikanske utgaava heiter noko anna
+		bok("stone", "J. K. Rowling", "Harry Potter and the Sorcerer's Stone",
+			"en", ""),
+		bok("stein", "J.K. Rowling", "Harry Potter og de vises stein", "nb",
+			"Harry Potter and the Philosopher’s Stone"),
 		// same maalet, eit anna band, ein annan forfattar, for stutt
 		bok("h1", moe, "Handbok i saum 1", "nb", ""),
 		bok("h2", moe, "Handbok i saum 2", "en", ""),
@@ -54,6 +59,7 @@ func TestTranslationsAreOneWork(t *testing.T) {
 	}
 	slices.Sort(got)
 	want := []string{"Den lange vegen: vegen road", "Glad Søndag: glad glade",
+		"Harry Potter and the Sorcerer's Stone: stone stein",
 		"Sjøen: sea-nn sea-en", "The Power of Water: water power"}
 	if !slices.Equal(got, want) {
 		t.Errorf("%q", got)

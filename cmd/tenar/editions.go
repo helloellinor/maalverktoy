@@ -19,14 +19,9 @@ import (
 var reVersjon = regexp.MustCompile(`^(.*), (\d+)\. versjon$`)
 
 // Desse skifte namn millom versjonane so mykje at bretting ikkje er nok.
-const hpStone = "harry potter and the philosophers stone"
-
 var gamaltNamn = map[string]string{
 	"gildet pa solhoug":     "gildet pa solhaug",
 	"fru inger til osterad": "fru inger til ostrat",
-	// Den amerikanske utgaava skifte namn.
-	"harry potter and the philosopher’s stone":               hpStone,
-	"harry potter 1 - harry potter and the sorcerer's stone": hpStone,
 }
 
 // verknamn er tittelen utan versjonen, og nummeret paa versjonen (0
