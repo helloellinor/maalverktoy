@@ -41,6 +41,10 @@ func TestTranslationsAreOneWork(t *testing.T) {
 		bok("h2", moe, "Handbok i saum 2", "en", ""),
 		bok("h3", moe, "Handbok i saun 1", "nb", ""),
 		bok("annan", "Ola Bø", "Glad Søndag", "en", "Den lange vegen"),
+		bok("v1", moe, "Skrifter i samling: Band 1", "nb",
+			"Collected Works: Volume 1"),
+		bok("v2", moe, "Skrifter i samling: Band 2", "nb",
+			"Collected Works: Volume 2"),
 		bok("elg", moe, "Elgen", "nb", ""),
 		bok("ulg", moe, "Ulgen", "en", ""))
 	var got []string

@@ -27,29 +27,35 @@ func bokstavar(s string) string {
 	}, leiteform(rundS(s)))
 }
 
-// namni er det boki kann heita: tittelen og tittelen paa grunnmaalet, og
-// baae utan undertittel.
-func (bk *hyllebok) namni() []string {
-	var ut []string
-	t, _ := bk.verknamn()
-	for _, s := range []string{t, bk.Original} {
-		if nytt := gamaltNamn[leiteform(rundS(s))]; nytt != "" {
-			s = nytt
-		}
-		heil := bokstavar(s)
-		if fyrst := omdøypt[heil]; fyrst != "" {
-			heil = fyrst
-		}
-		ut = leggTil(ut, heil)
+// heileNamnet er tittelen til jamføring.
+func heileNamnet(s string) string {
+	if nytt := gamaltNamn[leiteform(rundS(s))]; nytt != "" {
+		s = nytt
+	}
+	s = bokstavar(s)
+	if fyrst := omdøypt[s]; fyrst != "" {
+		return fyrst
+	}
+	return s
+}
+
+// sameTitle segjer um tvo titlar er dei same. Den eine kann hava ein
+// undertittel som den andre vantar; hev baae ein, lyt dei vera eins.
+func sameTitle(a, b string) bool {
+	x, y := heileNamnet(a), heileNamnet(b)
+	if x == "" || y == "" {
+		return false
+	}
+	utan := func(s, heil string) bool {
 		for _, skil := range []string{": ", ". "} {
-			// Er det fyrste stykket stutt, kann mange bøker heita det.
-			hovud, _, ok := strings.Cut(s, skil)
-			if k := bokstavar(hovud); ok && len(k) >= 8 {
-				ut = leggTil(ut, k)
+			if h, _, ok := strings.Cut(s, skil); ok &&
+				heileNamnet(h) == heil {
+				return true
 			}
 		}
+		return false
 	}
-	return slices.DeleteFunc(ut, func(s string) bool { return s == "" })
+	return x == y || utan(a, y) || utan(b, x)
 }
 
 // sameWork segjer um tvo bøker med ulik tittel er same verket.
@@ -58,19 +64,18 @@ func sameWork(a, b *hyllebok) bool {
 	if forf == "" || forf != bokstavar(b.Forfattar) {
 		return false
 	}
-	if a.Original != "" || b.Original != "" {
-		for _, n := range a.namni() {
-			if slices.Contains(b.namni(), n) {
-				return true
-			}
-		}
+	s, _ := a.verknamn()
+	t, _ := b.verknamn()
+	if sameTitle(a.Original, t) || sameTitle(s, b.Original) ||
+		sameTitle(a.Original, b.Original) {
+		return true
 	}
 	for _, m := range a.Maal {
 		if slices.Contains(b.Maal, m) {
 			return false
 		}
 	}
-	return nearTitle(bokstavar(a.Tittel), bokstavar(b.Tittel))
+	return nearTitle(bokstavar(s), bokstavar(t))
 }
 
 // nearTitle: høgst éin bokstav av kvar aatte er ulik, og tali er dei

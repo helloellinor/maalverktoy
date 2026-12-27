@@ -83,8 +83,8 @@ func workId(key string) string {
 }
 
 // verkAv er ryggen for ei gruppa versjonar. Hovudversjonen er den siste
-// Ibsen sjølv laga, og elles kjem grunnboki fyre umsetjingane; han gjev namn, tjukkleik og lenkja. Aaret er det
-// fyrste, for daa vart verket til.
+// Ibsen sjølv laga, og elles kjem grunnboki fyre umsetjingane. Han gjev
+// namn, tjukkleik og lenkja. Aaret er det fyrste, for daa vart verket til.
 func verkAv(bb []*hyllebok) *hyllebok {
 	if len(bb) == 1 {
 		return bb[0]
