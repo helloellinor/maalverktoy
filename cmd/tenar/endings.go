@@ -3,6 +3,7 @@ package main
 // Bøygningi i tenaren, med dei stutte formene fraa internal/endings.
 
 import (
+	"cmp"
 	"slices"
 	"strings"
 
@@ -67,7 +68,8 @@ func (t SogaTabell) Paradigme() []Paradigme {
 			if in != nil {
 				f = in.All(f)
 			} else if len(p.Radar) == 0 && r.hasBase() {
-				x := endings.Of(t.Klassa, f[0], t.column(i))
+				x := endings.Of(t.Klassa, cmp.Or(t.Heads[m], f[0]),
+					t.column(i))
 				in = &x
 			}
 			p.Radar = append(p.Radar, Formrad{r.Vis, f[0],
@@ -102,19 +104,23 @@ func (k Kasus) Short() []SogaRad {
 	return ut
 }
 
+// besideRows er radene som stend attmed ordet.
+func (t SogaTabell) besideRows() []SogaRad {
+	if !strings.HasPrefix(t.Klassa, "kjenneord") {
+		return t.Radar
+	}
+	// Attmed eit kjenneord stend gradbøygjingi.
+	return slices.DeleteFunc(slices.Clone(t.Radar), func(r SogaRad) bool {
+		return r.Namn != "positiv" && r.Namn != "komparativ" &&
+			r.Namn != "superlativ"
+	})
+}
+
 // lead gjev formene i den fyrste spalta som bøygjer ordet i yverskrifti,
 // og maalet hennar. «jente» skal ikkje faa «jentor» fraa landsmaalet.
 func (t SogaTabell) lead(word string) (forms []string,
 	alt [][]string, lang string) {
-	rows := t.Radar
-	if strings.HasPrefix(t.Klassa, "kjenneord") {
-		// Attmed eit kjenneord stend gradbøygjingi.
-		rows = slices.DeleteFunc(slices.Clone(rows),
-			func(r SogaRad) bool {
-				return r.Namn != "positiv" &&
-					r.Namn != "komparativ" && r.Namn != "superlativ"
-			})
-	}
+	rows := t.besideRows()
 	best := 0
 	for i, m := range t.Spaltor {
 		f, more := formsOf(rows, i)

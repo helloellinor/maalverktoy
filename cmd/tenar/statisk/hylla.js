@@ -170,6 +170,65 @@
   modes();
   follow();
 
+  // ---- Referansebøyingi (inflection.go) --------------------------------
+
+  var forms = document.getElementById("inflection");
+  var said = forms.querySelector("[role=status]");
+  document.addEventListener("click", function (e) {
+    if (e.target.closest("#inflection-open")) {
+      said.textContent = "";
+      forms.showModal();
+    }
+  });
+  // show set merket paa det tenaren segjer er valt.
+  function showForms(chosen) {
+    forms.querySelectorAll("[data-inflection]").forEach(function (s) {
+      var marks = chosen[s.dataset.inflection];
+      s.querySelectorAll("button").forEach(function (k) {
+        k.setAttribute("aria-pressed", String(marks.indexOf(k.value) >= 0));
+      });
+    });
+  }
+  function chosenForms() {
+    var want = {};
+    forms.querySelectorAll("[data-inflection]").forEach(function (s) {
+      want[s.dataset.inflection] = Array.from(
+        s.querySelectorAll('[aria-pressed="true"]'),
+        function (k) { return k.value; });
+    });
+    return want;
+  }
+  var saving = 0;
+  forms.addEventListener("click", function (e) {
+    var k = e.target.closest("button");
+    if (e.target === forms) { // attum arket, eller kanten av det
+      var r = forms.getBoundingClientRect();
+      if (e.clientX < r.left || e.clientX > r.right ||
+        e.clientY < r.top || e.clientY > r.bottom) forms.close();
+      return;
+    }
+    if (!k) return;
+    if (k.hasAttribute("data-close")) { forms.close(); return; }
+    if (k.getAttribute("aria-pressed") === "true") return;
+    var before = chosenForms(), turn = ++saving;
+    k.parentNode.querySelectorAll("button").forEach(function (o) {
+      o.setAttribute("aria-pressed", String(o === k));
+    });
+    said.textContent = "";
+    fetch(GRUNN + "/api/v1/inflection", { method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(chosenForms()) }).then(function (r) {
+      if (!r.ok) throw new Error(r.status);
+      return r.json();
+    }).then(function (o) {
+      if (turn === saving) showForms(o.chosen);
+    }).catch(function () {
+      if (turn !== saving) return;
+      showForms(before);
+      said.textContent = "Vart ikkje lagra.";
+    });
+  });
+
   // ---- Vali ------------------------------------------------------------
 
   document.addEventListener("click", function (e) {

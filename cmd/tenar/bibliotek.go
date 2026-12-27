@@ -95,7 +95,9 @@ type Bibliotek struct {
 	ahead   *aheadWords // ordi i bøkene ein tek med (ahead.go)
 	vising  *visingar   // korleis kvar tvimaalt bok vert synt
 	plass   *leseplassar
-	pakkar  *pakkar // bokpakkone til /api/v1 (package.go)
+	// inflections: the forms the reader wants to see (inflection.go)
+	inflections *inflections
+	pakkar      *pakkar // bokpakkone til /api/v1 (package.go)
 	// dictionaries go to the phone whole (dictionaries.go), nil: none
 	dictionaries *dictionaryFiles
 	hyllebygg

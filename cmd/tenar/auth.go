@@ -598,6 +598,7 @@ func (b *Bibliotek) loadOwn(dir string) {
 	b.kort = b.lesKortstokk(dir)
 	b.vising = lesVisingar(dir)
 	b.plass = lesLeseplassar(dir)
+	b.inflections = readInflections(dir)
 }
 
 // friendView is the library without the owner's EPUBs, and with the

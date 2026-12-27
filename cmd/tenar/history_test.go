@@ -68,6 +68,10 @@ func TestHistoryForThePhone(t *testing.T) {
 	ask := `{"book":"peer","lang":"nn","form":"gvelv"}`
 	for range 2 {
 		r, l := askWhole(t, b, ask)
+		if e := l.Endings[0]; e.Chosen == nil || e.Chosen.Text != e.Text {
+			t.Errorf("one way only: %+v", e)
+		}
+		l.Endings[0].Chosen = nil // not in lookup.jsonl
 		raatt, _ := json.Marshal(l)
 		if r.StatusCode != 200 || r.Header.Get("X-Late") != "" ||
 			!strings.Contains(string(raatt), gvelvHistory) {
@@ -192,8 +196,8 @@ func TestAlternativesInTheAnswer(t *testing.T) {
 	}
 }
 
-// Edition 2 is new for Danish pronouns only, and 3 for words that have
-// endings. The rest is not asked again.
+// Edition 2 is new for Danish pronouns only, 3 for words that have
+// endings, and 4 for those with several ways to inflect them. The rest is not asked again.
 func TestLiftHistory(t *testing.T) {
 	dir := t.TempDir()
 	word := func(class string, edition int) Ordside {
@@ -201,7 +205,15 @@ func TestLiftHistory(t *testing.T) {
 			class: {Danish: "gvin"}},
 			History: &wordHistory{Edition: edition}}
 	}
+	noun := func(alt [][]string) *wordHistory {
+		return &wordHistory{Edition: 3, Endings: []lineEnding{{
+			Class: "namnord", Text: "-en", Alt: alt,
+			Forms: []string{"gvest", "gvesten"}}}}
+	}
 	raatt, _ := json.Marshal(map[string]Ordside{
+		"nn|gvist": {Utg: ordutgaave, History: noun(nil)},
+		"nn|gvust": {Utg: ordutgaave,
+			History: noun([][]string{{}, {"gvesta"}})},
 		"ibsen|gvin": word("pronomen", 1),
 		"ibsen|gver": word("determinativ", 1),
 		"ibsen|gvus": word("namnord", 1),
@@ -216,7 +228,8 @@ func TestLiftHistory(t *testing.T) {
 	m := lesMinne(dir)
 	for key, want := range map[string]bool{"ibsen|gvin": false,
 		"ibsen|gver": false, "ibsen|gvus": true, "ibsen|gvas": false,
-		"nn|gvelv": true, "nn|gvest": false} {
+		"nn|gvelv": true, "nn|gvest": false,
+		"nn|gvist": true, "nn|gvust": false} {
 		if s, _ := m.hent(key); s.History.whole() != want {
 			t.Errorf("%s: %+v", key, s.History)
 		}

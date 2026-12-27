@@ -162,6 +162,8 @@ type hylleside struct {
 	Alle     int
 	Articles bool // there is a reading list
 	Marks    bool // there is something on the page with the marks
+	// Inflection is the sheet with the forms to choose among.
+	Inflection []inflectionSheet
 }
 
 func (b *Bibliotek) hylleside(v hylleval) hylleside {
@@ -169,8 +171,9 @@ func (b *Bibliotek) hylleside(v hylleval) hylleside {
 	side := hylleside{Val: v, Account: b.account,
 		Forfalne: b.kort.forfalne(), Siste: b.sisteBøker(3),
 		Home: b.homeSpines(), Alle: len(h.verk),
-		Articles: b.articles != nil,
-		Marks:    b.hasMarks() || b.isOwner() && b.excerpts.any()}
+		Articles:   b.articles != nil,
+		Marks:      b.hasMarks() || b.isOwner() && b.excerpts.any(),
+		Inflection: b.inflectionSheets()}
 	read := b.readMarks()
 	var funne []*hyllerad
 	for _, bk := range h.verk {
