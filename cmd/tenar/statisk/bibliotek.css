@@ -225,10 +225,17 @@ a.namn:focus-visible {
   padding: 14px 0;
 }
 .mark-tabs ~ .tools { margin-top: 0; }
-.tools .letters { margin: 0; }
+.tools .letters { flex-wrap: wrap; margin: 0; }
 .tools .letters .knapp {
   min-height: 44px; padding-inline: 1.1rem; font-size: 1rem;
 }
+/* Knappen syner bokstavane ein fær; den valde er vanleg. Like breide, so
+   ingen ting flyt paa seg. */
+.tools .letters .knapp { width: 6rem; line-height: 1.25; }
+.tools .letters [data-letters="fraktur"][aria-pressed="false"] {
+  font-family: var(--fraktur);
+}
+.tools .letters [data-letters="antiqua"] { font-family: var(--antiqua); }
 .tools .letters [aria-pressed="true"] { --peikfarge: var(--papir); }
 .paragraph-form {
   display: flex; align-items: center; gap: 0.3rem; min-height: 44px;
@@ -890,6 +897,24 @@ p.anvisning { padding-left: 2em; }
 }
 .visval button {
   padding: 0.3rem 1rem; font-family: var(--antiqua); font-size: 0.95rem;
+}
+/* Kvar knapp syner spaltone ein fær: tvo eller éi. Den valde er vanleg, og
+   like breid. */
+.visval button { min-width: 6.75rem; padding-inline: 0.4rem; }
+.visval button:not([aria-pressed="true"])::before {
+  --i: linear-gradient(currentColor 0 0);
+  content: ""; flex: none; width: 9px; height: 12px; opacity: 0.85;
+  background: var(--i) 0 0 / 9px 1.5px, var(--i) 0 3.5px / 7px 1.5px,
+    var(--i) 0 7px / 9px 1.5px, var(--i) 0 10.5px / 6px 1.5px;
+  background-repeat: no-repeat;
+}
+.visval [value="saman"]:not([aria-pressed="true"])::before {
+  width: 22px;
+  background: var(--i) 0 0 / 9px 1.5px, var(--i) 0 3.5px / 7px 1.5px,
+    var(--i) 0 7px / 9px 1.5px, var(--i) 0 10.5px / 6px 1.5px,
+    var(--i) 13px 0 / 9px 1.5px, var(--i) 13px 3.5px / 7px 1.5px,
+    var(--i) 13px 7px / 9px 1.5px, var(--i) 13px 10.5px / 6px 1.5px;
+  background-repeat: no-repeat;
 }
 .strofepar {
   /* 13,4 em er den lengste lina i Eddaen, paa baae maal. Den tome
