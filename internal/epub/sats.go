@@ -336,6 +336,8 @@ func burt(n *html.Node) bool {
 	switch n.DataAtom {
 	case atom.Script, atom.Style, atom.Nav, atom.Head, atom.Math:
 		return true
+	case atom.H1, atom.H2, atom.H3, atom.H4, atom.H5, atom.H6:
+		return false // «1» i ei yverskrift er kapitlet, ikkje sida
 	}
 	// Merket der ei prenta sida byrjar. Sume set klassen paa heile
 	// kapitlet i staden, for der byrjar òg ei ny sida.

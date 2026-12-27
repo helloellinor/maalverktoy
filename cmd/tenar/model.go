@@ -67,10 +67,22 @@ func spellBook(e *epub.Bok, maal string) func(*bok.Bok) {
 	e.Forfattar = bok.Name(e.Forfattar, "")
 	return func(b *bok.Bok) {
 		b.SetKinds(len(e.Kapittel) > 0 && e.Kapittel[0].Cover)
+		var raw, part string // bolken fyrr og etter
 		for i := range e.Kapittel {
 			k := &e.Kapittel[i]
-			k.Bolk = h.Spell(k.Bolk, "", "")
-			k.Tittel = h.PartTitle(b, &b.Delar[i], k.Tittel)
+			switch {
+			case k.PartPage:
+				raw = k.Bolk
+				part = h.PartTitle(b, &b.Delar[i], raw)
+				k.Bolk, k.Tittel = part, part
+			case k.Bolk != "" && k.Bolk == raw:
+				k.Bolk = part
+			default:
+				k.Bolk = h.Spell(k.Bolk, "", "")
+			}
+			if !k.PartPage {
+				k.Tittel = h.PartTitle(b, &b.Delar[i], k.Tittel)
+			}
 			b.Delar[i].Tittel = k.Namn()
 		}
 		b.Ordinary(h)

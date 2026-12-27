@@ -87,6 +87,14 @@
       <span class="tittel">Omslag</span></a></li>
   {{- end}}
   {{- range .Bitar}}
+  {{- if .PartPage}}
+  <li class="bolknamn{{if .Lesen}} lesen{{end}}">
+    <a class="knapp stille" href="{{veg .Lenkja}}"
+       {{- if .No}} aria-current="page"{{end}}>
+      <span class="tittel">{{.Bolk}}</span>
+      {{- if .Her}}<span class="merk">{{$.Prosent}} %</span>{{end}}</a></li>
+  {{- continue}}
+  {{- end}}
   {{- if and .Fyrst .Bolk}}
   <li class="bolknamn">{{partName .Bolk}}</li>
   {{- end}}
