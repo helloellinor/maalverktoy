@@ -1,8 +1,11 @@
 package inflection
 
 import (
+	"encoding/json"
 	"slices"
 	"testing"
+
+	"aasen/vectors"
 )
 
 // The words are invented, but for last parts that are in the lists.
@@ -174,6 +177,53 @@ func TestLastPart(t *testing.T) {
 		"dugnad": "er"} {
 		if got := lastPart(plurals, w, 2); got != want {
 			t.Errorf("%s: %q, want %q", w, got, want)
+		}
+	}
+}
+
+// What the phone is held to as well.
+func TestVectors(t *testing.T) {
+	var f struct {
+		Defaults map[string][]string
+		Tables   []struct {
+			Why    string
+			Chosen []string
+			Marks  [][]string
+			Table  int
+		}
+		Forms []struct {
+			Why    string
+			Chosen []string
+			Forms  []struct{ Form, Mark string }
+			Form   string
+		}
+	}
+	if err := json.Unmarshal(vectors.Inflection, &f); err != nil {
+		t.Fatal(err)
+	}
+	if len(f.Defaults) != 2 || len(f.Tables) == 0 || len(f.Forms) == 0 {
+		t.Fatalf("%+v", f)
+	}
+	for lang, marks := range f.Defaults {
+		if !slices.Equal(marks, Default(lang)) {
+			t.Errorf("%s: %v", lang, Default(lang))
+		}
+	}
+	for _, c := range f.Tables {
+		if got := Choose(c.Marks, c.Chosen); got != c.Table {
+			t.Errorf("%s: table %d", c.Why, got)
+		}
+	}
+	for _, c := range f.Forms {
+		var forms []string
+		for _, x := range c.Forms {
+			forms = append(forms, x.Form)
+			if len(c.Forms) > 1 && FormMark(x.Form) != x.Mark {
+				t.Errorf("%s: mark %q", x.Form, FormMark(x.Form))
+			}
+		}
+		if got := ChooseForm(forms, c.Chosen); got != c.Form {
+			t.Errorf("%s: %q", c.Why, got)
 		}
 	}
 }

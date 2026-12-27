@@ -8,12 +8,14 @@ package main
 import (
 	"encoding/json"
 	"log"
+	"maps"
 	"net/http"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
+	"time"
 
 	"aasen/internal/endings"
 	"aasen/internal/inflection"
@@ -28,52 +30,94 @@ var inflectionLangs = []string{inflection.Nynorsk, inflection.Bokmaal}
 // wanted has a reader's marks for each language, one for each row.
 type wanted map[string][]string
 
+// inflectionChoice is what a reader sends and what the file has. T is when
+// they chose, for each language, so that the newest choice stands also when
+// a phone has been without a network.
+type inflectionChoice struct {
+	NN []string             `json:"nn,omitempty"`
+	NB []string             `json:"nb,omitempty"`
+	T  map[string]time.Time `json:"t,omitempty"`
+}
+
+func (c inflectionChoice) marks() wanted {
+	return wanted{inflection.Nynorsk: c.NN, inflection.Bokmaal: c.NB}
+}
+
 // inflections is what one reader has chosen, in their own folder.
 type inflections struct {
 	sync.Mutex
 	path string
-	want wanted
+	has  inflectionChoice
 }
 
 func readInflections(dir string) *inflections {
 	c := &inflections{path: filepath.Join(dir, "inflection.json")}
 	raw, err := os.ReadFile(c.path)
 	if err == nil {
-		err = json.Unmarshal(raw, &c.want)
+		err = json.Unmarshal(raw, &c.has)
 	}
 	if err != nil && !os.IsNotExist(err) {
 		log.Printf("inflection: %v", err)
+		c.has = inflectionChoice{}
 	}
 	return c
 }
 
 // get is always whole: what the reader has not chosen, is ours.
 func (c *inflections) get() wanted {
-	if c == nil {
-		return wanted(nil).whole()
-	}
-	c.Lock()
-	defer c.Unlock()
-	return c.want.whole()
+	want, _ := c.read()
+	return want
 }
 
-func (want wanted) whole() wanted {
-	out := wanted{}
+// read is get, and when each language was chosen. One that never was, has
+// no time.
+func (c *inflections) read() (wanted, map[string]time.Time) {
+	var has inflectionChoice
+	if c != nil {
+		c.Lock()
+		defer c.Unlock()
+		has = c.has
+	}
+	out, at := has.marks(), map[string]time.Time{}
 	for _, l := range inflectionLangs {
-		out[l] = inflection.Valid(l, want[l])
+		out[l] = inflection.Valid(l, out[l])
+		if t, ok := has.T[l]; ok {
+			at[l] = t
+		}
 	}
-	return out
+	return out, at
 }
 
-// set changes the languages that are in want, and leaves the others.
-func (c *inflections) set(want wanted) error {
+// set changes the languages that are in want, and leaves the others. A
+// choice older than the one that is there is passed over. Without a time it
+// is from now, and so is one from a clock that is ahead.
+func (c *inflections) set(want inflectionChoice, now time.Time) error {
 	c.Lock()
 	defer c.Unlock()
-	next := c.want.whole()
-	for l, marks := range want {
-		if _, ok := next[l]; ok {
-			next[l] = inflection.Valid(l, marks)
+	next := c.has
+	next.T = maps.Clone(next.T)
+	if next.T == nil {
+		next.T = map[string]time.Time{}
+	}
+	changed := false
+	for l, marks := range want.marks() {
+		t, ok := want.T[l]
+		if !ok || t.After(now) {
+			t = now
 		}
+		if marks == nil || t.Before(next.T[l]) {
+			continue
+		}
+		marks = inflection.Valid(l, marks)
+		if l == inflection.Nynorsk {
+			next.NN = marks
+		} else {
+			next.NB = marks
+		}
+		next.T[l], changed = t, true
+	}
+	if !changed {
+		return nil
 	}
 	raw, err := json.MarshalIndent(next, "", "  ")
 	if err != nil {
@@ -82,7 +126,7 @@ func (c *inflections) set(want wanted) error {
 	if err := writeAtomic(c.path, raw); err != nil {
 		return err
 	}
-	c.want = next
+	c.has = next
 	return nil
 }
 
@@ -92,8 +136,9 @@ func (b *Bibliotek) inflectionRoutes(mux *http.ServeMux) {
 		for _, l := range inflectionLangs {
 			ours[l], rows[l] = inflection.Default(l), inflection.Rows(l)
 		}
+		chosen, at := b.inflections.read()
 		w.Header().Set("Cache-Control", "no-store")
-		svarJSON(w, map[string]any{"chosen": b.inflections.get(),
+		svarJSON(w, map[string]any{"chosen": chosen, "t": at,
 			"default": ours, "rows": rows})
 	}
 	mux.HandleFunc("GET /api/v1/inflection", func(w http.ResponseWriter,
@@ -102,7 +147,7 @@ func (b *Bibliotek) inflectionRoutes(mux *http.ServeMux) {
 	})
 	mux.HandleFunc("PUT /api/v1/inflection", func(w http.ResponseWriter,
 		r *http.Request) {
-		var want wanted
+		var want *inflectionChoice
 		err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<12)).
 			Decode(&want)
 		if err != nil || want == nil {
@@ -110,7 +155,7 @@ func (b *Bibliotek) inflectionRoutes(mux *http.ServeMux) {
 				http.StatusBadRequest)
 			return
 		}
-		if err := b.inflections.set(want); err != nil {
+		if err := b.inflections.set(*want, time.Now()); err != nil {
 			vartIkkjeLagra(w, err)
 			return
 		}
@@ -215,14 +260,21 @@ func (t SogaTabell) single(i int, way *wholeTable, want []string) SogaTabell {
 	return t
 }
 
-// chosen is the table with only the forms the reader has chosen, in the
-// columns that have a choice.
+// chosen is the table with only the forms the reader has chosen, and in the
+// languages without a choice the first form in each row.
 func (t SogaTabell) chosen(want wanted) SogaTabell {
 	out := t
 	out.Heads = map[string]string{}
 	for i, name := range t.Spaltor {
 		lang := inflectionLang[name]
-		if lang == "" || len(t.Radar) == 0 {
+		if len(t.Radar) == 0 {
+			continue
+		}
+		if lang == "" {
+			out = out.single(i, nil, nil)
+			if name == t.Lang {
+				out.Alt = nil
+			}
 			continue
 		}
 		if r := t.Radar[0]; r.Namn == "infinitiv" && i < len(r.Ruter) &&

@@ -598,17 +598,22 @@ share them. Beside the word and in its table, show:
 2. otherwise `chosen`,
 3. otherwise `forms`, and of `text` only what is before each slash.
 
-Never show the others beside it. `text`, `forms` and `alt` are as before.
+A card shows only the chosen forms: beside the word, and in the table under
+«Bøyingstabell» or Bøygning too. No «òg», no slash, and nothing that says
+there are others. In languages without a choice, show the first form in each
+place. `text`, `forms` and `alt` are as before, and are there for looking
+up and for older phones.
 
 A reader's choice is a list of marks for each language, one for each row:
 
     GET /api/v1/inflection
     {"chosen":{"nn":["f","umlaut","norse",…], "nb":[…]},
+     "t":{"nn":"2026-12-27T14:02:11.480+01:00"},
      "default":{"nn":[…], "nb":[…]},
      "rows":{"nn":[{"name":"fleirtal", "ways":[
        {"mark":"norse","words":"gjester, reimar"}, …]}, …], "nb":[…]}}
 
-    PUT /api/v1/inflection  {"nn":[marks], "nb":[marks]}
+    PUT /api/v1/inflection  {"nn":[marks], "nb":[marks], "t":{"nn":…}}
 
 `rows` is what to show in the settings, in that order; `words` are the
 buttons. The PUT answers like the GET. A language that is left out stays as
@@ -616,9 +621,49 @@ it was, a row without a mark is ours, and marks we don't know are passed
 over. 400: not JSON of this kind. The choice belongs to the reader, and is
 the same on the web and the phone.
 
-**To choose**, begin with the tables of the headword. Take the marks in
-`chosen` in the order they stand, which is not that of `rows`: for each,
-keep the tables that have it, if any do. The first one left is the reader's.
+`t` is when the reader chose, for each language, and the newest choice
+stands. A language nobody has chosen for has no `t` in the answer. In a PUT
+it is the time of the choice, and not of the sending: a choice older than the
+one the library has is passed over, and the answer has the one that stands.
+Without a `t` it is from now, and so is one from a clock that is ahead. Send
+only the language that was changed.
+
+Offline or signed out, the phone uses its own choice, or the defaults:
+
+    nn  f, umlaut, norse, strong, norse-past, short-neuter, inf-a
+    nb  usual-f, et, usual-def
+
+They are in `meta.inflection` in the dictionary files too, and those go
+before the ones here. The phone keeps its choice with its `t`. With a network
+again it sends what it has not sent, and then keeps what the answer says.
+
+**To choose a table:**
+
+1. Begin with the tables whose `lemma` is the word on the card. Other ways
+   to write it (`møkkgreip` beside `møkgreip`) have tables of their own, and
+   are left out. If none has it, take the article's first `lemma`. In a line
+   from the library they are left out already.
+2. Take the marks in `chosen` in the order they stand, which is not that of
+   `rows`. For each, keep the tables that have it, if any do.
+3. The first one left is the reader's: the first in the order of the file, or
+   of the line. Both have the dictionary's own order.
+
+**To choose a form** where one table has several in the same place, take the
+first whose `mark` is among the reader's. If the first of them has no
+`mark`, or none fits, take the first. This is for Nynorsk infinitives and
+imperatives in the dictionary files, which often have only one table:
+
+    {"form":"kaste", "tags":"Inf", "mark":"inf-e"},
+    {"form":"kasta", "tags":"Inf", "mark":"inf-a"}
+    {"form":"adl", "tags":"Imp"}, {"form":"adle", …, "mark":"inf-e"}, …
+
+A line from the library has no marks on its forms. There, for a `nynorsk`
+`gjerningord` and a reader with `inf-a`, a `forms[0]` in `-e` gives way to
+the same word in `-a` if `alt[0]` has it: `å kaste`, `å kasta`. That is for
+the table. The word on the card stays `kaste`, and the endings are counted
+from it.
+
+`vectors/inflection.json` has both rules and the defaults.
 
 | `nn` | |
 |---|---|
@@ -639,9 +684,14 @@ keep the tables that have it, if any do. The first one left is the reader's.
 | `usual-def` | husene, but barna |
 | `def-a`, `def-ene` | husa, barna; husene, barnene |
 
-`inf-a` and `inf-e` are for one form and not for a table. They are in the
-dictionary files, and on the web's table. The word on the card, and
-`forms[0]`, stay as they are: `kaste`. The endings are counted from it.
+The marks for a word are worked out when the files and the lines are made, so
+the phone needs no list of which words are `norse` or `usual-f`.
+
+`short` in the files stays as it is: on the article it has the alternatives
+after a slash, for phones from before the choice, and on a table that table's
+own line. A phone may use the table's `short`, or work it out from the forms
+by the rules above under Lookups. Never show the article's when it has a
+slash.
 
 ### The dictionaries whole
 
@@ -949,6 +999,9 @@ spelled.
 `vectors/hyphenation.json`: where Nynorsk words can be split, with
 examples. A new word goes in `words`; `go test ./internal/hyphen` reads
 the file.
+
+`vectors/inflection.json`: which table and which form a reader gets, and
+our defaults. `go test ./internal/inflection` reads the file.
 
 ## Hyphenation
 

@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"aasen/internal/inflection"
 )
@@ -194,6 +195,55 @@ func TestChosenTable(t *testing.T) {
 	}
 }
 
+// The newest choice stands, wherever it was made.
+func TestNewestInflection(t *testing.T) {
+	_, mux := choiceBooks(t)
+	now := time.Now()
+	at := func(d time.Duration) string {
+		return now.Add(d).UTC().Format(time.RFC3339Nano)
+	}
+	var o struct {
+		Chosen wanted
+		T      map[string]time.Time
+	}
+	for _, c := range []struct{ name, body, nn, nb string }{
+		{"the phone, an hour ago", `{"nn":["ar"],"t":{"nn":"` +
+			at(-time.Hour) + `"}}`, "ar", "usual-f"},
+		{"older than that", `{"nn":["er"],"t":{"nn":"` +
+			at(-2*time.Hour) + `"}}`, "ar", "usual-f"},
+		{"one new and one old", `{"nn":["norse"],"nb":["m"],"t":{"nn":"` +
+			at(-3*time.Hour) + `","nb":"` + at(-3*time.Hour) + `"}}`,
+			"ar", "m"},
+		{"the same again", `{"nn":["ar"],"t":{"nn":"` +
+			at(-time.Hour) + `"}}`, "ar", "m"},
+		{"the web, now", `{"nn":["er"]}`, "er", "m"},
+		{"a time and no marks", `{"t":{"nn":"` + at(0) + `"}}`, "er", "m"},
+		{"a clock that is ahead", `{"nb":["f"],"t":{"nb":"` +
+			at(48*time.Hour) + `"}}`, "er", "f"},
+		{"and then the web", `{"nb":["m"]}`, "er", "m"},
+	} {
+		code, body := putInflection(mux, c.body)
+		o.T = nil
+		if err := json.Unmarshal([]byte(body), &o); err != nil ||
+			code != 200 {
+			t.Fatal(c.name, code, body)
+		}
+		if o.Chosen["nn"][2] != c.nn || o.Chosen["nb"][0] != c.nb {
+			t.Errorf("%s: %v", c.name, o.Chosen)
+		}
+		if _, ok := o.T["nb"]; ok != (c.nb != "usual-f") {
+			t.Errorf("%s: %v", c.name, o.T)
+		}
+	}
+	if o.T["nb"].After(time.Now()) {
+		t.Error("a choice from the future")
+	}
+	if code, _ := putInflection(mux,
+		`{"nn":["ar"],"t":{"nn":"yesterday"}}`); code != 400 {
+		t.Error(code)
+	}
+}
+
 func TestInflectionChoice(t *testing.T) {
 	b, mux := choiceBooks(t)
 	get := func() (o struct {
@@ -245,6 +295,30 @@ func TestInflectionChoice(t *testing.T) {
 	if marks(readInflections(filepath.Dir(b.inflections.path)).get(),
 		"nn") != marks(o.Default, "nn") {
 		t.Error("a broken file is not ours")
+	}
+}
+
+// The languages without a choice show one form in each row too.
+func TestOneFormInEveryColumn(t *testing.T) {
+	s := SogaTabell{Klassa: "namnord", Spaltor: []string{"dansk", "svensk"},
+		Lang: "dansk", Former: []string{"gvus", "gvusen"},
+		Alt: [][]string{{}, {"gvuset"}},
+		Radar: []SogaRad{
+			{Namn: "eintal ubunde", Ruter: [][]string{{"gvus"}, {"gvus"}}},
+			{Namn: "eintal bunde", Ruter: [][]string{
+				{"gvusen", "gvuset"}, {"gvusen", "gvusan"}}}}}
+	got := s.chosen((*inflections)(nil).get())
+	for _, p := range got.Paradigme() {
+		if len(p.Radar) != 2 || p.Radar[1].Form != "-en" ||
+			p.Radar[1].Andre != "" {
+			t.Errorf("%+v", p)
+		}
+	}
+	if e := got.Endingar(); e != "-en" {
+		t.Errorf("beside the word: %q", e)
+	}
+	if len(s.Radar[1].Ruter[0]) != 2 {
+		t.Error("what all readers share was changed")
 	}
 }
 

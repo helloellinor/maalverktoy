@@ -8,3 +8,8 @@ import _ "embed"
 //
 //go:embed hyphenation.json
 var Hyphenation []byte
+
+// Inflection is how to choose among the ways to inflect a word.
+//
+//go:embed inflection.json
+var Inflection []byte
