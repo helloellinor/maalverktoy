@@ -479,8 +479,11 @@ func TestArticleAsBook(t *testing.T) {
 
 // An article wears the same top bar as a book, and the page is whole.
 func TestArticleHasSpine(t *testing.T) {
-	_, mux := testReader(t)
-	w := get(mux, "/articles/"+saveKettle(t, mux).Id)
+	b, mux := testReader(t)
+	id := saveKettle(t, mux).Id
+	mux = http.NewServeMux()
+	b.articleRoutes(mux, realPages(t), "")
+	w := get(mux, "/articles/"+id)
 	page := w.Body.String()
 	if w.Code != http.StatusOK {
 		t.Fatalf("%d %s", w.Code, page)

@@ -40,6 +40,8 @@ type hyllebok struct {
 	// kom; tom naar det berre finst éin. Utgaava er namnet paa denne.
 	Utgaavor []*hyllebok
 	Utgaava  string
+	// Original er tittelen paa grunnmaalet, naar umsetjingi nemner han.
+	Original string
 	// work er merket paa verket, likt for alle utgaavone av det.
 	work string
 	// spine er ryggen (Spine), sett naar hylla vert bygd.
@@ -251,7 +253,7 @@ func eigahyllebok(o *oversyn) *hyllebok {
 		Lenkja: "/bok/" + e.Id, Farge: ryggfarge(e.Id),
 		DelOrd: "kapittel"}
 	bk.Aar, _ = strconv.Atoi(e.Aar)
-	bk.Utgaava = e.Utgjeven
+	bk.Utgaava, bk.Original = e.Utgjeven, e.Original
 	for _, k := range o.Kapittel {
 		for _, m := range k.Maal {
 			bk.Maal = leggTil(bk.Maal, maalnamn[m])
@@ -367,7 +369,7 @@ func tusen(n int) string {
 // kvarandre, og «havamal» finn «Hávamál».
 var brett = strings.NewReplacer("aa", "a", "å", "a", "á", "a", "à",
 	"a", "ä", "a", "æ", "ae", "ø", "o", "ö", "o", "ǫ", "o", "ó", "o",
-	"ò", "o", "ô", "o", "é", "e", "è", "e", "ê", "e", "í", "i", "ú",
+	"ò", "o", "ô", "o", "é", "e", "è", "e", "ê", "e", "ë", "e", "í", "i", "ï", "i", "ú",
 	"u", "ý", "y", "ð", "d", "þ", "th", "ſ", "s")
 
 func leiteform(s string) string {

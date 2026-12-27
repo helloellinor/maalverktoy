@@ -43,6 +43,7 @@ type State struct {
 	Progress Progress
 	Places   map[string]Event // the last place in each book
 	Marks    map[string]Mark
+	Editions map[string]time.Time // when each book was last chosen
 	Read     map[string]time.Time // when each read book was marked
 
 	// made is when each mark was first set. It outlives the mark: a mark
@@ -65,6 +66,7 @@ func NewState() *State {
 		Cards:     map[string]fsrs.Card{},
 		Places:    map[string]Event{},
 		Marks:     map[string]Mark{},
+		Editions:  map[string]time.Time{},
 		Read:      map[string]time.Time{},
 		made:      map[string]time.Time{},
 		scheduler: fsrs.NewFSRS(fsrs.DefaultParam())}
@@ -93,6 +95,8 @@ func (s *State) Apply(e Event) {
 		}
 	case Place:
 		s.Places[e.Book] = e
+	case EditionSet:
+		s.Editions[e.Book] = e.T
 	case MarkSet:
 		if e.Mark != "" && e.Book != "" && e.Block != "" {
 			if _, ok := s.made[e.Mark]; !ok {

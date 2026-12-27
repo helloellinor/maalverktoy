@@ -1,9 +1,11 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -309,6 +311,95 @@ func TestUtgaavor(t *testing.T) {
 	r = side("vis=liste&sort=aar").Bøker[0]
 	if l := r.Lenkja(); l != "/ibsen/spel-paa" {
 		t.Error(l)
+	}
+}
+
+// Vel ein ei utgaava, syner hylla umslaget hennar i alle visingane, med ei
+// onnor adressa, og telefonen fær vita det utan at boki fær ny rev.
+func TestShelfFollowsChosenEdition(t *testing.T) {
+	x := newRig(t)
+	owner := x.in(ownerID, "Eigar", true)
+	elg := func(id, maal string) *epub.Bok {
+		return &epub.Bok{Id: id, Tittel: "Elgen", Forfattar: "Vik, Anne",
+			Maal: maal, Cover: &bok.Picture{Src: id + ".jpg", Width: 200,
+				Height: 300}, Kapittel: []epub.Kapittel{
+				{Tittel: "Ein", Tekst: "x"}}}
+	}
+	x.b.egne = prøvekatalog(t, elg("elgen-en", "en"), elg("elgen", "nb"))
+	for id, farge := range map[string]string{"elgen-en": "#203040",
+		"elgen": "#702010"} {
+		x.b.egne.syn(id).Colour = farge
+	}
+	type item struct {
+		Id, Rev string
+		Shown   bool
+	}
+	library := func() map[string]item {
+		w := x.do("GET", "/api/v1/library", owner, "")
+		var list []item
+		if err := json.Unmarshal(w.Body.Bytes(), &list); err != nil {
+			t.Fatal(err)
+		}
+		ut := map[string]item{}
+		for _, p := range list {
+			ut[p.Id] = p
+		}
+		return ut
+	}
+	shows := func(id, not string) {
+		t.Helper()
+		s := x.do("GET", "/?vis=covers", owner, "").Body.String()
+		// «Sist lese» fyre skaapet gjeng til staden i den utgaava han er i.
+		_, s, _ = strings.Cut(s, `class="bookcase"`)
+		if !strings.Contains(s, "/bok/"+id+"/thumb?v=") ||
+			strings.Contains(s, "/bok/"+not+"/thumb?v=") {
+			t.Errorf("covers: not %s", id)
+		}
+		bk := x.b.anyBook(id)
+		s = x.do("GET", "/?vis=liste", owner, "").Body.String()
+		if !strings.Contains(s, string(bk.Drakt())) ||
+			!strings.Contains(s, "/bok/"+id+"\"") {
+			t.Errorf("list: not %s", id)
+		}
+		var home []string
+		for _, h := range x.b.homeSpines() {
+			home = append(home, h.Id)
+		}
+		if !slices.Contains(home, id) || slices.Contains(home, not) {
+			t.Errorf("home: %v", home)
+		}
+		if l := library(); !l[id].Shown || l[not].Shown || l["eiga"].Shown {
+			t.Errorf("library: %+v", l)
+		}
+	}
+	shows("elgen-en", "elgen")
+	before := library()
+	page := x.do("GET", "/bok/elgen-en", owner, "").Body.String()
+	if !strings.Contains(page, `data-edition="elgen"`) {
+		t.Error("the button does not say which edition it is")
+	}
+	at := func(seq int, ago time.Duration, rest string) string {
+		return fmt.Sprintf(`{"dev":"w-1a","seq":%d,"t":%q,%s}`, seq,
+			time.Now().Add(-ago).Format(time.RFC3339), rest)
+	}
+	x.want(x.do("POST", "/api/v1/log", owner, events(at(1, time.Hour,
+		`"type":"edition.set","book":"elgen"`))), 200)
+	shows("elgen", "elgen-en")
+	for id, p := range library() {
+		if p.Rev != before[id].Rev {
+			t.Errorf("%s has a new rev", id)
+		}
+	}
+	// Det ein les sidan, gjeld framum; so vel ein paa nytt.
+	x.want(x.do("POST", "/api/v1/log", owner, events(at(2, time.Minute,
+		`"type":"place","book":"elgen-en","part":"a1","frac":0.5`))), 200)
+	shows("elgen-en", "elgen")
+	x.want(x.do("POST", "/api/v1/log", owner, events(at(3, 0,
+		`"type":"edition.set","book":"elgen"`))), 200)
+	shows("elgen", "elgen-en")
+	if u, s := x.b.sistLesi(x.b.anyBook("elgen")); u.Id != "elgen" ||
+		s != nil {
+		t.Errorf("%s %v", u.Id, s)
 	}
 }
 

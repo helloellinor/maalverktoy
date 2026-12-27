@@ -8,16 +8,12 @@
 h1.her { font: inherit; }
 .article-add { display: flex; gap: 0.6rem; margin: 0 0 var(--halv); }
 .article-add input, .article-author input {
-  flex: 1; min-width: 0; padding: 0.5rem 0.75rem;
+  flex: 1; min-width: 0;
   font: 1rem/1.4 var(--antiqua); color: var(--blekk);
   background: transparent; border: 1px solid var(--knappekant);
-  border-radius: 8px;
 }
 .article-add input:focus-visible, .article-author input:focus-visible {
   outline: 2px solid var(--indigo); outline-offset: 1px;
-}
-.article-list button, .article-head button, .article-foot button {
-  font-family: var(--antiqua); font-size: 0.95rem; border-radius: 999px;
 }
 .article-failed { margin: 0 0 var(--halv); }
 .article-failed p { margin: 0; color: var(--feil); }
@@ -110,7 +106,7 @@ h1.her { font: inherit; }
   margin: var(--halv) 0 0; padding: 0.6rem 0;
   border-block: 1px solid var(--linje); font-size: 1rem;
 }
-.article-partial .knapp { margin-left: auto; border-radius: 999px; }
+.article-partial .knapp { margin-left: auto; }
 .article > .article-partial { margin-top: var(--heil); }
 
 /* The web sets a line between paragraphs; so do most articles, with

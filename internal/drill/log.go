@@ -34,6 +34,7 @@ const (
 	MarkSet    = "mark.set"
 	MarkDelete = "mark.delete"
 	NoteSet    = "note.set"
+	EditionSet = "edition.set" // this edition of the work is chosen
 	ReadSet    = "read.set"
 	ReadClear  = "read.clear"
 )
@@ -490,6 +491,10 @@ func check(e Event) (Event, error) {
 	case Place:
 		if e.Book == "" || !(e.Frac >= 0 && e.Frac <= 1) {
 			return e, errors.New("bad place")
+		}
+	case EditionSet:
+		if e.Book == "" {
+			return e, errors.New("no book")
 		}
 	case MarkSet, MarkDelete, NoteSet:
 	case ReadSet, ReadClear:

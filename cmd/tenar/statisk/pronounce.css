@@ -47,15 +47,10 @@
 .soundrule b { font-weight: 600; color: var(--indigo); }
 .soundrule .rule { display: block; }
 .soundcards { display: flex; flex-wrap: wrap; gap: 0.45rem; }
-.soundcards button, .stavecard {
-  --eigen: var(--stjerne);
-  font-family: var(--antiqua); font-size: 0.9rem;
-  padding: 0.3rem 0.85rem; border-radius: 999px;
-}
+.soundcards button, .stavecard { --eigen: var(--stjerne); }
 .soundcards .lagra::before, .stavecard.lagra::before { content: "✓"; }
 
 /* -- The key ------------------------------------------------------- */
-.hylletopp .keybutton { font: inherit; }
 .keybutton[aria-pressed="true"], .nr[aria-pressed="true"] {
   --peikfarge: var(--papir);
 }
@@ -68,7 +63,7 @@
   grid-template-columns: repeat(auto-fill, minmax(3.1rem, 1fr));
 }
 .keygrid .soundbit {
-  gap: 0; padding: 0.25rem 0; font-family: var(--antiqua);
+  gap: 0; padding: 0.25rem 0; border-radius: 8px;
   font-size: 1.25rem; line-height: 1.15;
 }
 .keygrid .soundbit .ipa { margin: 0; font-size: 0.95rem; }

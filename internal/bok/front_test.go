@@ -71,6 +71,49 @@ func TestSetKinds(t *testing.T) {
 	}
 }
 
+// Ei sida fili sjølv kallar sida med rettane, treng korkje © eller ISBN.
+func TestNamedRights(t *testing.T) {
+	long := strings.Repeat("Det snødde heile natti. ", 200)
+	page := func() []*Blokk {
+		return append([]*Blokk{block(Yverskrift, "Rettar")}, lines(
+			"Denne e-boki er til deg.", "Ho skal ikkje delast.")...)
+	}
+	parts := make([]Del, 20)
+	for i := range parts {
+		parts[i].Blokker = lines(long)
+	}
+	for i, p := range map[int]Del{
+		1:  {Rights: true, Blokker: page()},
+		2:  {Blokker: page()}, // fili segjer det ikkje
+		3:  {Rights: true, Blokker: lines("Snø og is.")},
+		4:  {Rights: true, Blokker: lines("© Fonna", long)},
+		9:  {Blokker: lines("© Fonna")},
+		12: {Rights: true, Blokker: page()}, // midt i boki
+		18: {Blokker: lines("© Fonna", "ISBN 1-2")},
+		19: {Rights: true, Blokker: page()},
+	} {
+		parts[i] = p
+	}
+	b := &Bok{Tittel: "Huset", Maal: "nn", Delar: parts}
+	b.SetKinds(false)
+	for i, d := range b.Delar {
+		want := ""
+		if i == 1 || i == 18 || i == 19 {
+			want = CopyrightPart
+		}
+		if d.Slag != want {
+			t.Errorf("del %d: %q, ikkje %q", i, d.Slag, want)
+		}
+	}
+	var roles []Role
+	for _, bl := range b.Delar[1].Blokker {
+		roles = append(roles, bl.Role)
+	}
+	if !slices.Equal(roles, []Role{"", RoleRights, RoleRights}) {
+		t.Errorf("%q", roles)
+	}
+}
+
 func TestTitlePage(t *testing.T) {
 	b := &Bok{Tittel: "Huset ved elvi", Forf: "Kari Nes", Maal: "nn",
 		Delar: []Del{{Id: "a1", Tittel: "HUSET VED ELVI",

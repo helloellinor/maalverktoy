@@ -36,22 +36,17 @@
 /* -- The buttons ---------------------------------------------------- */
 .read-button { white-space: nowrap; }
 .read-button[aria-pressed="true"] { --peikfarge: var(--papir); }
-.read-button .check { margin-right: 0.45em; }
 .folio .read-button {
-  grid-area: 1 / 2; justify-self: end; min-height: 44px;
-  padding: 0.35rem 1.1rem 0.45rem; border-radius: 22px; font: inherit;
+  grid-area: 1 / 2; justify-self: end;
 }
-#stamp {
-  flex: none; align-self: flex-start; padding: 0.3rem 1rem;
-  border-radius: 999px; font: 0.95rem/1.4 var(--antiqua);
-}
+#stamp { flex: none; align-self: flex-start; }
 .stamping [data-editions] { cursor: copy; }
 @media (max-width: 700px) {
   /* Under the thumb, beside the name of the shelf. */
   #stamp {
     position: fixed; z-index: 12; right: 14px;
-    bottom: calc(10px + env(safe-area-inset-bottom));
-    display: grid; place-items: center; width: 48px; height: 48px;
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    display: grid; place-items: center; width: 2.75rem;
     padding: 0; font-size: 1.25rem;
   }
   #stamp .check { margin: 0; }

@@ -29,13 +29,14 @@ import (
 // (cmd/tenar/catalog.go), vert reikna ut paa nytt. Det same gjeld naar
 // yverskriftene vert laga annleis (internal/bok/labels.go og opening.go):
 // telefonen hentar ikkje boki paa nytt fyrr merket hennar er nytt.
-const Versjon = 18
+const Versjon = 20
 
 // Bok er ei EPUB-bok, eller ei bok i Markdown (md.go).
 type Bok struct {
 	Id          string // filnamnet utan .epub
 	Tittel      string
 	Undertittel string // «roman»
+	Original    string // tittelen paa grunnmaalet (original.go)
 	Forfattar   string
 	Aar         string       // aaret verket vart skrive, um me veit det
 	Utgjeven    string       // aaret denne utgaava kom, etter fili sjølv
@@ -61,6 +62,8 @@ type Kapittel struct {
 	Bitar []Bit
 	Maal  [2]string // maalet paa kvar sida av pari
 	Cover bool      // kapitlet er umslaget og ikkje noko anna
+	// Rights: fili kallar det sida med rettane (rights.go).
+	Rights bool
 }
 
 // lesar les ei fil i arkivet.
@@ -186,6 +189,7 @@ func Les(sti string) (*Bok, error) {
 			}
 			k.Cover = k.erCover(b.Cover)
 		}
+		k.Rights = saysRights(d, k.Tittel)
 		b.Kapittel = append(b.Kapittel, k)
 		files = append(files, namn)
 		named = append(named, titlar[namn] != "")
@@ -193,6 +197,7 @@ func Les(sti string) (*Bok, error) {
 	if len(b.Kapittel) == 0 {
 		return nil, fmt.Errorf("ingen tekst i lesestigen")
 	}
+	b.Original = original(b.Kapittel)
 	b.setParts(contentsParts(p, mappe, les), files)
 	b.setPartPages(listedUnder(p, post, mappe, les), files)
 	b.tidy(ark, named)
