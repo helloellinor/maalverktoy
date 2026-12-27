@@ -17,7 +17,7 @@ func TestHyphen(t *testing.T) {
 		{[]string{"skjomre", "skjomra", "skjomrer", "skjomrene"},
 			"-a, -er, -ene"},
 	} {
-		if got := Three("namnord", c.forms); got != c.want {
+		if got := Three("namnord", c.forms, nil); got != c.want {
 			t.Errorf("%s: %q, want %q", c.forms[0], got, c.want)
 		}
 	}
@@ -62,13 +62,13 @@ func TestShortVerbs(t *testing.T) {
 		{"kalla kallar kallade kallad", "-r, -de, -d"},
 		{"kalla kallar kallaði kallat", "-r, -ði, -t"},
 	} {
-		if got := Three("gjerningord", strings.Fields(c.forms)); got != c.want {
+		if got := Three("gjerningord", strings.Fields(c.forms), nil); got != c.want {
 			t.Errorf("%s: %q, want %q", c.forms, got, c.want)
 		}
 	}
 	// Same endingi i eit namnord er ikkje eit verb.
 	if got := Three("namnord", []string{"kåpe", "kåpa", "kåper",
-		"kåpene"}); got != "-a, -er, -ene" {
+		"kåpene"}, nil); got != "-a, -er, -ene" {
 		t.Errorf("kåpe: %q", got)
 	}
 }
@@ -118,7 +118,7 @@ func TestCompoundsAsTheirVerb(t *testing.T) {
 		{"ha har hadde hatt", "inne"},
 	} {
 		verb := strings.Fields(c.verb)
-		short := strings.Split(Three("gjerningord", verb), ", ")
+		short := strings.Split(Three("gjerningord", verb, nil), ", ")
 		for _, p := range strings.Fields(c.before) {
 			var forms, want []string
 			for _, f := range verb {
@@ -130,7 +130,7 @@ func TestCompoundsAsTheirVerb(t *testing.T) {
 				}
 				want = append(want, s)
 			}
-			got := Three("gjerningord", forms)
+			got := Three("gjerningord", forms, nil)
 			if got != strings.Join(want, ", ") {
 				t.Errorf("%s: %q, want %q", forms, got, want)
 			}
@@ -142,9 +142,58 @@ func TestCompoundsAsTheirVerb(t *testing.T) {
 func TestShortVerbWithChoices(t *testing.T) {
 	got := Three("gjerningord · sterkt", []string{"å bedra",
 		"bedrar eller bedreg", "bedrog eller bedro",
-		"bedratt eller bedradd"})
+		"bedratt eller bedradd"}, nil)
 	want := "-r eller bedreg, bedrog eller bedro, -tt eller -dd"
 	if got != want {
 		t.Errorf("%q, want %q", got, want)
+	}
+}
+
+// Dei andre formene stend etter ein skråstrek, men berre dei som er av
+// ordet sjølv. Ordi er dikta. Kvar rad er skild med komma, og den vanlege
+// forma stend fyrst i henne.
+func TestAlternatives(t *testing.T) {
+	for _, c := range []struct{ class, rows, want, whole string }{
+		{"namnord", "gvest, gvesten, gvester gvestar, gvestene gvestane",
+			"-en, -er/-ar, -ene/-ane",
+			"gvest, gvesten, gvester, gvestene"}, // for langt heilt
+		{"namnord · hokjøn", "gvinte, gvinten gvinta, gvinter",
+			"-en/-a, -er", "gvinte, gvinten/gvinta, gvinter"},
+		{"namnord", "gvu, gvua, gvuer gvyr", "-a, -er/gvyr",
+			"gvu, gvua, gvuer/gvyr"},
+		// eit anna ord som er skrive likt, eller mest likt
+		{"namnord", "gvok gvøk, gvoka gvøken, gvøker gvoker gvøkar",
+			"-a, gvøker", "gvok, gvoka, gvøker"},
+		{"namnord", "gvinte gjvinta, gvinta gjvinta, gvinter gjvintor",
+			"-a, -er", "gvinte, gvinta, gvinter"},
+		// ein annan infinitiv av same verbet
+		{"gjerningord", "å_gvaste å_gvasta, gvastar gvaster, " +
+			"gvasta gvastet, gvasta gvastet", "-ar/-er, -a/-et, -a/-et",
+			"gvaste, gvastar, gvasta, gvasta"},
+		{"gjerningord", "å_gvike, gvek gviker, gvekk", "gvek/gviker, gvekk",
+			"gvike, gvek/gviker, gvekk"},
+		// bunde form er ikkje ein annan maate
+		{"kjenneord", "gvin gvint gvine, gvinare, gvinast gvinaste",
+			"-are, -ast", "gvin, gvinare, gvinast"},
+		// tri maatar er for mykje
+		{"namnord", "gvest, gvesten gvesta gvestet, gvester gvestar",
+			"-en, -er", "gvest, gvesten, gvester"},
+		{"namnord", "gvest", "", ""},
+	} {
+		var forms []string
+		var alt [][]string
+		for r := range strings.SplitSeq(c.rows, ", ") {
+			f := strings.Fields(r)
+			for i := range f {
+				f[i] = strings.ReplaceAll(f[i], "_", " ")
+			}
+			forms, alt = append(forms, f[0]), append(alt, f[1:])
+		}
+		if got := Three(c.class, forms, alt); got != c.want {
+			t.Errorf("%s: %q, want %q", c.rows, got, c.want)
+		}
+		if got := Whole(c.class, forms, alt); got != c.whole {
+			t.Errorf("%s: whole %q, want %q", c.rows, got, c.whole)
+		}
 	}
 }

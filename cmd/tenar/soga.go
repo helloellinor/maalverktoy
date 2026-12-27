@@ -133,7 +133,10 @@ type SogaTabell struct {
 	Spaltor []string  `json:"spaltor"` // «nynorsk», «bokmål»
 	Radar   []SogaRad `json:"radar"`
 	Former  []string  `json:"former"` // spalta som høver med ordet
-	Lang    string    `json:"-"`      // maalet i Former
+	// Alt[i] er dei andre formene i rada til Former[i]. nil: ingi rad
+	// hev fleire.
+	Alt  [][]string `json:"alt,omitempty"`
+	Lang string     `json:"-"` // maalet i Former
 	// Sideformer: dei andre formene i kvar spalta, under tabellen, so
 	// kvar rute held seg til eitt ord.
 	Sideformer []SogaLina `json:"sideformer,omitempty"`
@@ -436,7 +439,7 @@ func byggSoga(svar sogaSvar) Soga {
 	for _, m := range svar.Matriser {
 		if t := boygning(m); len(t.Radar) > 0 && !t.ubøygd() {
 			t.Kasus = kasus[m.Klassa]
-			t.Former, t.Lang = t.lead(svar.Ord)
+			t.Former, t.Alt, t.Lang = t.lead(svar.Ord)
 			s.Boygning = append(s.Boygning, t)
 		}
 	}
@@ -515,14 +518,28 @@ func kasusAv(r sogaRot) *Kasus {
 	return k
 }
 
-// fyrsteFormer er den fyrste forma i kvar rad av spalta i.
-func fyrsteFormer(radar []SogaRad, i int) (ut []string) {
+// formsOf er formene i spalta i: den fyrste i kvar rad, og dei andre. alt
+// er nil naar ingi rad hev fleire.
+func formsOf(radar []SogaRad, i int) (first []string, alt [][]string) {
+	some := false
 	for _, r := range radar {
-		if i < len(r.Ruter) && len(r.Ruter[i]) > 0 {
-			ut = append(ut, r.Ruter[i][0])
+		if i >= len(r.Ruter) || len(r.Ruter[i]) == 0 {
+			continue
 		}
+		f := r.Ruter[i]
+		more := []string{} // [] og ikkje null i svaret til telefonen
+		for _, x := range f[1:] {
+			if x != f[0] {
+				more = leggTil(more, x)
+			}
+		}
+		some = some || len(more) > 0
+		first, alt = append(first, f[0]), append(alt, more)
 	}
-	return ut
+	if !some {
+		alt = nil
+	}
+	return first, alt
 }
 
 // ubøygd er eit smaaord med same formi yveralt («tri», «hans»). Ein
@@ -563,7 +580,7 @@ func (t SogaTabell) only(lang string) SogaTabell {
 			ut.Radar = append(ut.Radar, r)
 		}
 	}
-	ut.Former = fyrsteFormer(ut.Radar, 0)
+	ut.Former, ut.Alt = formsOf(ut.Radar, 0)
 	for _, l := range t.Sideformer {
 		if l.Kjelda == lang {
 			ut.Sideformer = append(ut.Sideformer, l)
@@ -585,7 +602,7 @@ func (t SogaTabell) about(word string) SogaTabell {
 	at := slices.IndexFunc(cell, func(f string) bool {
 		return sameDanish(f, word)
 	})
-	if at == 0 {
+	if at == 0 && len(cell) == 1 {
 		return t
 	}
 	none := SogaTabell{Klassa: t.Klassa}
@@ -605,13 +622,15 @@ func (t SogaTabell) about(word string) SogaTabell {
 				return baseOf(f, cell) != at
 			})
 		}
-		if len(own) == 0 {
+		if len(own) == 0 && at == 0 {
+			own = r.Ruter[0][:1] // den fyrste er av det fyrste ordet
+		} else if len(own) == 0 {
 			return none
 		}
 		r.Ruter = [][]string{own}
 		ut.Radar = append(ut.Radar, r)
 	}
-	ut.Former = fyrsteFormer(ut.Radar, 0)
+	ut.Former, ut.Alt = formsOf(ut.Radar, 0)
 	return ut
 }
 
@@ -662,7 +681,7 @@ func (t SogaTabell) without(lang, word string) SogaTabell {
 		}
 	}
 	if len(ut.Radar) > 0 && t.Lang == lang {
-		ut.Former, ut.Lang = ut.lead(word)
+		ut.Former, ut.Alt, ut.Lang = ut.lead(word)
 	}
 	return ut
 }
@@ -673,8 +692,9 @@ func (t SogaTabell) with(b SogaTabell) SogaTabell {
 	lang := t.Spaltor[0]
 	old := slices.Index(b.Spaltor, lang) // den same spalta ein gong til
 	drop := func(n int) bool { return n == old }
-	ut := SogaTabell{Klassa: b.Klassa, Former: t.Former, Kasus: b.Kasus,
-		Lang: lang, Spaltor: []string{lang},
+	ut := SogaTabell{Klassa: b.Klassa, Former: t.Former, Alt: t.Alt,
+		Kasus: b.Kasus,
+		Lang:  lang, Spaltor: []string{lang},
 		Sideformer: slices.Clone(t.Sideformer)}
 	for i, n := range b.Spaltor {
 		if !drop(i) {
@@ -771,7 +791,7 @@ func boygning(m sogaMatrise) SogaTabell {
 		}
 		t.Radar = append(t.Radar, rad)
 	}
-	t.Former, t.Lang = t.lead("")
+	t.Former, t.Alt, t.Lang = t.lead("")
 	for i, namn := range t.Spaltor {
 		// Dei formene som alt stend i tabellen, skal ikkje koma att.
 		synt := map[string]bool{}

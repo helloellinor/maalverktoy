@@ -325,7 +325,8 @@ func (m *uppslagsminne) load(every time.Duration) {
 			s.History.lift(s.Heads)
 			s.History.withoutOthers(s.Heads)
 			for i, e := range s.History.Endings {
-				s.History.Endings[i].Text = endings.Three(e.Class, e.Forms)
+				s.History.Endings[i].Text = endings.Three(e.Class,
+					e.Forms, e.Alt)
 			}
 		}
 		s.Utg = liftEdition(nykel, s)

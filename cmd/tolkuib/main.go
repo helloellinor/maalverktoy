@@ -118,25 +118,53 @@ var shown = []string{"Sing Def", "Plur Ind", "Plur Def",
 	"Pres", "Past", "<PerfPart>",
 	"Pos Neuter Ind Sing", "Pos Plur", "Cmp", "Sup Ind", "Sup"}
 
-// short is the first table as the library writes it on its cards.
+// short is the first table as the library writes it on its cards, with the
+// other ways to inflect the word after a slash: «-en, -er/-ar, -ene/-ane».
 func short(a uib.Article) string {
 	if len(a.Tables) == 0 {
 		return ""
 	}
-	t := a.Tables[0]
-	var all, some []string
-	for _, f := range t.Forms {
-		all = append(all, f.Form)
+	stems := make([]endings.Stem, len(a.Tables))
+	for i, t := range a.Tables {
+		var all []string
+		for _, f := range t.Forms {
+			all = append(all, f.Form)
+		}
+		stems[i] = endings.Of(a.Class, t.Lemma, all)
 	}
+	first := a.Tables[0]
+	var cells [][]string
 	for _, tag := range shown {
-		i := slices.IndexFunc(t.Forms, func(f uib.Form) bool {
+		i := slices.IndexFunc(first.Forms, func(f uib.Form) bool {
 			return f.Tags == tag
 		})
-		if i >= 0 {
-			some = append(some, t.Forms[i].Form)
+		if i < 0 {
+			continue
 		}
+		usual := stems[0].Short(first.Forms[i].Form)
+		cell := []string{usual}
+		each := func(own bool, do func(int, string)) {
+			for j, t := range a.Tables {
+				for _, f := range t.Forms {
+					if f.Tags == tag && (t.Lemma == first.Lemma) == own {
+						do(j, f.Form)
+					}
+				}
+			}
+		}
+		each(true, func(_ int, f string) {
+			cell = append(cell, stems[0].Another(usual, f))
+		})
+		// Another way to write the word itself says something new only
+		// when its ending does: «veren» beside «vêr, vêret».
+		each(false, func(j int, f string) {
+			if !slices.Contains(cell, stems[j].Short(f)) {
+				cell = append(cell, endings.Bare(f))
+			}
+		})
+		cells = append(cells, cell)
 	}
-	return strings.Join(endings.Of(a.Class, t.Lemma, all).All(some), ", ")
+	return endings.Line(cells)
 }
 
 func add(s *ordstore.Store, a uib.Article) error {

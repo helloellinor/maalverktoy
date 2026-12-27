@@ -136,13 +136,105 @@ func (in Stem) All(forms []string) []string {
 	return ut
 }
 
+// Another er forma f paa ein stad der cell alt stend: «-er» og «-ar», men
+// «tek» og «tar», aldri «tek» og «-r». Er ho den same, kjem cell att.
+func (in Stem) Another(cell, f string) string {
+	short := in.Short(f)
+	if short == cell || strings.HasPrefix(cell, "-") ||
+		strings.HasPrefix(cell, "–") {
+		return short
+	}
+	return Bare(f)
+}
+
+// Er det fleire maatar enn ways paa ein stad, eller fleire teikn enn
+// letters i alt, stend berre den vanlege der. Telefonen hev same grensa.
+const (
+	ways    = 2
+	letters = 40
+)
+
+// Line set saman det som stend attmed ordet. Kvar stad hev den vanlege
+// forma fyrst, og so dei andre: «-en, -er/-ar, -ene/-ane».
+func Line(cells [][]string) string {
+	line, usual := make([]string, len(cells)), make([]string, len(cells))
+	fits := true
+	for i, c := range cells {
+		var own []string
+		for _, f := range c {
+			if !slices.Contains(own, f) {
+				own = append(own, f)
+			}
+		}
+		fits = fits && len(own) <= ways
+		line[i], usual[i] = strings.Join(own, "/"), c[0]
+	}
+	all := strings.Join(line, ", ")
+	if fits && utf8.RuneCountInString(all) <= letters {
+		return all
+	}
+	return strings.Join(usual, ", ")
+}
+
 // Three er dei tri fyrste formene etter grunnforma, som paa framsida.
-func Three(class string, forms []string) string {
+// alt[i] er dei andre maatane aa skriva forms[i] paa; nil naar ingen veit.
+func Three(class string, forms []string, alt [][]string) string {
+	line, _ := beside(class, forms, alt)
+	return line
+}
+
+// Whole er dei same formene heile, med grunnforma fyrst.
+func Whole(class string, forms []string, alt [][]string) string {
+	_, line := beside(class, forms, alt)
+	return line
+}
+
+func beside(class string, forms []string, alt [][]string) (short,
+	whole string) {
 	if len(forms) < 2 {
-		return ""
+		return "", ""
 	}
 	in := Of(class, forms[0], forms)
-	return strings.Join(in.All(forms[1:min(4, len(forms))]), ", ")
+	var cells, full [][]string
+	for i, f := range forms[1:min(4, len(forms))] {
+		cell, all := []string{in.Short(f)}, []string{Bare(f)}
+		if i+1 < len(alt) {
+			for _, a := range in.own(class, f, alt[0], alt[i+1]) {
+				cell = append(cell, in.Another(cell[0], a))
+				all = append(all, Bare(a))
+			}
+		}
+		cells, full = append(cells, cell), append(full, all)
+	}
+	return Line(cells), Bare(forms[0]) + ", " + Line(full)
+}
+
+// own er dei av alt som er former av ordet sjølv. Ordbøkene legg ord som
+// er skrivne likt, i same tabellen. bases er dei andre grunnformene der.
+func (in Stem) own(class, first string, bases, alt []string) (ut []string) {
+	class, _, _ = strings.Cut(class, " · ")
+	for _, f := range alt {
+		switch {
+		case slices.ContainsFunc(bases, func(b string) bool {
+			return Of(class, b, alt).fit(f) > in.fit(f)
+		}): // «gjenta» er av «gjente», ikkje av «jente»
+		case class == "namnord" && in.fit(first) == 0 && in.fit(f) > 0:
+			// «bøker» er av boki, og «boker» av eit anna «bok»
+		case (class == "kjenneord" || class == "biord") &&
+			f == first+"e": // «finaste» er bunde form av «finast»
+		default:
+			ut = append(ut, f)
+		}
+	}
+	return ut
+}
+
+// fit er lengdi paa stomnen naar f er han med ei ending, og elles 0.
+func (in Stem) fit(f string) int {
+	if s := in.Short(f); s != "–" && !strings.HasPrefix(s, "-") {
+		return 0
+	}
+	return len(in.stem)
 }
 
 // SmallWord er klassone der same ordet kann vera tvo ulike i nynorsk og i
