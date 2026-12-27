@@ -438,7 +438,9 @@
   function reveal(id) {
     const r = firstLine(id);
     if (!r) return;
-    if (r.top >= 60 && r.bottom <= innerHeight - 60) return;
+    const bar = document.querySelector(".hylletopp");
+    if (r.top >= Math.max(0, bar.getBoundingClientRect().bottom) + 24 &&
+      r.bottom <= innerHeight - 60) return;
     const d = r.top - innerHeight / 3;
     const soft = Math.abs(d) < 1.5 * innerHeight &&
       !matchMedia("(prefers-reduced-motion: reduce)").matches;

@@ -8,7 +8,6 @@
 <body class="stykke-sida">
 {{template "topp" .Topp}}
 {{template "volume" .Topp}}
-{{template "running" .Topp}}
 <main class="ark-flate papir bolk{{if not .Aktiv.HarTekst}} deltittel{{end}}"
       id="innhald" lang="da" data-del="{{.Aktiv.Id}}"
       data-tittel="{{.Aktiv.Tittel}}">
@@ -19,7 +18,6 @@
   <a class="knapp turn" rel="prev" href="{{veg "/del/%d" .Id}}">
     {{- template "before"}}{{rund .Tittel}}</a>
   {{- end}}
-  {{template "share" .Topp}}
   {{- with .Neste}}
   <a class="knapp turn" rel="next" href="{{veg "/del/%d" .Id}}">
     {{- template "after"}}{{rund .Tittel}}</a>

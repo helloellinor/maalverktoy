@@ -100,7 +100,6 @@
 <body class="stykke-sida">
 {{template "topp" .Topp}}
 {{template "volume" .Topp}}
-{{template "running" .Topp}}
 <main class="ark-flate papir stykkeark" lang="da" data-bok="{{.S.Id}}"
       data-del="{{pluss .Nr -1}}">
   {{- with .Akt.Tittel}}<h2 class="akttittel">{{.}}</h2>{{end}}
@@ -133,7 +132,6 @@
      href="{{veg "/ibsen/%s/%d" .S.Id .Førre}}">
     {{- template "before"}}{{akttittel .S .Førre}}</a>
   {{- end}}
-  {{template "share" .Topp}}
   {{- if .Neste}}
   <a class="knapp turn" rel="next"
      href="{{veg "/ibsen/%s/%d" .S.Id .Neste}}">
@@ -336,7 +334,6 @@
        width="{{.B.Cover.Width}}" height="{{.B.Cover.Height}}">
 </main>
 <nav class="folio apparat" aria-label="Kapittel">
-  {{template "share" .Topp}}
   {{- with .Neste}}
   <a class="knapp turn" rel="next" href="{{veg .Lenkja}}">
     {{- template "after"}}{{stutt .Namn 60}}</a>
@@ -361,7 +358,6 @@
 <body class="stykke-sida">
 {{template "topp" .Topp}}
 {{template "volume" .Topp}}
-{{template "running" .Topp}}
 <main class="ark-flate papir stykkeark bokark{{if .Val}} tvimaalt{{end}}"
       lang="{{.Maal}}" data-bok="{{.B.Id}}" data-del="{{pluss .Nr -1}}"
       {{- if ne .Maal .B.Modell.Maal}} data-lang="{{.Maal}}"{{end}}
@@ -383,7 +379,6 @@
   <a class="knapp turn" rel="prev" href="{{veg .Topp.Bok.Cover}}">
     {{- template "before"}}Omslag</a>
   {{- end}}
-  {{template "share" .Topp}}
   {{- if .Neste}}
   <a class="knapp turn" rel="next" href="{{veg "/bok/%s/%d" .B.Id .Neste}}">
     {{- template "after"}}{{stutt (kapitteltittel .B .Neste) 60}}</a>

@@ -1,14 +1,11 @@
 package main
 
 // Det som stend ikring teksten. Ei bok ligg open: hyrno er vegen heim og
-// korti, namnet øvst paa sida slepper innhaldslista ned, og nedst stend
-// kor langt ein er komen (malar/topp.html, plass.js).
+// korti, og millom deim ligg bokryggen i sin eigen farge. Han segjer kva
+// bok ein er i, kvar og kor langt, og slepper innhaldslista ned
+// (malar/topp.html, plass.js).
 
-import (
-	"strings"
-
-	"aasen/internal/tekst"
-)
+import "aasen/internal/tekst"
 
 type toppdata struct {
 	Bok      *hyllebok
@@ -38,21 +35,34 @@ func (b *Bibliotek) topp(id string, del int) toppdata {
 // Merkt: eit merkeband ligg i boki naar ein er inne i henne.
 func (t toppdata) Merkt() bool { return t.Del >= 0 || t.Stad != nil }
 
-// brote er ein tekst med det siste ordet for seg, so pili etter det
-// aldri vert ståande aaleine paa ei line.
-type brote struct{ Fyre, Siste string }
-
-func brjot(s string) brote {
-	i := strings.LastIndexByte(s, ' ') + 1
-	return brote{s[:i], s[i:]}
+// Namn er det som stend fremst paa ryggen, stytt som paa hylla.
+func (t toppdata) Namn() string {
+	if t.Kjelde != "" {
+		return t.Kjelde
+	}
+	return ryggtittel(t.Bok.Rund())
 }
 
-// Namn er det som stend fremst paa ryggen, stytt som paa hylla.
-func (t toppdata) Namn() brote {
-	if t.Kjelde != "" {
-		return brjot(t.Kjelde)
+// Spine: ryggen ligg yver sida. Paa tittelbladet stend baade namnet og
+// innhaldslista paa sida alt.
+func (t toppdata) Spine() bool {
+	return t.Del >= 0 || t.Cover
+}
+
+// Delnamn er det andre paa ryggen: kapitlet, eller yverskrifti aat ein
+// artikkel. Eit stykke i éin del heiter det same som delen.
+func (t toppdata) Delnamn() string {
+	if t.Cover {
+		return "Omslag"
 	}
-	return brjot(ryggtittel(t.Bok.Rund()))
+	if t.Del < 0 {
+		return ""
+	}
+	n := t.Bok.Delar[t.Del].Namn
+	if n == t.Bok.Rund() && t.Kjelde == "" {
+		return ""
+	}
+	return n
 }
 
 // ordFyre er talet paa ord fyre del i.
@@ -83,8 +93,35 @@ func (t toppdata) Prosent() int {
 	return t.Bok.Prosent(&lesestad{Del: t.Del})
 }
 
-// faaDelar: so faa delar stend i éi spalta.
-const faaDelar = 8
+// Syner: det er noko aa segja um kor langt ein er komen.
+func (t toppdata) Syner() bool { return t.Del >= 0 || t.Stad != nil }
+
+const (
+	faaDelar  = 8   // so faa delar stend i éi spalta, og er store
+	minstHakk = 1.5 // prosent millom tvo hakk, og ut til endane
+)
+
+// Hakk er kvar dei store delane byrjar, i prosent: bolkane i boki, eller
+// aktene naar det er faa av deim. Elles er framgangslina heil.
+func (t toppdata) Hakk() (ut []float64) {
+	delar, alt := t.Bok.Delar, float64(t.Bok.Ord)
+	if alt == 0 {
+		return nil
+	}
+	sist, iBolk, fyre := 0.0, false, 0
+	for i, d := range delar {
+		stor := len(delar) <= faaDelar ||
+			iBolk && d.Bolk != delar[i-1].Bolk
+		iBolk = iBolk || d.Bolk != ""
+		p := 100 * float64(fyre) / alt
+		fyre += d.Ord
+		if stor && p-sist >= minstHakk && 100-p >= minstHakk {
+			ut = append(ut, p)
+			sist = p
+		}
+	}
+	return ut
+}
 
 // toppbit er ei rad i innhaldslista.
 type toppbit struct {

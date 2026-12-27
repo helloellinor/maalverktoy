@@ -37,7 +37,7 @@
 .read-button { white-space: nowrap; }
 .read-button[aria-pressed="true"] { --peikfarge: var(--papir); }
 .folio .read-button {
-  grid-area: 1 / 3; justify-self: end;
+  grid-area: 1 / 2; justify-self: end;
 }
 #stamp { flex: none; align-self: flex-start; }
 .stamping [data-editions] { cursor: copy; }

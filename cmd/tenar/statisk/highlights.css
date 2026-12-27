@@ -138,12 +138,12 @@
 /* Spalta stend still medan ein les. Ho er tom i høgdi, so arket ligg der
    det laag, og lappane heng ut or henne. */
 .notes {
-  position: sticky; z-index: 2; top: 12px; height: 0; width: auto;
-  margin: 0;
+  position: sticky; z-index: 2; top: calc(var(--bar, 0px) + 12px); height: 0;
+  width: auto; margin: 0;
 }
 .note-panel {
   position: absolute; top: 0; right: 100%; box-sizing: border-box;
-  width: var(--notes-wide); max-height: calc(100vh - 24px);
+  width: var(--notes-wide); max-height: calc(100vh - 24px - var(--bar, 0px));
   padding: 8px 14px 32px 18px; overflow: hidden auto;
   overscroll-behavior: contain; scrollbar-width: none;
 }

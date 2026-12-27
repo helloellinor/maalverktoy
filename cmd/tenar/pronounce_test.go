@@ -60,20 +60,25 @@ func withPoem(t *testing.T) *Bibliotek {
 	return b
 }
 
-// get asks the sound routes, with the real templates.
-func (b *Bibliotek) get(t *testing.T, path string) string {
-	t.Helper()
+// realPages shows pages with the real templates.
+func realPages(t *testing.T) func(http.ResponseWriter, string, any) {
 	mal := template.Must(template.New("").Funcs(template.FuncMap{
 		"veg": base("").veg, "rom": func(s string) string { return s },
 		"skil":    func(any) string { return "" },
 		"punktum": func(s string) string { return s },
 	}).Funcs(bibliotekFunc).ParseFS(malar, "malar/*.html"))
-	mux := http.NewServeMux()
-	b.soundRoutes(mux, func(w http.ResponseWriter, name string, v any) {
+	return func(w http.ResponseWriter, name string, v any) {
 		if err := mal.ExecuteTemplate(w, name, v); err != nil {
 			t.Error(err)
 		}
-	})
+	}
+}
+
+// get asks the sound routes, with the real templates.
+func (b *Bibliotek) get(t *testing.T, path string) string {
+	t.Helper()
+	mux := http.NewServeMux()
+	b.soundRoutes(mux, realPages(t))
 	w := httptest.NewRecorder()
 	mux.ServeHTTP(w, httptest.NewRequest("GET", path, nil))
 	if w.Code != 200 {
