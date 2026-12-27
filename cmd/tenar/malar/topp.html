@@ -121,7 +121,7 @@
 {{- with .Bok.Utgaavor}}
 <p class="byte utgaavor apparat" role="group" aria-label="Versjonar">
   {{- range .}}
-  <a class="knapp" href="{{veg .Lenkja}}"
+  <a class="knapp" href="{{veg .Lenkja}}" data-edition="{{.Id}}"
      {{- if eq .Id $.Bok.Id}} aria-current="true"{{end}}>{{.Utgaava}}</a>
   {{- end}}</p>
 {{- end}}

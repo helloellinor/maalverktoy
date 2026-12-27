@@ -169,16 +169,25 @@ type sistlese struct {
 func (s sistlese) Short() string { return ryggtittel(s.Rund()) }
 
 // homeSpines er dei tri bøkene paa knappen heim: dei lesaren sist las, og
-// elles dei fyrste paa hylla.
+// elles dei fyrste paa hylla. Kvart verk stend éin gong, i den utgaava
+// hylla syner (editions.go).
 func (b *Bibliotek) homeSpines() []*hyllebok {
-	var ut []*hyllebok
+	verk := b.hylla().verk
+	var rekkja, ut []*hyllebok
 	for _, s := range b.sisteBøker(3) {
-		ut = append(ut, s.hyllebok)
-	}
-	for _, bk := range b.hylla().verk {
-		if len(ut) < 3 && !slices.Contains(ut, bk) {
-			ut = append(ut, bk)
+		for _, bk := range verk {
+			if bk.work == s.work && !slices.Contains(rekkja, bk) {
+				rekkja = append(rekkja, bk)
+			}
 		}
+	}
+	for _, bk := range verk {
+		if len(rekkja) < 3 && !slices.Contains(rekkja, bk) {
+			rekkja = append(rekkja, bk)
+		}
+	}
+	for _, bk := range rekkja {
+		ut = append(ut, b.shown(bk))
 	}
 	return ut
 }

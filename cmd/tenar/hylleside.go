@@ -117,7 +117,7 @@ type hyllelenkje struct {
 // hyllerad er ei bok paa hylla eller i lista.
 type hyllerad struct {
 	*hyllebok
-	Lesi  *hyllebok // versjonen lesaren sist hadde oppe, eller nil
+	Lesi  *hyllebok // versjonen lesaren sist valde eller las, eller nil
 	Stad  *lesestad
 	Treff string // det leitingi fann inne i boki
 	Rygg  rygg
@@ -125,7 +125,7 @@ type hyllerad struct {
 	Framme bool
 }
 
-// Lenkja gjeng til versjonen lesaren er i, elles til hovudversjonen.
+// Lenkja gjeng til versjonen lesaren valde eller er i, elles til hovudversjonen.
 func (r *hyllerad) Lenkja() string {
 	return r.Vist().Lenkja
 }

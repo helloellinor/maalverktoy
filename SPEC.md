@@ -75,7 +75,7 @@ goes away once Nøklar has taken over.
 
     GET /api/v1/library        [{id, kind, title, author, lang, year,
                                  collection, genre, work, edition,
-                                 rev, bytes}]
+                                 shown, rev, bytes}]
     GET /api/v1/books/{id}.zip ETag = rev
         book.json              the book, with parts:[{id, title, kind}]
         parts/a1.json          {id, title, kind, blocks:[…]}
@@ -96,6 +96,12 @@ work has only one edition here. The list is not in the order of the versions;
 the web shows the numbered ones first, by number, and then the others. Each
 edition is still a book of its own, with its own `id`, place, marks and cards.
 From a server that sends no `work`, every book is a work of its own.
+
+`shown` is true on the one edition of a work that the shelf shows, with its
+cover: the one the reader last chose (`edition.set`) or read in, or else the
+main one. It is left out on the others, and when there is only one edition.
+A list with one row for each work shows this one. It is the only field that
+does not change `rev`.
 
 `bytes` is about how big the package is. The zip has no pictures.
 
@@ -543,9 +549,13 @@ not sent yet.
 | `mark.set` | `mark, book, part, block, from, last, to, n, text` |
 | `mark.delete` | `mark, book` |
 | `note.set` | `mark, book, text` |
+| `edition.set` | `book` |
 
 `place`: `block` is the first one in view, `frac` how far into the part
 (0–1), `n` the number the book counts by there. The last one counts.
+
+`edition.set`: the reader chose `book` among the editions of its work. The
+newest of these and the places in the editions decides which is `shown`.
 
 ### Marks
 

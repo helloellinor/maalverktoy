@@ -404,6 +404,13 @@ window.Fraakopla = (function () {
     }
   }
 
+  // Den utgaava ein vel, er den hylla syner. Valet ligg i utboksen, so det
+  // gjer inkje um sida vert bytt fyrr det er sendt.
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest("[data-edition]");
+    if (a) hending({ type: "edition.set", book: a.dataset.edition });
+  });
+
   document.addEventListener("click", async (e) => {
     const k = e.target.closest("[data-med]");
     if (!k || k.getAttribute("aria-busy")) return;
