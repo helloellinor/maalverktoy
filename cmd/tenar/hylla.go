@@ -56,6 +56,8 @@ type bokdel struct {
 	Merk   string // adressa i boki: «s. 84», «§ 1–12»
 	Lengd  string // «302 repl.», «1 204 ord»
 	Tal    bool   // tittelen er berre eit tal
+	// PartPage: sida hev berre namnet paa bolken.
+	PartPage bool
 }
 
 // Fargane paa ryggane ligg i stilarket (.f0 til .f5); den siste er
@@ -275,7 +277,7 @@ func eigahyllebok(o *oversyn) *hyllebok {
 	for i, k := range o.Kapittel {
 		d := bokdel{Tittel: k.Tittel, Namn: k.Namn, Bolk: k.Bolk,
 			Lenkja: fmt.Sprintf("/bok/%s/%d", e.Id, i+1),
-			Ord:    k.Ord, Tal: k.Tal}
+			Ord:    k.Ord, Tal: k.Tal, PartPage: k.PartPage}
 		if k.Side > 0 {
 			d.Merk = "s. " + strconv.Itoa(k.Side)
 			if !d.Tal {

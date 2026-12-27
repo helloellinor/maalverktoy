@@ -188,6 +188,9 @@ a.namn:focus-visible {
   margin: 0; padding: 8px 16px 2px; font-size: 1.1rem; font-style: italic;
   color: var(--blekk-mjuk);
 }
+/* Bolken hev si eigi sida, og namnet fører dit. */
+.innh .bolknamn:has(> a) { padding: 0; }
+.innh .bolknamn > a { font: inherit; padding-block: 8px 2px; }
 /* Lange lister: i spaltor naar det er rom. */
 .innh.tett { columns: 19rem 2; column-gap: 28px; font-size: 1.1rem; }
 .innh.tett li { break-inside: avoid; }

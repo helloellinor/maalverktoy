@@ -311,7 +311,7 @@ func isNumeral(text string, a, z int) bool {
 		return true
 	}
 	after := strings.TrimLeft(text[z:], " \u00a0")
-	if after != "" && !strings.ContainsAny(after[:1], ".:)-\n") &&
+	if after != "" && !strings.ContainsAny(after[:1], ".:)]-\n") &&
 		!strings.HasPrefix(after, "–") &&
 		!strings.HasPrefix(after, "—") {
 		return false

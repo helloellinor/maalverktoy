@@ -29,7 +29,7 @@ import (
 // (cmd/tenar/catalog.go), vert reikna ut paa nytt. Det same gjeld naar
 // yverskriftene vert laga annleis (internal/bok/labels.go og opening.go):
 // telefonen hentar ikkje boki paa nytt fyrr merket hennar er nytt.
-const Versjon = 15
+const Versjon = 16
 
 // Bok er ei EPUB-bok, eller ei bok i Markdown (md.go).
 type Bok struct {
@@ -50,11 +50,13 @@ type Bok struct {
 
 // Kapittel er eitt dokument i lesestigen (spine).
 type Kapittel struct {
-	Tittel  string
-	Bolk    string       // bolken i boki: «I. Siss og Unn»
-	Side    int          // prenta sida kapitlet byrjar paa, eller 0
-	Blokker []*bok.Blokk // teksten; Sats teiknar honom
-	Tekst   string       // rein tekst, til kort og ordtilfang
+	Tittel string
+	Bolk   string // bolken i boki: «I. Siss og Unn»
+	// PartPage: sida hev berre namnet paa bolken.
+	PartPage bool
+	Side     int          // prenta sida kapitlet byrjar paa, eller 0
+	Blokker  []*bok.Blokk // teksten; Sats teiknar honom
+	Tekst    string       // rein tekst, til kort og ordtilfang
 	// Bitar er kapitlet i strofepar naar det er tvimaalt, elles nil.
 	Bitar []Bit
 	Maal  [2]string // maalet paa kvar sida av pari
@@ -192,6 +194,7 @@ func Les(sti string) (*Bok, error) {
 		return nil, fmt.Errorf("ingen tekst i lesestigen")
 	}
 	b.setParts(contentsParts(p, mappe, les), files)
+	b.setPartPages(listedUnder(p, post, mappe, les), files)
 	b.tidy(ark, named)
 	return b, nil
 }

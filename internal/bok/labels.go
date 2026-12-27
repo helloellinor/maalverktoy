@@ -95,9 +95,24 @@ func partNumber(s string) int {
 	return 0
 }
 
+// PartMark er merket paa ein bolk som ikkje hev anna namn: «I», «[ I ]»,
+// «Del 1» og «Fyrste del», utan pynten ikring. Elles er det tomt.
+func PartMark(s string) string {
+	s = strings.Trim(s, partDashes+"[]")
+	n, name := numbered(s)
+	if n > 0 && name == "" || partNumber(s) > 0 ||
+		rePartWord.MatchString(s) {
+		return s
+	}
+	return ""
+}
+
 // PartName er namnet paa ein bolk, med ordi i boki. Strekane kring «— Del
-// ein —» er pynt.
+// ein —» og klamrone kring «[ I ]» er pynt.
 func PartName(s string) string {
+	if strings.HasPrefix(s, "[") && PartMark(s) != "" {
+		return PartMark(s)
+	}
 	if partNumber(s) > 0 {
 		return strings.Trim(s, partDashes)
 	}
