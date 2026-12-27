@@ -54,8 +54,8 @@ inside an article. A form finds **all** the articles that have it: in Bokmål
 - `tables[].short`: the endings of that table alone, when the article has
   more than one table. Otherwise `short` of the article is the one.
 - `tables[].forms[].mark`: `inf-a` or `inf-e`, where a Nynorsk table has
-  several forms with the tags `Inf` or `Imp`. Show the one the reader wants;
-  if the first of them has no mark, show that.
+  several forms with the tags `Inf` or `Imp`. SPEC.md says which one to
+  show.
 - `inflection` in `meta` is `{"default":[marks],"rows":[…]}`, as in the
   library's `GET /api/v1/inflection`, for a phone that has never asked it.
 - Abbreviations are spelled out: *t.d.* is *til dømes*.

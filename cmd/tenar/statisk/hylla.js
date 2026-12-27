@@ -178,6 +178,13 @@
     if (e.target.closest("#inflection-open")) {
       said.textContent = "";
       forms.showModal();
+      // Telefonen kann hava valt noko sidan sida vart teikna.
+      var turn = saving;
+      fetch(GRUNN + "/api/v1/inflection").then(function (r) {
+        if (r.ok) return r.json();
+      }).then(function (o) {
+        if (o && turn === saving) showForms(o.chosen);
+      }).catch(function () {});
     }
   });
   // show set merket paa det tenaren segjer er valt.
@@ -215,9 +222,12 @@
       o.setAttribute("aria-pressed", String(o === k));
     });
     said.textContent = "";
+    // berre det eine maalet: det andre skal ikkje faa ny tid
+    var l = k.closest("[data-inflection]").dataset.inflection, want = {};
+    want[l] = chosenForms()[l];
     fetch(GRUNN + "/api/v1/inflection", { method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(chosenForms()) }).then(function (r) {
+      body: JSON.stringify(want) }).then(function (r) {
       if (!r.ok) throw new Error(r.status);
       return r.json();
     }).then(function (o) {
