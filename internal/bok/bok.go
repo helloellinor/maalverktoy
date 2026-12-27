@@ -58,10 +58,14 @@ type Person struct {
 
 // Del er ei akt, eit kapittel eller ein del av Grammatikken.
 type Del struct {
-	Id      string   `json:"id"` // «a3»: den tridje delen i boki
-	Tittel  string   `json:"title"`
-	Slag    string   `json:"kind,omitempty"` // front.go
-	Blokker []*Blokk `json:"blocks"`
+	Id     string `json:"id"` // «a3»: den tridje delen i boki
+	Tittel string `json:"title"`
+	Slag   string `json:"kind,omitempty"` // front.go
+	// Section er heile namnet paa bolken delen høyrer til. PartPage: delen
+	// er sida til bolken sjølv, og hev berre namnet hans.
+	Section  string   `json:"section,omitempty"`
+	PartPage bool     `json:"partPage,omitempty"`
+	Blokker  []*Blokk `json:"blocks"`
 }
 
 // Blokk er ei eining i satsen.

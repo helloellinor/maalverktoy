@@ -325,6 +325,9 @@ func (b *Bibliotek) pakka(m *bok.Bok, rev string) ([]byte, error) {
 		Id     string `json:"id"`
 		Tittel string `json:"title"`
 		Slag   string `json:"kind,omitempty"`
+		// Dei same som i bok.Del.
+		Section  string `json:"section,omitempty"`
+		PartPage bool   `json:"partPage,omitempty"`
 	}
 	hovud := struct {
 		*bok.Bok
@@ -348,7 +351,7 @@ func (b *Bibliotek) pakka(m *bok.Bok, rev string) ([]byte, error) {
 	}
 	for _, d := range m.Delar {
 		hovud.Delar = append(hovud.Delar,
-			delhovud{d.Id, d.Tittel, d.Slag})
+			delhovud{d.Id, d.Tittel, d.Slag, d.Section, d.PartPage})
 	}
 	raatt, err := json.Marshal(hovud)
 	if err != nil {
