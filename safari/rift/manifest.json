@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Rift",
-  "version": "0.2",
+  "version": "0.3",
   "description": "Dobbeltklikk eit ord, og sida opnar seg under lina.",
   "permissions": ["storage"],
   "host_permissions": ["https://bibliotek.tail3b07b9.ts.net/*"],

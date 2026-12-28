@@ -13,25 +13,27 @@
     return; // a picture, a PDF, a file of text
   }
 
-  var WORD = /[\p{L}\p{M}ſ\u00AD]+(?:[-'’][\p{L}\p{M}ſ\u00AD]+)*/gu;
+  var WORD = /[\p{L}\p{M}\u00AD]+(?:[-'\u2019][\p{L}\p{M}\u00AD]+)*/gu;
   var now = null;    // { id, word, lang, frame, inside, host, moved }
 
   // wordAt is the word where the selection starts. A selection may take a
-  // space with it, or stop at a hyphen.
+  // space with it, or stop at a hyphen. On the right half of a word of one
+  // letter, as «å», Safari selects only the space after it.
   function wordAt(selection) {
     if (!selection || !selection.rangeCount) return null;
     var range = selection.getRangeAt(0), node = range.startContainer;
     var at = range.startOffset;
     if (node.nodeType !== 3) return null;
-    if (at === node.data.length && range.endContainer.nodeType === 3 &&
+    var blank = !String(selection).trim();
+    if (!blank && at === node.data.length && range.endContainer.nodeType === 3 &&
         range.endContainer !== node) {
       node = range.endContainer;
       at = 0;
     }
     WORD.lastIndex = 0;
     for (var m; (m = WORD.exec(node.data)); ) {
-      if (m.index + m[0].length <= at) continue;
-      if (m.index > at + 1) return null;
+      if (m.index + m[0].length < at + !blank) continue;
+      if (m.index > at + 1 || blank && m.index >= at) return null;
       var word = document.createRange();
       word.setStart(node, m.index);
       word.setEnd(node, m.index + m[0].length);
