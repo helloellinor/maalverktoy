@@ -142,11 +142,20 @@ func (b *Bit) utanTekst() bool {
 	return b.Side > 0 || b.Picture != nil || b.Note != nil
 }
 
-// Tekst er blokki som rein tekst, slik plassane i henne vert talde.
-func (b *Blokk) Tekst() string {
+// Tekst er blokki som rein tekst, slik plassane i henne vert talde. I ein
+// tabell endar yverskrifti og kvar rad med «\n», og kvar ruta med ein
+// tabulator, so tvo ord aldri vert til eitt.
+func (b *Blokk) Tekst() string { return b.joined("\n") }
+
+// joined er teksten med sep millom yverskrifti yver ein tabell og den
+// fyrste ruta.
+func (b *Blokk) joined(sep string) string {
 	var s strings.Builder
 	for _, x := range b.Bitar {
 		s.WriteString(x.T)
+	}
+	if s.Len() > 0 && len(b.Rader) > 0 {
+		s.WriteString(sep)
 	}
 	for _, r := range b.Rader {
 		for _, c := range r {
@@ -160,18 +169,33 @@ func (b *Blokk) Tekst() string {
 	return s.String()
 }
 
+// CaptionEnd er plassen til skiljet etter yverskrifti i ein tabell, eller
+// -1 utan. Fram til 2026-12-27 var det ikkje noko skilje, og ein plass som
+// er skriven ned fyrr, er éin mindre etter denne staden.
+func (b *Blokk) CaptionEnd() int {
+	n := 0
+	for _, x := range b.Bitar {
+		n += Lengd(x.T)
+	}
+	if n == 0 || len(b.Rader) == 0 {
+		return -1
+	}
+	return n
+}
+
 // Lengd er talet paa UTF-16-einingar i s.
 func Lengd(s string) int { return len(utf16.Encode([]rune(s))) }
 
 // merke er fingeravtrykket av blokki. Det gjeng i idtavla; teksten
-// sjølv gjer det ikkje.
+// sjølv gjer det ikkje. Skiljet etter yverskrifti i ein tabell er ikkje med:
+// det kom seinare, og blokki skal halda id-en sin.
 func (b *Blokk) merke() string {
 	slag := b.Slag
 	if slag == Code {
 		slag = Avsnitt // det var koden fyrr han fekk sitt eige slag
 	}
 	h := sha256.Sum256([]byte(slag + "\x00" + b.Talar + "\x00" +
-		strings.Join(strings.Fields(b.Tekst()), " ")))
+		strings.Join(strings.Fields(b.joined("")), " ")))
 	return hex.EncodeToString(h[:6])
 }
 

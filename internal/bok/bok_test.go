@@ -140,6 +140,39 @@ func TestNotemerkeUtanTekst(t *testing.T) {
 
 // Ei blokk som fyrr var avsnitt og no er kjend som kode, held id-en, og
 // merki i henne med.
+func fishTable(caption string) *Blokk {
+	cell := func(s string) Celle { return Celle{Bitar: []Bit{{T: s}}} }
+	return &Blokk{Slag: Tabell, Bitar: []Bit{{T: caption}},
+		Rader: [][]Celle{{cell("Slag"), cell("Tal")},
+			{cell("Aure"), cell("")}}}
+}
+
+func TestTableText(t *testing.T) {
+	for caption, want := range map[string]string{
+		"Fisk i vatnet": "Fisk i vatnet\nSlag\tTal\t\nAure\t\t\n",
+		"":              "Slag\tTal\t\nAure\t\t\n",
+	} {
+		if g := fishTable(caption).Tekst(); g != want {
+			t.Errorf("%q, want %q", g, want)
+		}
+	}
+	if n := fishTable("Fisk 😀").CaptionEnd(); n != 7 {
+		t.Error(n)
+	}
+	if fishTable("").CaptionEnd() != -1 ||
+		lag("ku").Delar[0].Blokker[0].CaptionEnd() != -1 {
+		t.Error("a separator without a caption or without rows")
+	}
+}
+
+// The marks from before the caption had a separator: with others the
+// table would get a new id.
+func TestTableKeepsId(t *testing.T) {
+	if m := fishTable("Fisk i vatnet").merke(); m != "93bb53e1ffc7" {
+		t.Error(m)
+	}
+}
+
 func TestCodeKeepsId(t *testing.T) {
 	m := t.TempDir()
 	if err := GjevIdar(lag("ku", "for { hest }", "sau", "geit"),
