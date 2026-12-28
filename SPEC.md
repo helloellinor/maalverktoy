@@ -589,7 +589,12 @@ A word that has not been looked up, a reader can ask for:
 
     POST /api/v1/lookup  {book, lang, form}   the line, as above
 
-`lang` is the block's, or empty. The answer is remembered, and is in the
+`lang` is the block's, or empty. For a word that is in no book, `book` is
+empty and `lang` says it all: `nn`, `nb`, `da`, `sv`, `en`, `de` or `fr`,
+without a region. The `dict` in the answer is the same, but `ibsen` for `da`.
+Any other language without a book is a 400, and nothing is looked up or
+kept. With neither a book nor a language the word is read as Danish, as
+before; don't send that. The answer is remembered, and is in the
 next package. 502: none of the dictionaries answered. The word is sent in
 the body, so that it does not end up in a request log.
 
@@ -616,6 +621,21 @@ word, unless the server had the whole answer already. A word only Wiktionary
 knows is a `miss` that is `late`. A request without the header is a touch, so
 ask again without it when someone touches a word that is `late`. Words
 Wiktionary refused wait in a queue, two or three a minute.
+
+**The card as HTML.** One who would rather show the web's own card than draw
+one, as the extension in Safari does (`safari/rift`), asks for it in two
+pieces, with the same token and the word in the body:
+
+    POST /api/v1/ord   {book, lang, form, shown}    the word and its meaning
+    POST /api/v1/soga  {book, lang, form, quotes}   origin, forms, quotes
+
+They answer with the HTML of `/ord` and `/soga`, with the forms this reader
+has chosen, and with 400 as above. `card.js` puts the pieces together, dressed
+by `stil.css` and `bibliotek.css`; the HTML changes with them, and is not a
+format to read data from. When the first piece has `data-shown="1"`, more is
+on its way: ask again with that number as `shown`, and the answer waits for
+the next round. `data-pending="quotes"` in the second piece says that
+`"quotes": true` will give more. `X-Late` is as above.
 
 ### Inflection
 

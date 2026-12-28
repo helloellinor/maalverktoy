@@ -1,0 +1,774 @@
+/* =====================================================================
+   Norſk Grammatik - stilark
+
+   To flater finst: papiret (--papir) og det han ligg paa. Alle bøkene er
+   den same opne boki paa eit ullteppe (.volume i bibliotek.css); her er
+   fargane, papiret, knappane og rifta som er sams, og satsen i
+   Grammatikken (.bolk).
+   ===================================================================== */
+
+/* -- 1  SKRIFTER --------------------------------------------------- */
+/* Adressene er relative til stilarket, so skriftene finst same om
+   tenaren ligg under ein grunnstig (/bibliotek/statisk/…) eller ikkje. */
+@font-face {
+  font-family: "Maguntia"; src: url("fraktur.woff2") format("woff2");
+  font-weight: 400; font-style: normal; font-display: swap;
+}
+/* Antiqua - skriftarten frakturen kjempa mot, og som til slutt vann.
+   Vektaksen gaar frå 400 til 800 i fila; 100 900 lova meir enn ho har. */
+@font-face {
+  font-family: "Garamond"; src: url("garamond.woff2") format("woff2");
+  font-weight: 400 800; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: "Garamond";
+  src: url("garamond-more.woff2") format("woff2");
+  font-weight: 400 800; font-style: normal; font-display: swap;
+  unicode-range: U+0370-169F, U+1700-1DFF, U+1F00-1FFF, U+20D0-20FF,
+    U+2300-24FF, U+27C0-A71F, U+A800-DFFF, U+F900-FAFF, U+FB07-FFFF, U+10000-10FFFF;
+}
+@font-face {
+  font-family: "Garamond";
+  src: url("garamond-kursiv.woff2") format("woff2");
+  font-weight: 400 800; font-style: italic; font-display: swap;
+}
+@font-face {
+  font-family: "Garamond";
+  src: url("garamond-kursiv-more.woff2") format("woff2");
+  font-weight: 400 800; font-style: italic; font-display: swap;
+  unicode-range: U+0370-169F, U+1700-1DFF, U+1F00-1FFF, U+20D0-20FF,
+    U+2300-24FF, U+27C0-A71F, U+A800-DFFF, U+F900-FAFF, U+FB07-FFFF, U+10000-10FFFF;
+}
+
+/* -- 2  FARGAR OG MAAL --------------------------------------------- */
+:root {
+  --papir: #FBF6EB;
+  --skrivebord: #A58462;
+  --blekk: #1F1913;
+  --blekk-mjuk: #5B5043;
+  --indigo: #2B3A67;
+  --linje: #E5DBC6;
+  --uthev: #F1E8D6;
+  /* Blekket paa treet. body set --blekk til dette, og .papir set det
+     attende (--ink), so det same namnet er rett baae stader. */
+  --on-desk: #1D130A;
+  --on-desk-soft: #2E2010;
+  --on-desk-blue: #121A3A;
+  --on-desk-star: #1F1500;
+  --ink: var(--blekk);
+  --ink-soft: var(--blekk-mjuk);
+  --ink-blue: var(--indigo);
+  --ink-raise: var(--uthev);
+  /* Treet: valnøtten i pianoet i Gehør (cmd/textures). Alt av tre er
+     av den same planken, med ljos eller skugge paa: --desk-light paa
+     skrivebordet og --board-light paa hyllone. --skrivebord og --board
+     er midfargen, for det som lyt vera einsfarga. */
+  --desk-light: rgb(214 178 132 / 0.62);
+  --board-light: rgb(190 140 92 / 0.4);
+  --plank: url("walnut.jpg") 0 0 / 1000px;
+  --wood: linear-gradient(var(--desk-light) 0 0), var(--plank);
+  --board: #805A3E;
+  --board-wood: linear-gradient(var(--board-light) 0 0), var(--plank);
+  /* Kor mørkt det er inne i skaapet. */
+  --inside: rgb(20 8 0 / 0.3);
+  /* Gullet paa ryggjene, og bokstavane paa hyllekanten. */
+  --gilt: #F3DC9E;
+  --label: #F8EACB;
+  /* Ljoset i romet: ein varm flekk uppe og skugge i hyrno. */
+  --glow: 0.6; --pool: 0.3; --dim: 0.28;
+  /* Teppet boki ligg paa, og bandi i det. */
+  --wool: #C8B596; --wool-band: #8E3B2C; --wool-line: #F3E9D3;
+  /* Strekar paa treet; --linje er for papir og syner ikkje der. */
+  --ryggstrek: #C7BFAE;
+  /* Kanten rundt knappane. --linje er laga for strekar paa papir og ligg
+     1,21:1 mot treet - ein ser han ikkje, og daa ser ein ikkje kvar
+     knappen sluttar. Dette maalet gjev 3:1, som er grensa for noko ein
+     skal kunna kjenne att som ein kontroll. */
+  --knappekant: #776D5C;
+
+  --grunn: 1.3125rem;
+  /* LUFTA. All loddrett luft i satsen er ein brøk av ei tekstline, i alle
+     bøkene og paa alle skjermar. Fire steg, og ingen tal attaat:
+       kvart   det som høyrer i hop inne i éi blokk
+       halv    skifte: ny replikk, nytt maal, ny Anm. attmed ein annan
+       heil    skilje: avsnitt, strofe, sceneanvisning, under overskrift
+       dobbel  ny bolk: over overskrift, arkmargen
+     Stod som 16 ulike avstandar (0,02 til 1,9 liner), maalt. */
+  --linehogd: 1.55;
+  --heil: calc(var(--linehogd) * var(--grunn));
+  --kvart: calc(var(--heil) / 4);
+  --halv: calc(var(--heil) / 2);
+  --dobbel: calc(var(--heil) * 2);
+  /* Lufta mellom blokkene i satsen. Maa vera eit token: flex-gap fell
+     ikkje saman med margane til syskena, so kvar blokk som skal staa
+     tettare enn dette maa trekkje talet frå att sjølv. Stod det som eit
+     tal to stader, og døme-regelen skreiv 1.5rem om att med minus foran -
+     endra ein det eine, la nedstreken seg over lina under. */
+  --blokkgap: var(--heil);
+  /* Lufta kring det som ligg paa skrivebordet. */
+  --sidemarg: 3.95rem;
+  /* So langt fraa kanten av vindauget landar eit hopp. */
+  --landing: 1.5rem;
+  /* Rørsla naar arket riv seg opp og att. rift.js maa vite kor lenge ho
+     tek, so ho staar som eit tal her og ein gong der - hald dei like. */
+  --riftetid: 0.34s;
+  --riftekurve: cubic-bezier(0.32, 0, 0.24, 1);
+
+  --fraktur: "Maguntia", serif;
+  --antiqua: "Garamond", ui-serif, Georgia, serif;
+  --apparat: var(--antiqua);
+  --indigo-svak: color-mix(in srgb, var(--indigo) 16%, transparent);
+  /* Vask til aa lyfte fram ei rad eller ei kolonne. Stod som 7 % i
+     tavlene og 8 % i forkortingslista - same handrørsla, to materiale. */
+  --indigo-vask: color-mix(in srgb, var(--indigo) 7%, transparent);
+  --indigo-vask-sterk: color-mix(in srgb, var(--indigo) 15%, transparent);
+  /* Éi rørsle for alt ein tek paa. Stod som 0.15s ease, 0.15s ease-out,
+     0.12s ease og ingen overgang i det heile, alt etter kva ein peika paa. */
+  --rørsle: 0.15s ease-out;
+  /* Éin skuggefarge for heile grensesnittet. Arkskuggen har alltid vore
+     rein svart; kantskuggen i opninga var det ògso, men som ein LINEÆR
+     gradient - og eit lineært fall les kaldare og hardare enn den mjuke
+     klokkeforma ein box-shadow gjev. Difor stod dei ikkje til kvarandre
+     sjølv med same farge. Stoppa nedanfor legg seg nær ei uskarpleik. */
+  --skugge: 60 38 14;
+  --skuggestyrke: 0.35;
+  /* Lepane paa det ein kan trykkja paa (sjaa TRYKKJET). Mørk drakt har
+     sine eigne i dei tre listene nedanfor. */
+  --lepp-ljos: rgb(255 255 255 / 0.9);
+  --lepp-mørk: rgb(var(--skugge) / 0.14);
+}
+
+/* Draktene. Lesaren sitt val staar i data-theme og skal alltid vinne over
+   det maskina meiner, so mørk kjem i to utgaaver: ei for maskinvalet og ei
+   for lesarvalet. Ljos maa staa ein gong til av same grunn - ho skal slaa
+   maskinvalet naar lesaren har bede om ljost paa ei mørk maskin.
+   Hald dei fire listene i same rekkjefylgje; det er einaste vernet mot at
+   dei glid frå kvarandre. Knappen til ei drakt (data-tema) ber fargane
+   hennar, so han syner kva han gjer. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --papir: #2C251A; --skrivebord: #261812;
+    --blekk: #EADFCB; --blekk-mjuk: #CBBD9F; --indigo: #A9B6E2;
+    --linje: #413626; --uthev: #362E21;
+    --ryggstrek: #2C271E;
+    --knappekant: #9A8763;
+    --lepp-ljos: rgb(255 255 255 / 0.07); --lepp-mørk: rgb(0 0 0 / 0.5);
+    --on-desk: #EADFCB; --on-desk-soft: #D2C2A3; --on-desk-blue: #A9B6E2;
+    --on-desk-star: #F2C14E;
+    --board: #37241A; --desk-light: rgb(8 5 3 / 0.62);
+    --board-light: rgb(8 5 3 / 0.4); --inside: rgb(8 4 0 / 0.5);
+    --gilt: #DDBF7C; --label: #D6C299; --skugge: 0 0 0;
+    --glow: 0.55; --pool: 0.16; --dim: 0.36;
+    --wool: #33201B; --wool-band: #6B5A41; --wool-line: #1F1310;
+  }
+}
+:is(:root[data-theme="dark"], [data-tema="dark"]) {
+  --papir: #2C251A; --skrivebord: #261812;
+  --blekk: #EADFCB; --blekk-mjuk: #CBBD9F; --indigo: #A9B6E2;
+  --linje: #413626; --uthev: #362E21;
+  --ryggstrek: #2C271E;
+  --knappekant: #9A8763;
+  --lepp-ljos: rgb(255 255 255 / 0.07); --lepp-mørk: rgb(0 0 0 / 0.5);
+  --on-desk: #EADFCB; --on-desk-soft: #D2C2A3; --on-desk-blue: #A9B6E2;
+  --on-desk-star: #F2C14E;
+  --board: #37241A; --desk-light: rgb(8 5 3 / 0.62);
+  --board-light: rgb(8 5 3 / 0.4); --inside: rgb(8 4 0 / 0.5);
+  --gilt: #DDBF7C; --label: #D6C299; --skugge: 0 0 0;
+  --glow: 0.55; --pool: 0.16; --dim: 0.36;
+  --wool: #33201B; --wool-band: #6B5A41; --wool-line: #1F1310;
+}
+:is(:root[data-theme="light"], [data-tema="light"]) {
+  --papir: #FBF6EB; --skrivebord: #A58462;
+  --blekk: #1F1913; --blekk-mjuk: #5B5043; --indigo: #2B3A67;
+  --linje: #E5DBC6; --uthev: #F1E8D6;
+  --ryggstrek: #C7BFAE;
+  --knappekant: #776D5C;
+  --lepp-ljos: rgb(255 255 255 / 0.9); --lepp-mørk: rgb(var(--skugge) / 0.14);
+  --on-desk: #1D130A; --on-desk-soft: #2E2010; --on-desk-blue: #121A3A;
+  --on-desk-star: #1F1500;
+  --board: #805A3E; --desk-light: rgb(214 178 132 / 0.62);
+  --board-light: rgb(190 140 92 / 0.4); --inside: rgb(20 8 0 / 0.3);
+  --gilt: #F3DC9E; --label: #F8EACB; --skugge: 60 38 14;
+  --glow: 0.6; --pool: 0.3; --dim: 0.28;
+  --wool: #C8B596; --wool-band: #8E3B2C; --wool-line: #F3E9D3;
+}
+/* Midt imillom: gulna papir paa brunt tre. Han finst berre som val. */
+:is(:root[data-theme="ivory"], [data-tema="ivory"]) {
+  --papir: #F4E8CF; --skrivebord: #56382A;
+  --blekk: #2A2017; --blekk-mjuk: #5E4E3B; --indigo: #2B3A67;
+  --linje: #DDCBA6; --uthev: #EADDC0;
+  --ryggstrek: #B49C76;
+  --knappekant: #7C694A;
+  --lepp-ljos: rgb(255 255 255 / 0.5); --lepp-mørk: rgb(var(--skugge) / 0.14);
+  --on-desk: #F8EBD2; --on-desk-soft: #F5E8CD; --on-desk-blue: #F8E7BC;
+  --on-desk-star: #F2C14E;
+  --board: #452D22; --desk-light: transparent;
+  --board-light: rgb(0 0 0 / 0.2); --inside: rgb(10 4 0 / 0.34);
+  --gilt: #EBCF8C; --label: #F6E7C6; --skugge: 18 8 0;
+  --glow: 0.45; --pool: 0.12; --dim: 0.42;
+  --wool: #7C3A2D; --wool-band: #EAD9B5; --wool-line: #4B241C;
+}
+
+/* -- 3  GRUNNLAG --------------------------------------------------- */
+*, *::before, *::after { box-sizing: border-box; }
+html, body { max-width: 100%; overflow-x: clip; }
+
+body {
+  margin: 0;
+  background: var(--wood), var(--skrivebord);
+  font-family: var(--antiqua);
+  line-height: 1.6;
+  /* Ingen -webkit-font-smoothing her. «antialiased» slaar av
+     underpikselutjamninga og stammemørkinga, og hårstrekane i frakturen
+     er tynnare enn éin piksel ved lesestorleik - dei vart brotne
+     punktlinjer i staden for strek, verst i mørk drakt. Han stod dessutan
+     utan si -moz-osx-motpart, so sida var merkbart lettare i Chrome enn i
+     Firefox paa same maskin. */
+}
+
+.apparat { font-family: var(--apparat); }
+.frak { font-family: var(--fraktur); }
+[hidden] { display: none !important; }
+em { font-style: italic; }
+/* Fraktur hev ingen kursiv, so nettlesaren skar glyfane paa skeive, og
+   haarstrekane brotna. Trykket sperrar i staden; det er slik fraktursats
+   alltid hev utheva. Garamond hev eit ekte kursivsnitt. */
+:root:not([data-letters="antiqua"]) :is(.bolk :is(em, .stad), .frak em) {
+  font-style: normal;
+  letter-spacing: 0.09em;
+}
+:root:not([data-letters="antiqua"]) .bolk .stad { letter-spacing: 0; }
+strong { font-weight: 600; }
+p { margin: 0; }
+
+.visuelt-skjult { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* -- 4  BEHALDARANE ------------------------------------------------ */
+main {
+  min-width: 0; display: flex; flex-direction: column;
+  padding-block: var(--sidemarg);
+  font-size: var(--grunn);
+  /* Korkje main eller rifta har eigen bakgrunn, so det er treet i body
+     ein ser gjennom opninga, med aarringane i eitt. */
+  /* Rifta dyttar sida sjølv, so snittet hamnar paa linja. Nettlesaren
+     sitt eige rulleanker ville dra imot og gjere plasseringa tilfeldig. */
+  overflow-anchor: none;
+}
+
+/* PAPIRET. Det einaste stoffet som ligg paa skrivebordet, og det er
+   definert her og ingen annan stad: farge, kant og ljos ovanfraa.
+   Alt som er papir, ber klassen .papir attaat sin eigen klasse, og den
+   eigne klassen gjev berre storleik og form:
+     .ark-flate     arket i biblioteket, og sida i ei open bok
+     .sporsmaal     kortet
+     .riftstykke    dei to stykki arket vert skore i (rift.js)
+   Skriv aldri background eller box-shadow paa ein av desse; endra
+   papiret her, so endrar alt seg. */
+/* Blekket fylgjer det skrifti stend paa: treet, òg i gapet i eit rive
+   ark, eller papiret. */
+body, .rift {
+  --blekk: var(--on-desk); --blekk-mjuk: var(--on-desk-soft);
+  --indigo: var(--on-desk-blue);
+  --uthev: color-mix(in srgb, var(--on-desk) 7%, transparent);
+  color: var(--blekk);
+}
+.papir, .volume, .contents, .ordet, .plata, .eske, .mark-pill, .resten,
+:where(button, .knapp):not(.stille, .i-tekst) {
+  --blekk: var(--ink); --blekk-mjuk: var(--ink-soft);
+  --indigo: var(--ink-blue); --uthev: var(--ink-raise);
+}
+:where(.papir, .plata, .eske, .mark-pill) { color: var(--blekk); }
+.papir {
+  background: url("fibre.png") var(--papir);
+  /* Kanten er skuggeringen; papir har ingen ramme og ingen runde hjørne
+     utan at forma sjølv ber om det. --lepp finst berre naar papiret òg
+     er ein knapp (.papir.knapp), sjaa TRYKKJET. */
+  border: 0; border-radius: 0;
+  box-shadow: var(--lepp, 0 0 #0000), 0 0 0 1px var(--linje),
+              0 2px 18px rgb(var(--skugge) / var(--skuggestyrke));
+}
+
+/* Satsen i Grammatikken. Arket er det same som i dei andre bøkene
+   (.ark-flate); blokkene ligg i ei spalte med ei line imillom.
+   liga og rlig gjev fraktursatsen sine eigne ligaturar: ch, ck, ſt, ff,
+   fi, tz. hlig lyt vera av: han byter mm og nn mot m og n med strek yver,
+   og det kjenner ikkje trykket fraa 1864. */
+.bolk {
+  gap: var(--blokkgap);
+  font-family: var(--fraktur);
+  font-feature-settings: "liga" 1, "rlig" 1, "hlig" 0;
+}
+:root[data-letters="antiqua"] .bolk { --fraktur: var(--antiqua); }
+.bolk > * { min-width: 0; }
+
+/* Ei Afdeling har berre namnet sitt; teksten ligg i seksjonane under.
+   Arket hennar er difor ei deltittelside, slik bøker har. */
+.deltittel { min-height: 60vh; justify-content: center; }
+
+/* -- 5  SATSEN ----------------------------------------------------- */
+/* Utslutting med orddeling, slik fraktursats alltid var. Sida er
+   nynorsk, men teksten er dansk-norsk frå 1864 og har lang="da". */
+.bolk p, .bolk td {
+  text-align: justify; text-justify: inter-word;
+  hyphens: auto; -webkit-hyphens: auto; hyphenate-limit-chars: 5 2 2;
+  overflow-wrap: break-word;
+}
+.bolk h1, .bolk h2, .bolk h3, .bolk h4, .bolk h5, .bolk h6 {
+  font-weight: 400; text-align: center; text-wrap: balance; hyphens: manual;
+}
+
+/* Overskrifter. margin-block, ikkje margin: kortforma nullstiller
+   sidemargane, og dei held blokka midt paa arket.
+   Gradene stend i em, for dei skal maalast mot brødteksten. */
+.afdeling {
+  display: flex; flex-direction: column; gap: var(--kvart);
+  text-align: center; margin-block: 0;
+}
+.afdeling h2 { margin: 0; font-size: 1.143em; color: var(--blekk-mjuk); }
+.afdeling-namn { margin: 0; font-size: 1.829em; line-height: 1.2; }
+/* Ei heil line kjem av blokkgapet; denne gjer lufta over dobbel. */
+.seksjon, .storbokstav, .underseksjon, .mellomtittel {
+  margin-block: var(--heil) 0;
+}
+.seksjon { font-size: 1.143em; }
+/* A. B. C. staar mellom romartalet og dei smaa bokstavane, og
+   skal difor lesast som eit hakk over dei - ikkje under. */
+.storbokstav { font-size: 1.051em; }
+.underseksjon { font-size: 0.93em; }
+.mellomtittel { font-size: 0.884em; color: var(--blekk-mjuk); }
+.seksjon .tal, .storbokstav .tal, .underseksjon .tal { color: var(--indigo); }
+
+/* Bolkoverskriftene staar mellom to linjer, som eit skilje i satsen. */
+.seksjon, .afdeling-namn { display: flex; align-items: center; justify-content: center; gap: 1.1rem; }
+.afdeling-namn { gap: 1.4rem; }
+.seksjon .tittel { flex: 0 1 auto; }
+.seksjon::before, .seksjon::after,
+.afdeling-namn::before, .afdeling-namn::after { content: ""; flex: 1; height: 1px; background: var(--linje); }
+
+/* Nytt avsnitt: blokkgapet over, og innrykk naar det held fram inne i
+   same §. Fyrste avsnittet etter ei overskrift staar flust. */
+.bolk > .paragraf + p:not(.merknad):not(.oppslag):not(.døme):not(.punkt),
+.bolk > p:not(.merknad):not(.oppslag) + p:not(.merknad):not(.oppslag):not(.døme):not(.punkt),
+.bolk > .merknad + p:not(.merknad):not(.oppslag):not(.døme):not(.punkt),
+.bolk > .oppsett + p:not(.merknad):not(.oppslag):not(.døme):not(.punkt) { text-indent: 1.4em; }
+.merknad + .merknad { text-indent: 1.4em; }
+
+/* §-nummera heng i margen: dei er handtaka teksten siterer seg sjølv med. */
+.paragraf { position: relative; }
+.paragraf .tal {
+  /* Absolutt plassering gjer talet til ein blokkboks, og daa slaar
+     avsnittet sitt text-indent inn i han og bryt «§ 2» i to linjer. */
+  text-indent: 0;
+  position: absolute; left: -3.4rem; top: 0.5rem; width: 2.6rem; text-align: right;
+  font-family: var(--apparat); font-size: 0.75rem; font-variant-numeric: tabular-nums;
+  color: var(--indigo);
+}
+/* Ingen flate paa hoppmaalet. Ein :target-bakgrunn blir staaande so lenge
+   adressa peikar dit, og laag som eit tanfarga felt under landingsgløden -
+   det var det andre glimtet naar arket reiv seg opp. Gløden aaleine seier
+   kvar ein landa. */
+
+/* Merknadene er Aasens eigne Anm. - ei anna røyst enn brødteksten. */
+.merknad, .avsnitt {
+  font-size: 0.94em; color: var(--blekk-mjuk);
+  margin-block: 0; padding: 0.122em 0.405em 0.122em 1.418em;
+  border-left: 2px solid var(--linje);
+}
+.merknad + .merknad, .avsnitt + .avsnitt,
+.merknad + .avsnitt, .avsnitt + .merknad {
+  margin-top: calc(var(--halv) - var(--blokkgap));
+}
+
+/* Alt som høyrer til ein Anm. skal sjaa ut som ein del av han: same
+   innrykk, same strek, same dempa røyst. Fram til no galdt det berre
+   tavlene; punkta, døma og oppslaga under ein merknad stod uforma midt i
+   satsen, som om dei var brødtekst.
+   Innrykket ligg utanpaa det blokka har frå før, so ei liste under ein
+   merknad rykkjer inn frå merknadskanten og ikkje frå arkkanten. */
+.bolk > .i-merknad {
+  padding-left: 1.418em;
+  border-left: 2px solid var(--linje);
+  color: var(--blekk-mjuk);
+}
+/* Streken skal gaa ubroten frå fyrste ordet i merknaden til siste rada i
+   tavla under han. Blokkgapet maa difor trekkjast heilt bort - «margin-top:
+   0» er ikkje nok, av di flex-gapet ikkje fell saman med margar, so det
+   stod att 24 px der streken var borte og merknaden saag ut til aa slutte
+   kvar gong ei tavle kom. */
+.bolk > .merknad + .i-merknad,
+.bolk > .i-merknad + .i-merknad { margin-top: calc(-1 * var(--blokkgap)); }
+/* Ei tavle i ein merknad ber si eiga luft inne i seg i staden, so radene
+   ikkje klistrar seg til teksten over. */
+.bolk > .oppsett.i-merknad { padding-block: var(--kvart); }
+.bolk > .punkt.i-merknad, .bolk > .døme.i-merknad, .bolk > .oppslag.i-merknad {
+  font-size: 0.94em;
+}
+
+/* Punktlister. Boka nummererer dei med parentes og nestar dei i to
+   nivaa: «a)» og «b)» ligg under «3)» i § 363. Talet heng ute i margen
+   og teksten flankerer seg sjølv, slik at alle linene i eit punkt byrjar
+   paa same staden - det er nettopp det som gjer ei liste lesbar som
+   liste. Teksten er framleis utsluttet, av di punkta er heile avsnitt og
+   ikkje korte liner slik døma er. */
+.punkt {
+  /* Innrykk og talkolonne i em, ikkje rem: dei høyrer til skrifta dei
+     rykkjer inn, ikkje til rota. I rem stod dei stille naar lesaren valde
+     ein annan grad - teksten voks 14 % paa «Stor» medan innrykket laag
+     fast, so satsen glei ut av tilhøve med seg sjølv. */
+  display: grid; grid-template-columns: 1.448em 1fr;
+  gap: 0 0.419em;
+  text-indent: 0;
+  /* Ingen eigen loddrett marg: blokkgapet gjev all lufta punktet treng
+     mot naboane, og eit punkt som fylgjer eit anna skal staa tett. Stod
+     her som 0.35rem, og daa la han seg oppaa gapet. */
+  margin-block: 0;
+}
+.punkt .tal {
+  text-align: right; white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  color: var(--indigo);
+}
+/* Underpunkta ligg eit hakk inn. Innrykket maa vera padding og ikkje
+   margin: blokkene staar midt paa arket med margin-inline: auto, og ein
+   venstremarg med tal i slaar den autoen av, so punkta datt ut av
+   midtstillinga og la seg inntil venstrekanten. Med padding held boksen
+   plassen sin og berre innhaldet flyttar seg. */
+.punkt.underpunkt { padding-left: 1.867em; }
+/* Punkt som fylgjer kvarandre staar tett. Blokkgapet maa trekkjast frå -
+   utan det vart avstanden 0,35 + 1,5 + 0,15 = 2 rem, altso VIDARE enn to
+   vanlege avsnitt (1,95 rem), og dei aatte punkta i § 363 la seg som aatte
+   lause avsnitt i staden for ei liste. */
+.bolk > .punkt + .punkt { margin-top: calc(-1 * var(--blokkgap)); }
+
+/* Oppstilte døme. I trykket er kvart døme ei line for seg, ikkje eit
+   avsnitt: talet heng ute i margen og teksten byrjar paa same staden i
+   alle linene. Difor korkje innrykk eller utslutting her - ei kort line
+   som blir utsluttet blir til gissen sats. */
+.døme {
+  display: grid; grid-template-columns: 1.885em 1fr;
+  gap: 0 0.393em;
+  text-align: left; text-indent: 0; hyphens: manual;
+  font-size: 0.97em; line-height: 1.45;
+}
+/* nowrap maa staa her: blokkene arvar overflow-wrap: break-word, og daa
+   braut «1,» midt i seg sjølv naar kolonna vart for smal - komma hamna
+   paa si eiga line under talet. */
+.døme .tal {
+  text-align: right; white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  color: var(--blekk-mjuk);
+}
+/* Ei rekkje døme høyrer saman og skal staa tett, ikkje med avsnittsluft. */
+.bolk > .døme + .døme { margin-top: calc(-1 * var(--blokkgap)); }
+
+/* Boka si eiga kryssvising. Ho skal kjennast som ein peikepinn i
+   margen, ikkje som ei lenkje paa ei nettside - difor ingen strek før
+   ein tek paa henne. */
+.tilvis {
+  color: inherit; text-decoration: none;
+  border-bottom: 1px solid color-mix(in srgb, var(--indigo) 32%, transparent);
+  white-space: nowrap;
+}
+.tilvis:hover, .tilvis:focus-visible { color: var(--indigo); border-bottom-color: var(--indigo); }
+
+/* Forkortingslista: stikkord og forklaring. */
+/* Graden i em som elles i satsen, so ho fylgjer storleiksvalet. */
+.oppslag { display: grid; grid-template-columns: minmax(4.233em, max-content) 1fr; gap: 0 0.94em; font-size: 0.81em; line-height: 1.5; }
+.oppslag > * { text-align: left; hyphens: manual; }
+/* Stikkorda er oppslag, ikkje lenker. Indigo er lenkefargen vaar. */
+.oppslag .stikkord { color: var(--blekk); }
+
+/* Tittelarket. Utslutting gjeld alle avsnitt; arket tek det att. */
+.tittelark { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.4rem; min-height: 62vh; padding: 3.5rem 0 3rem; }
+.tittelark p, .tittelark h1, .tittelark-fot p { margin: 0; text-align: center; text-indent: 0; hyphens: manual; }
+.tittelark .forfattar { font-size: 1.35rem; letter-spacing: 0.06em; color: var(--blekk-mjuk); }
+.tittelark .verktittel { font-size: clamp(2.4rem, 8vw, 4.2rem); line-height: 1.06; }
+.tittelark .edition { max-width: 24em; text-wrap: balance; }
+.tittelark .utgjeving { font-size: 1.3rem; color: color-mix(in srgb, var(--blekk-mjuk) 60%, transparent); }
+.tittelark .stad { font-size: 1.2rem; line-height: 1.5; color: var(--blekk-mjuk); }
+.tittelark-fot { text-align: center; padding-bottom: 3rem; }
+.tittelark-fot p {
+  font-family: var(--apparat); font-size: 0.8125rem; color: var(--blekk-mjuk);
+}
+
+/* -- 6  OPPSETT (lydtavler, bøyingsmønster) ------------------------ */
+.oppsett { width: 100%; }
+.oppsett table { width: 100%; border-collapse: collapse; font-size: 0.9375rem; line-height: 1.5; }
+.oppsett td { padding: 0.3rem 0.35rem; vertical-align: baseline; text-align: center; overflow-wrap: break-word; transition: background-color var(--rørsle); }
+/* Fyrste kolonne er radnamnet. Originalen skil kolonnane med loddrett
+   strek og set ein strek under talrekkja øvst. */
+.oppsett td:first-child { text-align: left; color: var(--blekk-mjuk); }
+.oppsett td + td { border-left: 1px solid var(--linje); }
+.oppsett tr:first-child td { color: var(--blekk-mjuk); border-bottom: 1px solid var(--linje); }
+/* Eit oppsett som staar rett etter ein Anm. høyrer til han. */
+.oppsett.i-merknad table { font-size: 0.875rem; color: var(--blekk-mjuk); }
+/* Sju spaltor skal faa rom paa telefonen òg. */
+@media (max-width: 480px) {
+  .oppsett table, .oppsett.i-merknad table { font-size: 0.8125rem; }
+  .oppsett td { padding-inline: 0.16rem; }
+  .oppsett td:first-child { padding-left: 0; }
+}
+/* Rada og kolonna under peikaren vert lyfte fram. */
+@media (hover: hover) {
+  .oppsett tr:hover td, .oppsett td.kolonne {
+    background-color: var(--indigo-vask);
+  }
+  .oppsett tr:hover td.kolonne {
+    background-color: var(--indigo-vask-sterk);
+  }
+}
+/* Um utgaava, nedst paa tittelbladet. */
+.colophon {
+  margin-top: var(--heil); padding-top: var(--heil);
+  border-top: 1px solid var(--linje);
+  font-size: 0.86em; line-height: 1.5; color: var(--blekk-mjuk);
+}
+.bolk .colophon p { text-align: left; hyphens: manual; }
+.colophon p + p { margin-top: 0.6em; }
+.colophon strong { color: var(--blekk); }
+
+/* -- 7  APPARATET: knappane og rifta ------------------------------- */
+.skil { flex: 1; }
+/* TRYKKJET. Alt ein kan trykkja paa, er definert her og ingen annan
+   stad: peikar, rørsle, fokusring og stoffet. Stoffet er studioet sitt
+   puta klistremerke: ein ljos lepe i overkant, ein mørk lepe i underkant
+   og ein mjuk glod i sin eigen farge (--eigen). Ingen fallskugge - det
+   er papiret som ligg paa skrivebordet, knappen ligg paa papiret.
+   Tre steg av same tingen:
+     button, .knapp   heile merket
+     .knapp.stille    ligg flatt til ein peikar paa han: ryggen, lister
+     .i-tekst         namn og tal i satsen: ingen lepe, berre ein
+                      prikka strek, so lesinga fær vera i fred
+   Papir ein kan trykkja paa (.papir.knapp) held papirskuggen og fær
+   lepane attaat, sjaa .papir.
+   Ingen ting flytter seg: korkje under peikaren eller under trykket.
+   Lepane, kanten og peikaren segjer at det er ein knapp; rørsle attaat
+   gjorde folk sjøsjuke. Berre fargen skifter.
+   Forma er òg éi: eit avlangt merke, 36 px høgt med mus og 44 px under
+   tommelen. Berre desse hev ei onnor, og kvar av ein grunn:
+     .byte            eitt val: same merket, skore i bitar
+     rund             eitt teikn og ikkje noko ord
+     .stille, .resten rader i ei lista, kant i kant: 8 px
+     .keygrid         bokstav og ljod yver kvarandre: rute, 8 px
+     .fane            ho heng fast i kortet, so ho er open nede
+     .note-slip       papir; .note-dot, eit merke i margen
+   Ein einskild knapp gjev breidd og luft til sides, --eigen og ev. --peikfarge
+   (tekstfargen naar ein peikar); aldri cursor, box-shadow eller
+   :hover. Grunnregelen stend i :where(), so kvar form vinn over han
+   utan aa slaass. */
+@property --lepp { syntax: "*"; inherits: false; }
+:where(button, .knapp, .i-tekst) {
+  --eigen: var(--knappekant);
+  cursor: pointer; touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: color var(--rørsle), background-color var(--rørsle),
+              border-color var(--rørsle),
+              text-decoration-color var(--rørsle);
+}
+:where(button, .knapp) {
+  --lepp: inset 0 1px 0 var(--lepp-ljos), inset 0 -2px 0 var(--lepp-mørk);
+  --glod: 0 1px 6px -1px color-mix(in srgb, var(--eigen) 55%, transparent);
+  display: inline-flex; align-items: center; justify-content: center;
+  gap: 0.35rem; min-height: 2.25rem; padding: 0.3rem 1rem;
+  font: 400 1rem/1.4 var(--antiqua);
+  color: var(--blekk); text-decoration: none;
+  background-color: var(--papir);
+  border: 1px solid var(--eigen);
+  border-radius: 1.375rem;
+  box-shadow: var(--lepp), var(--glod);
+}
+/* Eit felt er same forma, søkkt ned. */
+:where(input) {
+  min-height: 2.25rem; padding: 0.3rem 1rem; border-radius: 1.375rem;
+}
+/* Rund: eitt teikn og ikkje noko ord. */
+:is(.rift-att, .quote-steps button, .paragraph-form .knapp) {
+  width: 2.25rem; padding: 0 0 0.2em;
+}
+/* Under tommelen er alt 44 px høgt. */
+@media (pointer: coarse), (max-width: 700px) {
+  :where(button, .knapp, input) { min-height: 2.75rem; }
+  :is(.rift-att, .quote-steps button, .paragraph-form .knapp) {
+    width: 2.75rem;
+  }
+}
+/* Stille: ei rad i ei lista. Ho syner seg fyrst naar ein peikar. */
+:where(.knapp.stille) {
+  min-height: 0; padding: 0.4rem 0.85rem; font: inherit;
+  border-radius: 8px;
+  background-color: transparent; border-color: transparent;
+  box-shadow: none;
+}
+/* I satsen: ein prikka strek under, i blekkfarge. */
+.i-tekst {
+  font: inherit; color: inherit; background: none; border: 0;
+  min-height: 0; padding: 0; border-radius: 0; box-shadow: none;
+  text-decoration: underline dotted 1px;
+  text-decoration-color: color-mix(in srgb, var(--indigo) 45%, transparent);
+  text-underline-offset: 0.22em;
+}
+/* Tilstandane. Utan :where, so dei vinn over formene. Hover berre der
+   det finst ein peikar; paa telefon vart han hengjande etter trykket. */
+@media (hover: hover) {
+  button:hover, .knapp:hover {
+    border-color: var(--indigo);
+    color: var(--peikfarge, var(--indigo));
+  }
+  .knapp.stille:hover {
+    --blekk: var(--ink); --indigo: var(--ink-blue);
+    background-color: var(--papir);
+    border-color: var(--eigen);
+    box-shadow: var(--lepp), var(--glod);
+  }
+  .i-tekst:hover { color: var(--indigo); text-decoration-color: currentColor; }
+}
+/* Trykt ned: lepane byter plass. Knappen stend der han stod. */
+button:active, .knapp:active {
+  --lepp: inset 0 2px 1px var(--lepp-mørk), inset 0 -1px 0 var(--lepp-ljos);
+  --glod: 0 0 0 transparent;
+}
+.knapp.stille:active {
+  background-color: var(--papir); box-shadow: var(--lepp);
+}
+.i-tekst:active { text-decoration-style: solid; }
+button[aria-pressed="true"] {
+  --eigen: var(--indigo);
+  --lepp: inset 0 1px 0 rgb(255 255 255 / 0.25),
+          inset 0 -2px 0 rgb(0 0 0 / 0.28);
+  color: var(--papir); background-color: var(--indigo);
+}
+button:focus-visible, .knapp:focus-visible, .i-tekst:focus-visible {
+  outline: 2px solid var(--indigo); outline-offset: 2px;
+}
+button:disabled {
+  cursor: default; opacity: 0.55;
+}
+/* Ordet musa kviler paa: same prikka strek som .i-tekst, so ein ser at
+   kvart ord kan slaast upp. Sett av bibliotek.js, og fyrst naar musa
+   stend still. Handa er der heile tidi, so peikaren ikkje blinkar
+   millom ordi. */
+::highlight(peik) {
+  text-decoration: underline dotted 1px var(--indigo);
+  text-underline-offset: 0.22em;
+}
+@media (hover: hover) {
+  .stykkeark .tekst, .bolk :is(p, td) { cursor: pointer; }
+  .bolk .colophon p { cursor: auto; }
+}
+/* Svara ligg paa skrivebordet, under papiret. Naar eit av deim opnar
+   seg, vert arket skore tvers over under lina lesaren er paa, og
+   skrivebordet kjem fram i gapet (rift.js). Det er ikkje eit nytt
+   materiale: gapet ER skrivebordet, og dei to snittkantane er vanlege
+   arkkantar som ligg paa det.
+
+   Medan rifta er open, legg arket (.riven) av seg stoffet sitt, og to
+   ekte papirstykke ligg i staden: eitt fraa toppen til snittet og eitt
+   fraa snittet til botnen, kvart med sin eigen skugge heilt rundt.
+   Gapet er tomt, og skrivebordet syner gjenom. (Fyrr laag det ein bit
+   skrivebord oppaa eit heilt ark; daa gjekk sideskuggen i full styrke
+   til snittet og stogga tvert, for eit ark som ikkje var skore.)
+
+   Stykki er festa i rifta, so dei fylgjer henne kvar biletramme utan
+   skript. Skuggane ligg under baae papiri (-2 mot -1), so ingen av
+   stykki kastar skugge paa det andre, og naar rifta er att, er dei to
+   akkurat det eine arket. */
+.riven {
+  isolation: isolate; background: none !important;
+  box-shadow: none !important;
+}
+.rift {
+  /* Papiret som er att under lina du las, og yver den neste. */
+  --luft: 0.9rem;
+  position: relative;
+  font-family: var(--antiqua); font-size: 1rem; line-height: 1.45;
+  text-align: left;
+}
+/* Maska: berre rada vert animert; innhaldet stend still og vert avdekt
+   ovanfraa. Klippingi ligg her og ikkje paa pakken, for medan rada er
+   ein brøk av 1fr, er pakken lægre enn maska. Innhaldet syner berre i
+   gapet og ikkje paa papirkantane. */
+.riftmaske {
+  display: grid; grid-template-rows: 0fr;
+  overflow: clip; clip-path: inset(var(--luft) 0);
+  transition: grid-template-rows var(--riftetid) var(--riftekurve);
+}
+.rift.open .riftmaske { grid-template-rows: 1fr; }
+.riftstykke {
+  position: absolute; left: 0; right: 0; z-index: -2; pointer-events: none;
+}
+/* Permane finst berre um boki hev det (bibliotek.css). */
+.riftperm { display: none; }
+/* Det same papiret ein gong til, utan skugge, yver baae skuggane. */
+.riftstykke.framsida { z-index: -1; box-shadow: none; }
+.riftstykke.over {
+  bottom: calc(100% - var(--luft)); height: calc(var(--over) + var(--luft));
+}
+.riftstykke.under {
+  top: calc(100% - var(--luft)); height: calc(var(--under) + var(--luft));
+}
+/* min-height: 0 lèt rada falle heilt saman. */
+.riftpakke { min-height: 0; position: relative; }
+/* Rifta rullar aldri; sjaa rift.js. */
+.riftinnhald { padding-block: calc(var(--luft) + 1.6rem); }
+.rift-rail {
+  position: absolute; z-index: 2; pointer-events: none;
+  top: calc(var(--luft) + 1.25rem); bottom: calc(var(--luft) + 1.25rem);
+}
+.rift-att {
+  position: sticky; top: calc(var(--bar, 0px) + 14px); display: block;
+  pointer-events: auto;
+  color: var(--blekk-mjuk);
+}
+.rift-att::before, .rift-att::after {
+  content: ""; position: absolute; left: 50%; top: 50%;
+  width: 14px; height: 2px; margin: -1px 0 0 -7px; border-radius: 1px;
+  background: currentColor; rotate: 45deg;
+}
+.rift-att::after { rotate: -45deg; }
+/* Knappen stend i kanten av satsen, paa den fyrste lina, og teksten vik.
+   right kjem av satsen (rift.js). */
+.riftinnhald::before {
+  content: ""; float: right; width: 3rem; height: 2rem;
+}
+.rift p, .rift td {
+  text-align: left; hyphens: manual; -webkit-hyphens: manual;
+  text-indent: 0;
+}
+.rift h3, .rift h4 { text-align: left; }
+/* Kopien under snittet skal ikkje dra i rulleankeret. */
+.riftkopi { overflow-anchor: none; }
+
+/* -- 8  HOPPMAAL OG SAMANHENGANDE LESING --------------------------- */
+/* Alt ein kan hoppe til ber ein id, og skal landa klar av den faste
+   linja. Regelen stod som ei liste over slaga, og lista vart gløymd kvar
+   gong eit nytt kom til: .storbokstav - dei fem «A. B. C.»-overskriftene -
+   landa rett bak stonga. Stillinga i treet er det som gjeld, so ho kan
+   ikkje gløymast. (.afdeling ber ingen id og var alt inert i lista.) */
+.bolk > [id] { scroll-margin-top: var(--landing); }
+/* Landinga er ein glød i skrifta, ikkje eit blink i bakgrunnen. Ein
+   bakgrunn som skifter farge dreg auga til heile flata og les som ein feil;
+   ein skugge i blekket seier «her» utan aa flytte noko. */
+.landa { animation: landing 1.8s ease-out; }
+/* background-color, ikkje background: ei kortform med var() i seg blir ein
+   uavklara verdi som ikkje kan mellomreknast, so blinken hoppa rett til
+   slutten i staden for aa tona ut over dei 1,8 sekunda. */
+/* Skuggelista maa ha like mange lekkar i baae endane for aa kunna
+   mellomreknast - difor «transparent» og ikkje «none» til slutt. */
+@keyframes landing {
+  from { text-shadow: 0 0 0.14em var(--indigo), 0 0 0.5em var(--indigo-svak); }
+  to   { text-shadow: 0 0 0.14em transparent, 0 0 0.5em transparent; }
+}
+
+/* Manicula er trykkjaren sitt teikn for «sjaa hit». Ho staar alltid i
+   Garamond - den einaste av skriftene vaare som har henne. */
+.ornament { font-family: "Garamond", serif; }
+
+/* -- 9  SMAL SKJERM ------------------------------------------------ */
+@media (max-width: 820px) {
+  /* §-talet faar ikkje plass i margen lenger og fell inn i linja. */
+  .paragraf .tal { position: static; width: auto; display: inline; margin-right: 0.5rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+  /* Utan rørsle: ein still glød i staden for animasjonen. */
+  .landa { text-shadow: 0 0 0.14em var(--indigo), 0 0 0.5em var(--indigo-svak); }
+}

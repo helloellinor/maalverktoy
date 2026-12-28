@@ -1,5 +1,5 @@
 // Reading Old Norse aloud. The page stays as it is until something is
-// tapped: a word (the tile comes through bibliotek.js), the number of a
+// tapped: a word (the tile comes through card.js), the number of a
 // stanza, or «Lydar» in the top bar.
 (function () {
   "use strict";

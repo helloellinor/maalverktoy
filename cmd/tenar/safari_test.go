@@ -6,24 +6,82 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"regexp"
 	"testing"
 )
 
 const safariRift = "../../safari/rift"
 
-// The extension runs the reader's own rift.js. Safari takes a folder and
-// nothing outside it, so a copy lies there, and the two must be the same.
-func TestSafariHasTheSameRift(t *testing.T) {
-	reader, err := statisk.ReadFile("statisk/rift.js")
+// shared are the reader's own files that the extension has a copy of.
+var shared = []string{"rift.js", "card.js", "stil.css", "bibliotek.css",
+	"fibre.png", "walnut.jpg", "garamond.woff2", "garamond-more.woff2",
+	"garamond-kursiv.woff2", "garamond-kursiv-more.woff2"}
+
+// The extension runs the reader's own rift and card, in the reader's own
+// dress. Safari takes a folder and nothing outside it, so copies lie
+// there, and they must be the same.
+func TestSafariHasTheSameFiles(t *testing.T) {
+	for _, name := range shared {
+		reader, err := statisk.ReadFile("statisk/" + name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		copied, err := os.ReadFile(filepath.Join(safariRift, name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !bytes.Equal(reader, copied) {
+			t.Errorf("they differ: cp cmd/tenar/statisk/%s "+
+				"safari/rift/", name)
+		}
+	}
+}
+
+// What the page in the gap loads is there, and what the sheets ask for,
+// but for the black letter, which the card never uses.
+func TestSafariGapHasItsFiles(t *testing.T) {
+	page, err := os.ReadFile(filepath.Join(safariRift, "gap.html"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	copied, err := os.ReadFile(filepath.Join(safariRift, "rift.js"))
+	link := regexp.MustCompile(`(?:src|href)="([^"]+)"`)
+	n := 0
+	for _, m := range link.FindAllStringSubmatch(string(page), -1) {
+		raw, err := os.ReadFile(filepath.Join(safariRift, m[1]))
+		if err != nil {
+			t.Error(err)
+		}
+		if filepath.Ext(m[1]) != ".css" {
+			continue
+		}
+		for _, u := range reCSSURL.FindAllStringSubmatch(
+			string(raw), -1) {
+			if u[1] == "fraktur.woff2" {
+				continue
+			}
+			n++
+			_, err := os.Stat(filepath.Join(safariRift, u[1]))
+			if err != nil {
+				t.Errorf("%s: %v", m[1], err)
+			}
+		}
+	}
+	if n < 6 {
+		t.Errorf("only %d files in the sheets", n)
+	}
+}
+
+// Safari makes the page of the background itself, without a charset, and
+// a letter outside ASCII comes out as two wrong ones.
+func TestSafariBackgroundIsASCII(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join(safariRift, "background.js"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !bytes.Equal(reader, copied) {
-		t.Error("they differ: cp cmd/tenar/statisk/rift.js safari/rift/")
+	for i, c := range raw {
+		if c > 127 {
+			t.Fatalf("line %d", 1+bytes.Count(raw[:i], []byte("\n")))
+		}
 	}
 }
 
@@ -63,7 +121,7 @@ func TestSafariManifest(t *testing.T) {
 	for _, p := range m.Pages {
 		files = append(files, p.Resources...)
 	}
-	if len(files) != 7 {
+	if len(files) != 8 {
 		t.Errorf("%d files: %q", len(files), files)
 	}
 	for _, f := range files {

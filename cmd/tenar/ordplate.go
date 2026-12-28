@@ -75,7 +75,7 @@ func (k Ordkjelda) nameOf(u Uppslag) string {
 // staden, og elles den ordbøkene for boki hev. Grunnforma er den dei
 // fleste ordbøkene er samde um: ei ordbok kann ha funne noko som berre
 // liknar («hu» for «hus»). Alle klassone er med; er det trongt, gøymer
-// sida nokre faner bak «+2» (bibliotek.js).
+// sida nokre faner bak «+2» (card.js).
 func (s Ordside) Plator() []Ordplate {
 	pl := s.alleKlassor()
 	if !slices.ContainsFunc(pl, func(p Ordplate) bool {

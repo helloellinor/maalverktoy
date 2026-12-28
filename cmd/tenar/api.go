@@ -160,17 +160,8 @@ func (b *Bibliotek) apiruter(mux *http.ServeMux) {
 // er ei tyding, som paa lappen, og resten vert henta i bakgrunnen.
 // X-Late: noko vantar, spyr att.
 func (b *Bibliotek) lookUpWord(w http.ResponseWriter, r *http.Request) {
-	var q struct {
-		Book string `json:"book"`
-		Lang string `json:"lang"` // maalet til blokki, um ho hev noko
-		Form string `json:"form"`
-	}
-	err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<10)).
-		Decode(&q)
-	if err != nil || reOrd.FindString(q.Form) != q.Form ||
-		q.Form == "" {
-		http.Error(w, "want book, lang and one word",
-			http.StatusBadRequest)
+	q, ok := readCard(w, r)
+	if !ok {
 		return
 	}
 	ctx := markPrefetch(r)

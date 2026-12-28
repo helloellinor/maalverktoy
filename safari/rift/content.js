@@ -14,7 +14,6 @@
   }
 
   var WORD = /[\p{L}\p{M}ſ\u00AD]+(?:[-'’][\p{L}\p{M}ſ\u00AD]+)*/gu;
-  var KNOWN = /^(nn|nb|da|sv|en|de|fr|nl)$/;
   var now = null;    // { id, word, lang, frame, inside, host, moved }
 
   // wordAt is the word where the selection starts. A selection may take a
@@ -36,15 +35,19 @@
       var word = document.createRange();
       word.setStart(node, m.index);
       word.setEnd(node, m.index + m[0].length);
-      return { range: word, text: m[0].replace(/\u00AD/g, "") };
+      return { range: word, text: m[0].replace(/\u00AD/g, "")
+        .normalize("NFC") };
     }
     return null;
   }
 
+  // langAt is the language the page says it is in. Says it nothing, or only
+  // «no», the text round the word decides (language.js).
   function langAt(node) {
     var el = node.parentElement && node.parentElement.closest("[lang]");
     var lang = (el ? el.lang : "").toLowerCase().split(/[-_]/)[0];
-    if (lang === "no") lang = "nb";
+    if (lang === "no") return RiftLanguage.near(node, ["nb", "nn"]) || "nb";
+    if (/^(|und|mul|zxx)$/.test(lang)) return RiftLanguage.near(node);
     return lang;
   }
 
@@ -62,7 +65,7 @@
       frame.remove();
       var div = document.createElement("div");
       inside.appendChild(div);
-      RiftCard.fill(inside.getRootNode(), div, q, grew,
+      RiftPlain.fill(inside.getRootNode(), div, q, grew,
         function () { return now === q; });
     }, 2500);
   }

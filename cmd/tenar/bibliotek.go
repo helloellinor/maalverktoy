@@ -341,32 +341,14 @@ func (b *Bibliotek) ruter(mux *http.ServeMux, mal *template.Template,
 		vis(w, "rolle.html", side)
 	})
 
-	mux.HandleFunc("GET /ord", func(w http.ResponseWriter,
-		r *http.Request) {
-		q := r.URL.Query()
-		ord := q.Get("ord")
-		stad := ordstad{Bok: q.Get("bok"), Maal: q.Get("maal"),
-			Blokk: q.Get("block"), Nr: -1}
-		if n, err := strconv.Atoi(q.Get("nth")); err == nil {
-			stad.Nr = n
-		}
-		shown, _ := strconv.Atoi(q.Get("shown"))
-		side := b.lookUpNow(r.Context(), ord, stad.Bok, stad.Maal,
-			shown)
-		side.Rekkja = b.klasserekkja(ord, stad, side)
-		if side.Late || side.Feil != "" {
-			w.Header().Set("X-Late", "1") // bibliotek.js
-		}
-		vis(w, "ord.html", side)
-	})
-
+	b.cardRoutes(mux, vis)
 	if b.verk != nil {
 		b.grammarRoutes(mux, vis, g)
 	}
 	b.hylleruter(mux, vis)
 	b.articleRoutes(mux, vis, g)
 	b.epubruter(mux, vis, g)
-	b.sogaruter(mux, vis)
+	b.sogaruter(mux)
 	b.kortruter(mux, vis)
 	b.apiruter(mux)
 	b.fraakoplaruter(mux, mal, g)

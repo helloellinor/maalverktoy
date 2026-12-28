@@ -1,2 +1,7 @@
-html, body { margin: 0; padding: 0; background: transparent; }
-body { overflow: hidden; }
+/* The card's own page, after the library's two sheets. The gap round it is
+   the site's side (sheet.js): this page is see-through, with room for the
+   shadows and for the button that shuts the rift. */
+html, body { margin: 0; padding: 0; }
+body.rift { background: none; overflow: hidden; }
+.riftinnhald { display: flow-root; padding: 6px 20px 22px; }
+@media (max-width: 600px) { .riftinnhald { padding-inline: 8px; } }
