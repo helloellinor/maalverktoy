@@ -14,7 +14,9 @@ type Ordplate struct {
 	Klassa string // «namnord»
 	Kjoen  string // «inkjekjøn»
 	Lemma  string
-	Tyding string
+	// Article stend fyre ordet: «het huis».
+	Article string
+	Tyding  string
 	// Examples er dømi til Tyding.
 	Examples []string
 	Kjelda   string // «Ordbøkene»
@@ -95,7 +97,7 @@ func (s Ordside) Plator() []Ordplate {
 	if len(pl) == 0 {
 		pl = []Ordplate{s.utanKlassa()}
 	}
-	if len(s.Lemmas) > 0 { // danish.go
+	if len(s.Lemmas) > 0 || s.Chains != nil { // danish.go, dutch.go
 		s.Kjede = s.Chains[pl[0].Klassa]
 	}
 	if len(s.Kjede) > 0 && s.Kjede[0].Ord != "" {
@@ -163,8 +165,8 @@ func (s Ordside) alleKlassor() []Ordplate {
 					!danish && u.Lemma != r.p.Lemma {
 					continue
 				}
-				if r.p.Kjoen == "" {
-					r.p.Kjoen = u.Kjoen
+				if r.p.Kjoen == "" && r.p.Article == "" {
+					r.p.Kjoen, r.p.Article = u.Kjoen, u.Article
 				}
 				if r.p.Tyding == "" && len(u.Tydingar) > 0 {
 					m := u.Meanings()[0]

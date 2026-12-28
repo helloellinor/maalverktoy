@@ -435,7 +435,7 @@ the whole copyright page.
 
     {"dict":"ibsen", "form":"iaften", "hit":"aften",
      "heads":[{class, word}],
-     "entries":[{src, dictionary, lemma, class, gender, senses[],
+     "entries":[{src, dictionary, lemma, class, gender, article, senses[],
                  examples[][], count, origin[], lines[]}],
      "chain":[{lang, word, sense}],
      "origins":[{class, gender, word,
@@ -450,6 +450,12 @@ the whole copyright page.
 made small when the rest is small. A word with no line has not been
 looked up. `dict` is `non` for blocks in Old Norse, and the language
 itself (`en`) for articles that are neither Norwegian nor Danish.
+
+`article` is there for Dutch nouns only: `de`, `het` or `de/het`. Show it
+before the lemma: *het* huis. Dutch entries stand in Wiktionary's order, and
+one may be of a word the form belongs to: `huis` has the noun `huis` and then
+the verb `huizen`. There are no `endings` for Dutch yet: the web has the
+plural and the diminutive, which are not the rows a Norwegian noun has.
 
 `entries` stand in the order to show them, the edition's own language
 first. For `da` (`dict` is `ibsen`) that is the Danish dictionaries, then

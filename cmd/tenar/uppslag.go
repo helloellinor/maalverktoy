@@ -102,6 +102,14 @@ type Uppslag struct {
 	Tal    int        `json:"tal"` // tydingar i alt
 	// Ordbok er «Nynorskordboka», der Kjelde berre er «ordbokapi».
 	Ordbok string `json:"ordbok,omitempty"`
+	// Berre nederlandsk (dutch.go). Homonym skil ord som er skrivne likt:
+	// «bank» er ein benk og ein bank.
+	Article string    `json:"article,omitempty"`
+	Homonym int       `json:"homonym,omitempty"`
+	Key     []formRow `json:"key,omitempty"`
+	Table   []formRow `json:"table,omitempty"`
+
+	chain []Kjedeledd
 }
 
 // Meaning er ei tyding med dømi lappen syner.
@@ -136,7 +144,7 @@ func distinct(u []Uppslag, perBook bool) []Uppslag {
 			book = x.Ordbok
 		}
 		class := book + "|" + x.Klassa
-		n := class + "|" + x.Lemma + "|" + x.Kjoen
+		n := fmt.Sprint(class, "|", x.Lemma, "|", x.Kjoen, "|", x.Homonym)
 		if !sett[n] && (tal[book] < fleireUppslag || !sett[class]) {
 			sett[n], sett[class] = true, true
 			tal[book]++
@@ -226,6 +234,9 @@ func bokmaalslag(maal string) string {
 func (b *Bibliotek) bokslag(bok, maal string) string {
 	if _, ok := kjeldeRekkje[maal]; ok {
 		return maal
+	}
+	if bok == "" && maal == dutch { // fraa Rift: berre ordet og maalet
+		return dutch
 	}
 	if bok == "grammatik" {
 		return "aasen"

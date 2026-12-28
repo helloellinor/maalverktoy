@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 )
 
@@ -39,8 +40,10 @@ func TestSafariManifest(t *testing.T) {
 		Options struct {
 			Page string `json:"page"`
 		} `json:"options_ui"`
+		Hosts   []string `json:"host_permissions"`
 		Content []struct {
-			JS []string `json:"js"`
+			JS      []string `json:"js"`
+			Exclude []string `json:"exclude_matches"`
 		} `json:"content_scripts"`
 		Pages []struct {
 			Resources []string `json:"resources"`
@@ -52,6 +55,10 @@ func TestSafariManifest(t *testing.T) {
 	files := append(m.Background.Scripts, m.Options.Page)
 	for _, c := range m.Content {
 		files = append(files, c.JS...)
+		// The library has a rift of its own.
+		if !slices.Equal(c.Exclude, m.Hosts) || len(m.Hosts) == 0 {
+			t.Errorf("runs in the library: %q, not %q", c.Exclude, m.Hosts)
+		}
 	}
 	for _, p := range m.Pages {
 		files = append(files, p.Resources...)

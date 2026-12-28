@@ -11,6 +11,9 @@ import (
 )
 
 func (t SogaTabell) Endingar() string {
+	if t.asIs {
+		return besideWord(t.Former)
+	}
 	return endings.Three(t.Klassa, t.Former, t.Alt)
 }
 
@@ -26,6 +29,9 @@ func (t SogaTabell) Base() string {
 // Whole er dei same formene heile, med grunnforma, til eit kort som hev eit
 // anna ord øvst.
 func (t SogaTabell) Whole() string {
+	if t.asIs {
+		return besideWord(t.Former)
+	}
 	return endings.Whole(t.Klassa, t.Former, t.Alt)
 }
 
@@ -65,7 +71,9 @@ func (t SogaTabell) Paradigme() []Paradigme {
 				continue
 			}
 			f := r.Ruter[i]
-			if in != nil {
+			if t.asIs {
+				f = f[:1]
+			} else if in != nil {
 				f = in.All(f)
 			} else if len(p.Radar) == 0 && r.hasBase() {
 				x := endings.Of(t.Klassa, cmp.Or(t.Heads[m], f[0]),

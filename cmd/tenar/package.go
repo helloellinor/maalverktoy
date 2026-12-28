@@ -115,12 +115,14 @@ type lineHead struct {
 }
 
 type uppslagspost struct {
-	Src    string   `json:"src"`
-	Book   string   `json:"dictionary,omitempty"`
-	Lemma  string   `json:"lemma,omitempty"`
-	Klassa string   `json:"class,omitempty"`
-	Kjoen  string   `json:"gender,omitempty"`
-	Senses []string `json:"senses,omitempty"`
+	Src    string `json:"src"`
+	Book   string `json:"dictionary,omitempty"`
+	Lemma  string `json:"lemma,omitempty"`
+	Klassa string `json:"class,omitempty"`
+	Kjoen  string `json:"gender,omitempty"`
+	// Article is for Dutch nouns: «de», «het» or «de/het».
+	Article string   `json:"article,omitempty"`
+	Senses  []string `json:"senses,omitempty"`
 	// Examples[i] er dømi til Senses[i].
 	Examples [][]string `json:"examples,omitempty"`
 	Count    int        `json:"count,omitempty"` // tydingar i alt
@@ -160,7 +162,7 @@ func (f ordform) line(s Ordside) uppslagsline {
 		for _, u := range k.Uppslag {
 			l.Entries = append(l.Entries, uppslagspost{
 				Src: k.Kjelde, Book: u.Ordbok, Lemma: u.Lemma,
-				Klassa: u.Klassa, Kjoen: u.Kjoen,
+				Klassa: u.Klassa, Kjoen: u.Kjoen, Article: u.Article,
 				Senses: u.Tydingar, Examples: u.Doeme,
 				Count: u.Tal, Origin: u.Upphav})
 		}

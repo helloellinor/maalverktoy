@@ -68,7 +68,8 @@ type visval struct {
 
 var maalnamn = map[string]string{"non": "Norrønt", "nn": "Nynorsk",
 	"nb": "Bokmål", "en": "Engelsk", "de": "Tysk", "la": "Latin",
-	"grc": "Gresk", "da": "Dansk", "sv": "Svensk", "fr": "Fransk"}
+	"grc": "Gresk", "da": "Dansk", "sv": "Svensk", "fr": "Fransk",
+	"nl": "Nederlandsk"}
 
 // maalnamnet gjev koden sjølv for eit maal me ikkje hev namn paa.
 func maalnamnet(maal string) string {

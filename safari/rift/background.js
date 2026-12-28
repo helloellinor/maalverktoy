@@ -5,7 +5,7 @@
 const LIBRARY = "https://bibliotek.tail3b07b9.ts.net";
 // The languages heim knows without a book. Any other is read as Danish
 // there, and the wrong answer is kept (uppslag.go, bokslag).
-const SHEETS = { nn: "nn", nb: "nb", da: "" };
+const SHEETS = { nn: "nn", nb: "nb", da: "", nl: "nl" };
 
 async function lookup(word, lang) {
   if (!(lang in SHEETS)) {

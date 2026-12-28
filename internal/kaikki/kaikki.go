@@ -18,10 +18,12 @@ import (
 
 // Article is a word in one language and one word class.
 type Article struct {
-	Word   string `json:"word"`
-	Code   string `json:"code"` // Wiktionary's own: non, nn, da, sv, is
-	Lang   string `json:"lang"` // Old Norse, Norwegian Nynorsk
-	Pos    string `json:"pos"`  // as Wiktionary's headings: Noun, Proper noun
+	Word string `json:"word"`
+	Code string `json:"code"` // Wiktionary's own: non, nn, da, sv, is
+	Lang string `json:"lang"` // Old Norse, Norwegian Nynorsk
+	Pos  string `json:"pos"`  // as Wiktionary's headings: Noun, Proper noun
+	// Gender is the first one the senses have. A Dutch noun may have two,
+	// «masculine/neuter», and they decide between «de» and «het».
 	Gender string `json:"gender,omitempty"`
 	// Etymology is the templates of the etymology, as wikitext:
 	// {{der|nn|non|hús}}. The number tells «Etymology 1» from 2.
@@ -90,6 +92,58 @@ var headings = map[string]string{
 
 var genders = []string{"masculine", "feminine", "neuter"}
 
+// dutchGenders are all the genders of a Dutch noun, in the order of the
+// senses. Those of a sense that is only a form of another word count when
+// there are no others: «het huisje» is a diminutive and nothing else. A word
+// that is always in the plural has none, and says so.
+func dutchGenders(e entry) string {
+	var own, forms []string
+	plural := false
+	for _, s := range e.Senses {
+		to := &own
+		if len(s.FormOf)+len(s.AltOf) > 0 {
+			to = &forms
+		}
+		for _, t := range s.Tags {
+			if (t == "common-gender" || slices.Contains(genders, t)) &&
+				!slices.Contains(*to, t) {
+				*to = append(*to, t)
+			}
+			plural = plural || t == "plural-only"
+		}
+	}
+	if len(own) == 0 {
+		own = forms
+	}
+	if len(own) == 0 && plural {
+		return "plural-only"
+	}
+	return strings.Join(own, "/")
+}
+
+// besideHeading is the plural and the diminutive of a Dutch noun, from the
+// line under the heading: it has no table.
+func besideHeading(e entry) [][]Form {
+	var out []Form
+	for _, f := range e.Forms {
+		if f.Source != "" || f.Form == "" || f.Form == "-" ||
+			len(f.Tags) == 0 {
+			continue
+		}
+		if slices.ContainsFunc(f.Tags, func(t string) bool {
+			return t != "plural" && t != "diminutive" && t != "neuter"
+		}) || !slices.Contains(f.Tags, "plural") &&
+			!slices.Contains(f.Tags, "diminutive") {
+			continue // «alternative», «obsolete»
+		}
+		out = append(out, Form{f.Form, f.Tags})
+	}
+	if out == nil {
+		return nil
+	}
+	return [][]Form{out}
+}
+
 func article(e entry) Article {
 	a := Article{Word: e.Word, Code: e.LangCode, Lang: e.Lang,
 		Pos: headings[e.Pos], EtymologyNr: number(e.Etymology)}
@@ -133,9 +187,14 @@ func article(e entry) Article {
 			*t = append(*t, Form{f.Form, f.Tags})
 		}
 	}
+	if a.Code == "nl" && e.Pos == "noun" {
+		a.Gender = dutchGenders(e)
+	}
 	switch {
 	case unused[a.Code]:
 		a.Tables = nil
+	case a.Code == "nl" && e.Pos == "noun":
+		a.Tables = besideHeading(e)
 	case a.Code == "is" && e.Pos == "verb" && !finite(a.Tables):
 		a.Tables = headForms(e)
 	}
