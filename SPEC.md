@@ -418,7 +418,8 @@ the whole copyright page.
                  examples[][], count, origin[], lines[]}],
      "chain":[{lang, word, sense}],
      "origins":[{class, gender, word,
-                 "chain":[{lang, word, sense, time, weak}]}],
+                 "chain":[{lang, word, sense, time, weak}],
+                 "notes":[{source, text}]}],
      "endings":[{class, gender, lang, text, forms[], alt[][],
                  tables[], chosen}],
      "late":true}
@@ -484,6 +485,25 @@ language `lang`. A final `-e` gives way to the ending: `kvinne` has `-a, -er,
 -ene`. A form is whole in `text` only when the stem changes, as in `-a,
 bøker, bøkene`, and `–` is a form like the base. Pronouns and
 determiners are always whole: `min` has `mi, mitt, mine`.
+
+`notes` is what the dictionaries say about that origin beside the chain, as
+the web shows it under the steps: `source` is the dictionary's name, ready to
+show, and `text` its line, whole and unchanged. Show them in the order they
+come, and only those of the origin you show. A line that begins with the
+first step of the chain (`norrønt heimr`) is not sent, and `notes` is left out
+when there are none. `heim` in Nynorsk, the masculine noun:
+
+    {"class":"namnord", "gender":"hankjøn", "word":"heim",
+     "chain":[{"lang":"norrønt", "word":"heimr", "time":"800–1350"},
+              {"lang":"urgermansk", "word":"*haimaz",
+               "time":"ca. 500 f.Kr.–200", "weak":true},
+              {"lang":"urindoeuropeisk", "word":"*ḱóymos",
+               "time":"ca. 4500–2500 f.Kr.", "weak":true}],
+     "notes":[{"source":"NAOB", "text":"av norrønt heimr"}]}
+
+`entries[].origin` is something else: what one entry says, in its own words.
+An answer with an origin from before `notes` came is `late`, so asking again
+when someone touches the word brings them.
 
 `alt` has the other ways to write each form: `alt[i]` is a list for
 `forms[i]`, `[]` when there are none. It is as long as `forms`, and left out
