@@ -98,7 +98,7 @@ type Soga struct {
 	Fram     *Sitat       `json:"fram,omitempty"` // det store sitatet
 	Sitat    []Sitat      `json:"sitat"`          // dei andre, etter aar
 	SitatTal int          `json:"sitat_tal"`      // alle slaaupp fann
-	// Pending: det kjem fleire sitat, og bibliotek.js hentar deim.
+	// Pending: det kjem fleire sitat, og card.js hentar deim.
 	Pending bool `json:"-"`
 	Late    bool `json:"-"` // ei ordbok vantar; neste gong spyr me att
 }
@@ -904,28 +904,22 @@ func spreidde(alle []Sitat) []Sitat {
 	return ut
 }
 
-func (b *Bibliotek) sogaruter(mux *http.ServeMux,
-	vis func(http.ResponseWriter, string, any)) {
-	finn := func(r *http.Request, quotes bool) (Soga, bool) {
-		q := r.URL.Query()
-		side := b.lookUpNow(r.Context(), q.Get("ord"), q.Get("bok"),
-			q.Get("maal"), 1) // grunnforma lyt vera den rette
-		return b.sogaOf(r.Context(), side,
-			b.bokslag(q.Get("bok"), q.Get("maal")), quotes)
-	}
-	mux.HandleFunc("GET /soga", func(w http.ResponseWriter,
-		r *http.Request) {
-		quotes := r.URL.Query().Get("quotes") != ""
-		if s, ok := finn(r, quotes); ok {
-			if s.Late {
-				w.Header().Set("X-Late", "1") // bibliotek.js
-			}
-			vis(w, "soga.html", s.chosen(b.inflections.get()))
-		}
-	})
+// findSoga is the soga of the word that was asked for.
+func (b *Bibliotek) findSoga(ctx context.Context, q cardQuery) (Soga, bool) {
+	side := b.lookUpNow(ctx, q.Form, q.Book, q.Lang,
+		1) // grunnforma lyt vera den rette
+	return b.sogaOf(ctx, side, b.bokslag(q.Book, q.Lang), q.Quotes)
+}
+
+func (b *Bibliotek) sogaruter(mux *http.ServeMux) {
 	mux.HandleFunc("GET /soga.json", func(w http.ResponseWriter,
 		r *http.Request) {
-		s, ok := finn(r, true)
+		q := webCard(r)
+		q.Quotes = true
+		if refuseLang(w, q.Book, q.Lang) {
+			return
+		}
+		s, ok := b.findSoga(r.Context(), q)
 		if !ok {
 			http.NotFound(w, r)
 			return

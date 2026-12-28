@@ -183,7 +183,7 @@ func TestSoundTileLabel(t *testing.T) {
 		MatchString(tile) {
 		t.Errorf("the tile is not headed Uttale:\n%s", tile)
 	}
-	js, err := statisk.ReadFile("statisk/bibliotek.js")
+	js, err := statisk.ReadFile("statisk/card.js")
 	if err != nil {
 		t.Fatal(err)
 	}

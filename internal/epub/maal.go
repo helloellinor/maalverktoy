@@ -11,6 +11,12 @@ var maalmerke = map[string]string{
 	"en":  "the and of is with that",
 	"de":  "und der nicht ist das die",
 	"la":  "est cum sed quod atque sunt",
+	// Berre for sidor paa nettet (safari/rift/language.js). Dei lyt nemnast
+	// i blant: dansk og bokmål er for like til aa gissa millom i ei bok.
+	"da": "ikke jeg af noget hvad hvordan meget blev efter også de hun",
+	"sv": "och inte jag att är som från också efter hon det",
+	"fr": "les des est et une dans pas sont qui du",
+	"nl": "het een van niet ik zijn en dat maar ook",
 }
 
 // Talar segjer um teksti greidt er i maalet: ho hev minst seks av dei ti

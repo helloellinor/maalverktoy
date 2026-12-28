@@ -230,13 +230,14 @@ func bokmaalslag(maal string) string {
 }
 
 // bokslag gjev kva ordbøker som skal svara. I ei tvimaalt bok segjer
-// sida ordet stend paa, kva maal det er (maal).
+// sida ordet stend paa, kva maal det er (maal). Eit ord utan bok hev berre
+// maalet sitt aa gaa etter.
 func (b *Bibliotek) bokslag(bok, maal string) string {
 	if _, ok := kjeldeRekkje[maal]; ok {
 		return maal
 	}
-	if bok == "" && maal == dutch { // fraa Rift: berre ordet og maalet
-		return dutch
+	if bok == "" && (maal == "da" || foreignChains[maal] != nil) {
+		return bokmaalslag(maal)
 	}
 	if bok == "grammatik" {
 		return "aasen"
@@ -248,6 +249,13 @@ func (b *Bibliotek) bokslag(bok, maal string) string {
 		return kind
 	}
 	return "ibsen"
+}
+
+// unknownAlone segjer um eit ord utan bok er paa eit maal me ikkje slær
+// upp i. bokslag kallar det dansk, og svaret vilde verta hugsa.
+func unknownAlone(bok, maal string) bool {
+	return bok == "" && maal != "" && maal != "da" &&
+		kjeldeRekkje[maal] == nil && foreignChains[maal] == nil
 }
 
 // tydingKjelder er kjeldone panelet spør. islex og nb gjev ikkje
