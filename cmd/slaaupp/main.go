@@ -184,7 +184,7 @@ func main() {
 	var kortTenar tenarAdresse
 	flag.Var(&kortTenar, "t", "køyr som vevtenar paa "+standardTenar+"; «-t=:9000» vel ein annan port")
 	ddoMot := flag.String("ddo-mottak", "", "tak imot DDO-sidor fraa nettlesaren paa denne adressa, t.d. :8123")
-	jamfor := flag.String("jamfor", "Aasen", "kva maal samanlikningi er ankra i — spaltor med anna upphav vert merkte")
+	jamfor := flag.String("jamfor", "Aasen", "kva maal samanlikningi er ankra i — spaltor med anna opphav vert merkte")
 	tid := flag.Duration("tid", 20*time.Second,
 		"tidsgrense for heile uppslaget")
 	// Bak framdøra ligg ordboki under ein stig, t.d. /ordbok. Tom
@@ -737,7 +737,7 @@ func skrivEinEtymologi(e Etymologi) {
 	if e.Tom() {
 		fmt.Println("  " + feit(e.Ord))
 		fmt.Println()
-		fmt.Println("  " + dim("ingi kjelda segjer noko um upphavet"))
+		fmt.Println("  " + dim("ingi kjelda segjer noko um opphavet"))
 		fmt.Println()
 		return
 	}

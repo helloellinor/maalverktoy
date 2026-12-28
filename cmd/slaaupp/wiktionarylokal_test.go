@@ -167,7 +167,7 @@ func TestDiskenFyreNettet(t *testing.T) {
 		}
 		var fekk []string
 		for _, b := range svar.Bolkar {
-			if b.Yverskrift != "upphav" {
+			if b.Yverskrift != "opphav" {
 				fekk = append(fekk, b.Linor...)
 			}
 		}

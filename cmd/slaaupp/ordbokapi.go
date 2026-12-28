@@ -254,7 +254,7 @@ func sokOrdbokapi(ctx context.Context, ord string) (Svar, error) {
 			}
 		}
 		if len(etym) > 0 {
-			b.Linor = append(b.Linor, dim("upphav: ")+strings.Join(etym, "; "))
+			b.Linor = append(b.Linor, dim("opphav: ")+strings.Join(etym, "; "))
 		}
 		// Tome tydingar (dei finst) skal korkje telja med i nummereringi
 		// eller eta upp plassen til dei som hava innhald.

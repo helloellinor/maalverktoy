@@ -24,7 +24,7 @@ slaaupp tilfang
 
   ● ordbokapi.org
       Nynorskordboka  substantiv, inkjekjøn
-        upphav: norrønt tilfǫng
+        opphav: norrønt tilfǫng
         1. mengd som skal nyttast til noko emne, vyrke stoff, materiale
 
   ● Mållekken

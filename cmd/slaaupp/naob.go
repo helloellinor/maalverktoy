@@ -172,7 +172,7 @@ func naobBolk(a naobArtikkel) Bolk {
 		b.Linor = append(b.Linor, dim("uttala:  ")+a.Uttale)
 	}
 	if a.Etymologi != "" {
-		b.Linor = append(b.Linor, dim("upphav:  ")+a.Etymologi)
+		b.Linor = append(b.Linor, dim("opphav:  ")+a.Etymologi)
 	}
 	for i, t := range a.Tydingar {
 		if i >= naobMaksTydingar {
