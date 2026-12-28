@@ -41,7 +41,7 @@ func (b *Bibliotek) finnEpub(mappor, kortmappe string) {
 // isoMaal gjer dei lange kodane um til dei stutte.
 var isoMaal = map[string]string{"eng": "en", "nob": "nb", "nno": "nn",
 	"dan": "da", "swe": "sv", "ger": "de", "deu": "de", "fre": "fr",
-	"fra": "fr"}
+	"fra": "fr", "dut": "nl", "nld": "nl"}
 
 // merkeAv er maalkoden i EPUB-en, stutt og utan land: «nb» for «no-NB».
 func merkeAv(bk *epub.Bok) string {

@@ -47,6 +47,13 @@ type wiktionaryArtikkel struct {
 	PartOfSpeech string             `json:"partOfSpeech"`
 	Language     string             `json:"language"`
 	Definitions  []wiktionaryTyding `json:"definitions"`
+	// Fraa disken aaleine, og berre for nederlandsk (dutch.go). Key er dei
+	// formene ein oftast treng, og Table er alle.
+	Article string    `json:"article,omitempty"`
+	Gender  string    `json:"gender,omitempty"`
+	Key     []formRow `json:"key,omitempty"`
+	Table   []formRow `json:"table,omitempty"`
+	Chain   []Steg    `json:"chain,omitempty"`
 }
 
 type wiktionaryTyding struct {

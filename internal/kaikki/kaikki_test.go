@@ -98,3 +98,29 @@ func TestReadBadLine(t *testing.T) {
 		t.Errorf("got %v", err)
 	}
 }
+
+// A Dutch noun has its plural and diminutive from the heading, and every
+// gender: they give the article.
+func TestReadDutch(t *testing.T) {
+	const in = `{"word":"gvuis","lang":"Dutch","lang_code":"nl","pos":"noun","forms":[{"form":"gvuizen","tags":["plural"]},{"form":"gvuisje","tags":["diminutive","neuter"]},{"form":"gvuys","tags":["alternative","plural"]},{"form":"-","tags":["plural"]}],"senses":[{"glosses":["a"],"tags":["masculine"]},{"glosses":["b"],"tags":["neuter","masculine"]},{"glosses":["alt"],"tags":["feminine"],"alt_of":[{"word":"x"}]}]}
+{"word":"gvuisje","lang":"Dutch","lang_code":"nl","pos":"noun","senses":[{"glosses":["diminutive of gvuis"],"tags":["neuter"],"form_of":[{"word":"gvuis"}]}]}
+{"word":"gversenen","lang":"Dutch","lang_code":"nl","pos":"noun","senses":[{"glosses":["brain"],"tags":["plural","plural-only"]}]}`
+	var got []Article
+	if err := Read(strings.NewReader(in), func(a Article) error {
+		got = append(got, a)
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	want := [][]Form{{{"gvuizen", []string{"plural"}},
+		{"gvuisje", []string{"diminutive", "neuter"}}}}
+	if !reflect.DeepEqual(got[0].Tables, want) {
+		t.Errorf("tables: %+v", got[0].Tables)
+	}
+	for i, g := range []string{"masculine/neuter", "neuter",
+		"plural-only"} {
+		if got[i].Gender != g {
+			t.Errorf("%s: %q, want %q", got[i].Word, got[i].Gender, g)
+		}
+	}
+}

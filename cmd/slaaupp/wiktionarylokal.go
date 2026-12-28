@@ -34,6 +34,7 @@ const wiktionaryNedlastingStig = "bøker/nedlasta/wiktionary/" +
 var wiktionaryKodar = map[string]string{
 	"Old Norse": "non", "Norwegian Nynorsk": "nn",
 	"Danish": "da", "Swedish": "sv", "Icelandic": "is",
+	"Dutch": dutchCode, // hev si eigi fil (dutch.go)
 }
 
 func finnWiktionaryBase() (islexbase, bool) {
@@ -77,12 +78,17 @@ func (b islexbase) hevGrannar() bool {
 	return err == nil && string(fyrst) == "da\t"
 }
 
-// wiktionaryHeil segjer um disken aaleine kann svara for ordet.
+// wiktionaryHeil segjer um disken aaleine kann svara for ordet. Berre maali i
+// wiktionaryMaal tel: finst eit norskt ord paa nederlandsk òg («van»,
+// «land»), lyt nettet spyrjast um det norske likevel.
 func wiktionaryHeil(ord string) bool {
 	if b, ja := finnWiktionaryBase(); !ja || !b.hevGrannar() {
 		return false
 	}
 	for maal := range wiktionaryKodar {
+		if !finst(wiktionaryMaal, maal) {
+			continue
+		}
 		alle, _ := wiktionaryPaaDisk(maal, ord)
 		if slices.ContainsFunc(alle, func(a kaikki.Article) bool {
 			return a.Word == ord || a.Word == strings.ToLower(ord)
@@ -136,9 +142,13 @@ func wiktionaryRaatt(kode, ord string) (raatt []byte, ja bool) {
 // lista tyder at ordet ikkje finst.
 func wiktionaryPaaDisk(maal, ord string) ([]kaikki.Article, bool) {
 	kode := wiktionaryKodar[maal]
-	b, ja := finnWiktionaryBase()
-	if kode == "" || !ja ||
-		kode != "non" && kode != "nn" && !b.hevGrannar() {
+	finn := finnWiktionaryBase
+	if kode == dutchCode {
+		finn = findDutchBase
+	}
+	b, ja := finn()
+	if kode == "" || !ja || kode != "non" && kode != "nn" &&
+		kode != dutchCode && !b.hevGrannar() {
 		return nil, false
 	}
 	stader, err := b.finnStader(kode, strings.ToLower(ord))
@@ -246,6 +256,9 @@ func restArtikkel(a kaikki.Article) wiktionaryArtikkel {
 		}
 		ut.Definitions = append(ut.Definitions, t)
 	}
+	if a.Code == dutchCode {
+		ut.addDutch(a)
+	}
 	return ut
 }
 
@@ -304,6 +317,10 @@ func kjederPaaDisk(ord, maal string) (ut []Kjede, finst, nok bool) {
 			continue
 		}
 		finst = finst || len(alle) > 0
+		// Fila hev alle malane i upphavet. Den nederlandske er rekna for
+		// heil: «huisdeur» er berre delane sine der òg, og nettet kann
+		// ikkje segja meir.
+		nok = nok || paa && len(alle) > 0 && wiki == "Dutch"
 		for _, a := range alle {
 			k := lesKjede(strings.Join(diskMalar(a), " "))
 			if len(k.Steg)+len(k.Ledd) == 0 {

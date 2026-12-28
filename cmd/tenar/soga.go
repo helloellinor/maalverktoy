@@ -148,6 +148,11 @@ type SogaTabell struct {
 	// kvar rute held seg til eitt ord.
 	Sideformer []SogaLina `json:"sideformer,omitempty"`
 	Kasus      *Kasus     `json:"kasus,omitempty"`
+	// Table er heile bøygningi, naar Radar berre er dei vanlegaste formene
+	// (dutch.go).
+	Table []formRow `json:"table,omitempty"`
+	// asIs: formene stend heile, og ikkje som endingar.
+	asIs bool
 }
 
 // SogaRad er ei rad i ein tabell. Ruter[i] er formene i spalta i,
@@ -176,6 +181,9 @@ var maaltid = map[string]string{
 	"urgermansk":      "ca. 500 f.Kr.–200",
 	"urindoeuropeisk": "ca. 4500–2500 f.Kr.",
 	"mellomlågtysk":   "1200–1600",
+
+	"mellomnederlandsk": "1150–1500",
+	"gamalnederlandsk":  "ca. 500–1150",
 }
 
 const (

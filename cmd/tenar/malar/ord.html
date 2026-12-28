@@ -23,6 +23,8 @@
 <div class="ordet" data-klassa="{{.Klassa}}
   {{- with .Kjoen}} · {{.}}{{end}}"{{if $i}} data-gøymd{{end}}>
   <div class="hode">
+    {{- with .Article}}
+    <span class="article" lang="nl">{{.}}</span>{{end}}
     <span class="o" data-kjoen="{{.Kjoen}}">{{.Lemma}}</span>
     <span class="endingar"></span>
     {{- if .Klassa}}
@@ -63,7 +65,7 @@
   {{- $many := .Several}}
   {{- range .Shown}}
   <div class="uppslag" data-klassa="{{.Klassa}}">
-    <p class="lemma">{{.Lemma}}
+    <p class="lemma">{{with .Article}}{{.}} {{end}}{{.Lemma}}
       {{- with .Kjoen}} <span class="klassa">{{.}}</span>{{end}}
       {{- if $many}}<span class="ordbok">{{.Ordbok}}</span>{{end}}</p>
     {{- with .Meanings}}
@@ -116,6 +118,17 @@
       {{- with .Andre}} <span class="andre">{{.}}</span>{{end}}</dd>
     {{- end}}
   </dl>
+  {{- end}}
+  {{- with .WholeRows}}
+  <details class="whole-table">
+    <summary><span class="i-tekst">Heile bøygningi</span></summary>
+    <dl class="boy">
+      {{- range .}}
+      {{- with .Group}}<dt class="group">{{.}}</dt>{{end}}
+      <dt>{{.Name}}</dt><dd>{{.Forms}}</dd>
+      {{- end}}
+    </dl>
+  </details>
   {{- end}}
   {{- with .Kasus}}
   <table class="kasus" data-maal="norrønt">

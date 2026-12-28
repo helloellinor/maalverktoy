@@ -576,6 +576,11 @@
     if (namn === "ordbok") silOrdbok(f);
     if (namn === "boygning" && val) visMaal(f, sistMaal(f));
     if (namn === "sitat") steps(f);
+    f.querySelectorAll(".whole-table").forEach(function (d) {
+      // Flisene vert teikna att naar vindauga skifter storleik.
+      d.open = !!u.whole;
+      d.addEventListener("toggle", function () { u.whole = d.open; });
+    });
     return f;
   }
 

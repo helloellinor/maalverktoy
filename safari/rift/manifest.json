@@ -10,6 +10,7 @@
   "content_scripts": [
     {
       "matches": ["http://*/*", "https://*/*"],
+      "exclude_matches": ["https://bibliotek.tail3b07b9.ts.net/*"],
       "js": ["rift.js", "sheet.js", "card.js", "content.js"],
       "run_at": "document_idle"
     }

@@ -1077,6 +1077,11 @@ p.anvisning { padding-left: 2em; }
   padding-bottom: 0.3rem; font-size: 2.6rem; font-weight: 700;
   line-height: 0.95; overflow-wrap: anywhere; min-width: 0;
 }
+/* «het» fyre «huis»: paa same lina, men stillare. */
+.hode .article {
+  margin-right: -0.55rem; padding-bottom: 0.3rem; font-size: 1.5rem;
+  font-style: italic; line-height: 1.05; color: var(--blekk-mjuk);
+}
 .ordet > .ventar, .ordet > .feil {
   box-sizing: border-box; min-height: 7.4rem; margin: 0;
   padding: 1rem 1.4rem; align-content: start;
@@ -1216,6 +1221,7 @@ p.anvisning { padding-left: 2em; }
   .plator { --side: 7px; padding: 3.1rem 1.1rem 0; }
   .hode { flex-wrap: wrap; gap: 0 0.7rem; padding: 0.6rem 0.9rem 0.3rem; }
   .hode .o { font-size: 2.2rem; }
+  .hode .article { margin-right: -0.35rem; font-size: 1.35rem; }
   .endingar { font-size: 1.05rem; }
   /* Krossen stend til høgre, so fanone byrjar til vinstre. */
   .faner { left: 0.6rem; right: auto; max-width: calc(100% - 2.6rem); }
@@ -1329,6 +1335,14 @@ p.anvisning { padding-left: 2em; }
 .boy dt { font-style: italic; color: var(--blekk-mjuk); }
 .boy .andre { color: var(--blekk-mjuk); }
 .boy .andre::before { content: "òg "; font-style: italic; }
+.whole-table { margin-top: 0.7rem; }
+.whole-table summary { list-style: none; cursor: pointer; }
+.whole-table summary::-webkit-details-marker { display: none; }
+.whole-table[open] summary { margin-bottom: 0.4rem; }
+.boy .group {
+  grid-column: 1 / -1; padding-top: 0.6rem; font-style: normal;
+  font-weight: 600; color: var(--blekk);
+}
 .kasus { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
 .kasus caption { text-align: left; font-weight: 600; font-size: 1rem; }
 .kasus th, .kasus td {

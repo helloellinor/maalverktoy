@@ -32,6 +32,7 @@ var foreignChains = map[string][]string{
 	"sv": {"svensk", "Swedish"},
 	"de": {"tysk", "German"},
 	"fr": {"fransk", "French"},
+	"nl": {"nederlandsk", "Dutch"},
 }
 
 // ownDictionary is the source in slaaupp that explains the language in the
@@ -64,7 +65,16 @@ type wiktionaryEntry struct {
 	PartOfSpeech string `json:"partOfSpeech"`
 	Definitions  []struct {
 		Definition string `json:"definition"`
+		Examples   []struct {
+			Example string `json:"example"`
+		} `json:"parsedExamples"`
 	} `json:"definitions"`
+	// Only for Dutch (dutch.go).
+	Article string      `json:"article"`
+	Gender  string      `json:"gender"`
+	Key     []formRow   `json:"key"`
+	Table   []formRow   `json:"table"`
+	Chain   []Kjedeledd `json:"chain"`
 }
 
 // foreignForms are the ways to look for a word: as it is, without the
@@ -118,7 +128,10 @@ func (b *Bibliotek) lookUpForeign(ctx context.Context, word,
 			page.Form = lemma
 		}
 		var late atomic.Bool
-		page.Kjede = b.foreignChain(ctx, lemma, lang, &late)
+		page.Kjede, page.Chains = chainsOf(found)
+		if page.Chains == nil {
+			page.Kjede = b.foreignChain(ctx, lemma, lang, &late)
+		}
 		page.Late, page.Missing = late.Load(), late.Load()
 		break
 	}
@@ -186,6 +199,9 @@ func bookRank(u Uppslag) int {
 // is given with an error too, when it is known.
 func (b *Bibliotek) foreignEntry(ctx context.Context, form,
 	lang string) (Ordkjelda, string, error) {
+	if lang == dutch {
+		return b.dutchEntry(ctx, form)
+	}
 	entries, err := b.wiktionary(ctx, form, lang)
 	if err != nil {
 		return Ordkjelda{}, "", err
@@ -327,15 +343,25 @@ func readSense(s string) (text, of string) {
 // foreignSoga is the origin for the tile on the desk. The Norwegian
 // inflections and quotations have nothing to say here.
 func foreignSoga(page Ordside) Soga {
-	s := Soga{Ord: page.Ord}
-	if len(page.Kjede) == 0 {
+	s := Soga{Ord: page.Ord, Boygning: foreignTables(page)}
+	add := func(class, word string, chain []Kjedeledd) {
+		up := SogaUpphav{Klassa: class, Ord: word}
+		for _, l := range chain {
+			up.Stamme = append(up.Stamme, SogaLedd{Maal: l.Maal,
+				Ord: l.Ord, Glose: l.Tyding, Tid: maaltid[l.Maal]})
+		}
+		s.Upphav = append(s.Upphav, up)
+	}
+	if page.Chains == nil {
+		if len(page.Kjede) > 0 {
+			add("", page.grunnform(), page.Kjede)
+		}
 		return s
 	}
-	up := SogaUpphav{Ord: page.grunnform()}
-	for _, l := range page.Kjede {
-		up.Stamme = append(up.Stamme, SogaLedd{Maal: l.Maal,
-			Ord: l.Ord, Glose: l.Tyding, Tid: maaltid[l.Maal]})
+	for _, p := range page.alleKlassor() {
+		if chain := page.Chains[p.Klassa]; len(chain) > 0 {
+			add(p.Klassa, p.Lemma, chain)
+		}
 	}
-	s.Upphav = []SogaUpphav{up}
 	return s
 }
