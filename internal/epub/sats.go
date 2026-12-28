@@ -478,7 +478,9 @@ func (s *setjar) barn(c *html.Node, inn bool) {
 		}
 	case atom.Div, atom.Section, atom.Article, atom.Header,
 		atom.Footer, atom.Main, atom.Ul, atom.Ol, atom.Dl,
-		atom.Body, atom.Center, atom.Figcaption:
+		atom.Body, atom.Center, atom.Figcaption, atom.Address,
+		atom.Details, atom.Summary, atom.Form, atom.Fieldset,
+		atom.Legend, atom.Menu, atom.Dir:
 		s.slutt()
 		s.behaldar(c, inn)
 		s.slutt()

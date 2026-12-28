@@ -326,6 +326,7 @@ func (f finder) placeIn(m *mark, c *column, q []rune,
 		blocks[block].Maal != c.lang {
 		return false // same ordet kann finnast i det andre maalet
 	}
+	f.passCaption(m, c, q)
 	want := c.index(block, m.From)
 	i := c.nearest(q, want)
 	if block >= 0 && (i < 0 || distance(i, want) > near(len(q))) {
@@ -359,6 +360,32 @@ func (f finder) placeIn(m *mark, c *column, q []rune,
 	}
 	c.set(m, blocks, i, i+len(q))
 	return true
+}
+
+// passCaption flyttar plassane i eit merke fraa fyrr det kom eit skilje
+// etter yverskrifti i ein tabell (bok.CaptionEnd). Loggen segjer ikkje kva
+// slag plassar han hev, so ordi avgjer: stend dei der alt, er merket nytt.
+func (f finder) passCaption(m *mark, c *column, q []rune) {
+	p, a := f.blockAt(m.Block)
+	r, z := f.blockAt(m.Last)
+	if p < 0 || p != r {
+		return
+	}
+	blocks := f.boki.Delar[p].Blokker
+	from, to := m.From, m.To
+	if n := blocks[a].CaptionEnd(); n >= 0 && from >= n {
+		from++
+	}
+	if n := blocks[z].CaptionEnd(); n >= 0 && to > n {
+		to++
+	}
+	there := func(from, to int) bool {
+		i, j := c.index(a, from), c.index(z, to)
+		return i <= j && slices.Equal(c.text[i:j], q)
+	}
+	if !there(m.From, m.To) && there(from, to) {
+		m.From, m.To = from, to
+	}
 }
 
 // set legg merket paa bokstavane fraa i til z, og paa dei teikni det hev i

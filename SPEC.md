@@ -273,6 +273,27 @@ Text is NFC, with white space collapsed as a browser does it, but not in
 run is a line break. **Offsets count UTF-16 units** in the runs of a
 block joined together; pages, pictures and note marks have no length.
 
+The text of a `table` is its own `runs`, which are the caption, and then
+the cells, row by row. These signs are in the text and count one each, but
+are not in the runs:
+
+- `\n` after the caption, when it has any text and the table has rows;
+- a tab after each cell, the last in a row and an empty one too;
+- `\n` after each row.
+
+The caption «Fisk i vatnet» over the rows «Slag, Tal» and «Aure, 3» is
+`Fisk i vatnet\nSlag\tTal\t\nAure\t3\t\n`, and «Slag» goes from 14 to 18.
+
+**The `\n` after the caption came on 2026-12-27.** Before that, «Slag» went
+from 13 to 17, and looking up «vatnet» gave «vatnetSlag». The files of a
+book, its `rev` and its block ids are the same as before; only the counting
+is new. Offsets in the log from before are one too small from the first
+cell on. The log does not say which kind it has, so when a mark is placed:
+if its words (letters and digits only, as under Marks) are not from `from`
+to `to`, add one to `from` when it is at least the length of the caption,
+and to `to` when it is more than that, each in its own block. Are the words
+there, that is the place. If not, go on with the offsets as they came.
+
 **Block ids never change.** When a book is read in again, blocks that are
 the same keep their id, so does one whose text was corrected in place,
 and a number is never given twice. The part in an id is where the block

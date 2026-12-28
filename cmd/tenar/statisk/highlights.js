@@ -113,6 +113,7 @@
     };
     if (block.matches(TABLE)) {
       block.querySelectorAll("caption").forEach(walk);
+      if (text) gap("\n");
       block.querySelectorAll("tr").forEach((r) => {
         Array.from(r.cells).forEach((c) => {
           room = true;

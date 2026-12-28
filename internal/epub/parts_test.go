@@ -134,7 +134,7 @@ func TestTabellar(t *testing.T) {
 		`<td>9</td><td>8</td></tr><tr><td>7</td><td>6</td></tr>` +
 		`<tr><td></td><td> </td></tr></table><p>Etter.</p></body>`)
 	jamt(t, "tabell", slagi(k), "para: Fyre.\n"+
-		"table: MjølkKu Liter Dagros (grå) 9 8 7 6\npara: Etter.")
+		"table: Mjølk Ku Liter Dagros (grå) 9 8 7 6\npara: Etter.")
 	sats := string(k.Sats(""))
 	for _, s := range []string{`<caption class="tekst">Mjølk</caption>`,
 		`<th class="tekst" colspan="2">Liter</th>`,
@@ -149,6 +149,28 @@ func TestTabellar(t *testing.T) {
 		`<p>Mjølk ho no.</p></td><td><p>So kvil.</p></td></tr>`+
 		`</table></body>`)),
 		"heading: Tips\npara: Mjølk ho no.\npara: So kvil.")
+}
+
+// Ord i kvar sitt element vert aldri til eitt ord.
+func TestBlocksPartWords(t *testing.T) {
+	for in, want := range map[string]string{
+		"<table><caption><p>Fisk</p><p>i vatnet</p></caption>" +
+			"<thead><tr><th>Slag</th><th>Tal</th></tr></thead>" +
+			"<tfoot><tr><td>Sum</td><td>3</td></tr></tfoot>" +
+			"<tbody><tr><td><ul><li>Aure</li><li>Røye</li></ul>" +
+			"</td><td></td></tr></tbody></table>": "table: " +
+			"Fisk i vatnet Slag Tal Sum 3 Aure Røye",
+		"<dl><dt>Aure</dt><dd>Fisk</dd><dt>Ku</dt><dd>Dyr</dd></dl>": "" +
+			"para: Aure\npara: Fisk\npara: Ku\npara: Dyr",
+		"<address>Vik</address><address>Nes</address>": "" +
+			"para: Vik\npara: Nes",
+		"<details><summary>Svar</summary>Aure</details>": "" +
+			"para: Svar\npara: Aure",
+		"<fieldset><legend>Fisk</legend>Aure</fieldset>": "" +
+			"para: Fisk\npara: Aure",
+	} {
+		jamt(t, in, slagi(sats1("<body>"+in+"</body>")), want)
+	}
 }
 
 func TestRammor(t *testing.T) {

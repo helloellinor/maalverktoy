@@ -166,7 +166,7 @@
       // Radene i ei tavla hev luft imillom seg, so linone kann ikkje
       // teljast; der gjeng snittet under heile rada.
       if (L && L.matches("table")) {
-        return range.startContainer.parentElement.closest("tr")
+        return range.startContainer.parentElement.closest("tr, caption")
           .getBoundingClientRect().bottom;
       }
       return L ? snittUnder(r, L) : r.bottom;

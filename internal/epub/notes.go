@@ -270,7 +270,9 @@ func erBlokk(n *html.Node) bool {
 		atom.Div, atom.Section, atom.Article, atom.Header,
 		atom.Footer, atom.Main, atom.Ul, atom.Ol, atom.Dl, atom.Body,
 		atom.Center, atom.Aside, atom.Figure, atom.Figcaption,
-		atom.Table, atom.Td, atom.Th, atom.Tr, atom.Caption:
+		atom.Table, atom.Td, atom.Th, atom.Tr, atom.Caption,
+		atom.Address, atom.Details, atom.Summary, atom.Form,
+		atom.Fieldset, atom.Legend, atom.Menu, atom.Dir:
 		return true
 	}
 	return false

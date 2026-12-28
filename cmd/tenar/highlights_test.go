@@ -4,9 +4,11 @@ import (
 	"encoding/json"
 	"math/rand"
 	"os/exec"
+	"slices"
 	"strings"
 	"testing"
 	"unicode/utf16"
+	"unicode/utf8"
 
 	"aasen/internal/bok"
 	"aasen/internal/drill"
@@ -85,6 +87,89 @@ func TestMarksFindTheWords(t *testing.T) {
 	m := mark{Block: "a1.b1", Text: "Katten"}
 	if empty.place(&m); !m.Loose {
 		t.Errorf("no book: %+v", m)
+	}
+}
+
+// Every place in a table with a caption, as it was written down before
+// there was a separator after the caption, and as it is now.
+func TestMarksInACaptionedTable(t *testing.T) {
+	cell := func(s string) bok.Celle {
+		return bok.Celle{Bitar: []bok.Bit{{T: s}}}
+	}
+	table := &bok.Blokk{Id: "a1.b2", Slag: bok.Tabell,
+		Bitar: []bok.Bit{{T: "Fisk 😀 i vatnet"}},
+		Rader: [][]bok.Celle{{cell("Slag"), cell("lala, la")},
+			{cell("Slag"), cell("")}, {cell("«Aure»"), cell("311")}}}
+	f := finder{&bok.Bok{Delar: []bok.Del{{Id: "a1",
+		Blokker: []*bok.Blokk{para("a1.b1", "Fyre vatnet."), table,
+			para("a1.b3", "Etter Slag.")}}}}, map[int][]column{}}
+	now := utf16.Encode([]rune(table.Tekst()))
+	n := table.CaptionEnd()
+	was := slices.Delete(slices.Clone(now), n, n+1)
+	letters := func(t []uint16) string {
+		var c column
+		c.add(string(utf16.Decode(t)), 0)
+		return string(c.text)
+	}
+	// words is from the first letter in now[from:to] to the last.
+	words := func(from, to int) [2]int {
+		for from < to && letters(now[from:from+1]) == "" {
+			from++
+		}
+		for from < to && letters(now[to-1:to]) == "" {
+			to--
+		}
+		return [2]int{from, to}
+	}
+	check := func(text []uint16, from, to, a, z int) {
+		t.Helper()
+		m := mark{Block: "a1.b2", Last: "a1.b2", From: from, To: to,
+			Text: string(utf16.Decode(text[from:to]))}
+		if letters(text[from:to]) == "" ||
+			strings.ContainsRune(m.Text, utf8.RuneError) {
+			return // no words, or half a sign
+		}
+		f.place(&m)
+		got, want := words(m.From, m.To), words(a, z)
+		same := got == want
+		// «1» in «311»: the log can't tell which of the two it was.
+		same = same || m.Text == "1" && got[1] == want[1]-1
+		if m.Loose || m.Block != "a1.b2" || !same {
+			t.Errorf("%q %d-%d: %+v, want %d-%d", m.Text, from, to,
+				m, a, z)
+		}
+	}
+	for from := range was {
+		for to := from + 1; to <= len(was); to++ {
+			a, z := from, to
+			if a >= n {
+				a++
+			}
+			if z > n {
+				z++
+			}
+			check(was, from, to, a, z)
+		}
+	}
+	for from := range now {
+		for to := from + 1; to <= len(now); to++ {
+			check(now, from, to, from, to)
+		}
+	}
+	// from the block before, and into the one after
+	for _, c := range []struct {
+		m        mark
+		from, to int
+	}{
+		{mark{Block: "a1.b1", From: 5, Last: "a1.b2", To: n + 4,
+			Text: "vatnet.\nFisk 😀 i vatnetSlag"}, 5, n + 5},
+		{mark{Block: "a1.b2", From: len(was) - 6, Last: "a1.b3",
+			To: 5, Text: "311\t\nEtter"}, len(now) - 5, 5},
+	} {
+		if f.place(&c.m); c.m.Loose || c.m.From != c.from ||
+			c.m.To != c.to {
+			t.Errorf("%+v, want %d-%d", c.m, c.from, c.to)
+		}
 	}
 }
 
