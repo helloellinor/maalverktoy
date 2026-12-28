@@ -58,7 +58,8 @@ func historyBooks(t *testing.T, more string,
 const gvelvHistory = `"origins":[{"class":"namnord","gender":"hankjøn",` +
 	`"word":"gvelv","chain":[{"lang":"norrønt","word":"gvelfr",` +
 	`"sense":"‘tak’","time":"800–1350"},{"lang":"urgermansk",` +
-	`"word":"*gwelbaz","time":"ca. 500 f.Kr.–200","weak":true}]}],` +
+	`"word":"*gwelbaz","time":"ca. 500 f.Kr.–200","weak":true}],` +
+	`"notes":[{"source":"x","text":"av norrønt gvelfr ‘tak’"}]}],` +
 	`"endings":[{"class":"namnord","gender":"hankjøn",` +
 	`"lang":"nynorsk","text":"-en, -ar",` +
 	`"forms":["gvelv","gvelven","gvelvar"]}]`
@@ -197,7 +198,8 @@ func TestAlternativesInTheAnswer(t *testing.T) {
 }
 
 // Edition 2 is new for Danish pronouns only, 3 for words that have
-// endings, and 4 for those with several ways to inflect them. The rest is not asked again.
+// endings, 4 for those with several ways to inflect them, and 5 for those
+// that have an origin. The rest is not asked again.
 func TestLiftHistory(t *testing.T) {
 	dir := t.TempDir()
 	word := func(class string, edition int) Ordside {
@@ -212,6 +214,8 @@ func TestLiftHistory(t *testing.T) {
 	}
 	raatt, _ := json.Marshal(map[string]Ordside{
 		"nn|gvist": {Utg: ordutgaave, History: noun(nil)},
+		"nn|gvost": {Utg: ordutgaave, History: &wordHistory{Edition: 4,
+			Origins: []lineOrigin{{Class: "namnord", Word: "gvost"}}}},
 		"nn|gvust": {Utg: ordutgaave,
 			History: noun([][]string{{}, {"gvesta"}})},
 		"ibsen|gvin": word("pronomen", 1),
@@ -229,7 +233,7 @@ func TestLiftHistory(t *testing.T) {
 	for key, want := range map[string]bool{"ibsen|gvin": false,
 		"ibsen|gver": false, "ibsen|gvus": true, "ibsen|gvas": false,
 		"nn|gvelv": true, "nn|gvest": false,
-		"nn|gvist": true, "nn|gvust": false} {
+		"nn|gvist": true, "nn|gvust": false, "nn|gvost": false} {
 		if s, _ := m.hent(key); s.History.whole() != want {
 			t.Errorf("%s: %+v", key, s.History)
 		}

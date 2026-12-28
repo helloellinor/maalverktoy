@@ -31,7 +31,8 @@ type wordHistory struct {
 // 2: danske pronomen hev formene sine («min, mit, mine»).
 // 3: dei andre formene er med («jenten» og «jenta»).
 // 4: dei heile tabellane er med, so lesaren kann velja (inflection.go).
-const historyEdition = 4
+// 5: det ordbøkene segjer um upphavet, er med («NAOB av norrønt heimr»).
+const historyEdition = 5
 
 // whole segjer um me kann bruka svaret utan aa spyrja att.
 func (h *wordHistory) whole() bool {
@@ -39,8 +40,9 @@ func (h *wordHistory) whole() bool {
 }
 
 // lift segjer at eit gamalt svar er godt nok: 2 er berre ny for dei danske
-// pronomeni, 3 for ord som hev endingar, og 4 for deim som hev fleire
-// former aa velja i. Resten skal ikkje hentast att.
+// pronomeni, 3 for ord som hev endingar, 4 for deim som hev fleire former
+// aa velja i, og 5 for deim som hev eit upphav. Resten skal ikkje hentast
+// att.
 func (h *wordHistory) lift(heads map[string]danishHead) {
 	_, pronoun := heads["pronomen"]
 	_, determiner := heads["determinativ"]
@@ -53,6 +55,9 @@ func (h *wordHistory) lift(heads map[string]danishHead) {
 	if h.Edition == 3 && !slices.ContainsFunc(h.Endings,
 		func(e lineEnding) bool { return len(e.Alt) > 0 }) {
 		h.Edition = 4
+	}
+	if h.Edition == 4 && len(h.Origins) == 0 {
+		h.Edition = 5
 	}
 }
 
@@ -69,6 +74,14 @@ type lineOrigin struct {
 	Gender string        `json:"gender,omitempty"`
 	Word   string        `json:"word,omitempty"` // grunnforma i dag
 	Chain  []lineOldWord `json:"chain"`
+	// Notes er linone under stega paa lappen, i same rekkja.
+	Notes []lineNote `json:"notes,omitempty"`
+}
+
+// lineNote er kva éi ordbok segjer um upphavet.
+type lineNote struct {
+	Source string `json:"source"` // namnet lappen syner: «NAOB»
+	Text   string `json:"text"`
 }
 
 // lineOldWord er eitt steg attende, det yngste fyrst som i chain.
@@ -126,6 +139,9 @@ func historyOf(s Soga) *wordHistory {
 		for _, l := range u.Stamme {
 			o.Chain = append(o.Chain, lineOldWord{
 				uppslagsledd{l.Maal, l.Ord, l.Glose}, l.Tid, l.Svak})
+		}
+		for _, n := range u.Notar {
+			o.Notes = append(o.Notes, lineNote{n.Kjelda, n.Tekst})
 		}
 		h.Origins = append(h.Origins, o)
 	}
