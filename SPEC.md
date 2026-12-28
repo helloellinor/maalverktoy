@@ -590,11 +590,11 @@ A word that has not been looked up, a reader can ask for:
     POST /api/v1/lookup  {book, lang, form}   the line, as above
 
 `lang` is the block's, or empty. For a word that is in no book, `book` is
-empty and `lang` says it all: `nn`, `nb`, `da`, `sv`, `en`, `de` or `fr`,
-without a region. The `dict` in the answer is the same, but `ibsen` for `da`.
-Any other language without a book is a 400, and nothing is looked up or
-kept. With neither a book nor a language the word is read as Danish, as
-before; don't send that. The answer is remembered, and is in the
+empty and `lang` says it all: `nn`, `nb`, `da`, `sv`, `en`, `de`, `fr`
+or `nl`, without a region. The `dict` in the answer is the same, but
+`ibsen` for `da`. Any other language without a book is a 400, and nothing is
+looked up or kept. With neither a book nor a language the word is read as
+Danish, as before; don't send that. The answer is remembered, and is in the
 next package. 502: none of the dictionaries answered. The word is sent in
 the body, so that it does not end up in a request log.
 

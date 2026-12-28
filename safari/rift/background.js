@@ -5,8 +5,9 @@
 "use strict";
 
 const LIBRARY = "https://bibliotek.tail3b07b9.ts.net";
-// The languages heim looks up without a book (SPEC.md, Lookups).
-const KNOWN = ["nn", "nb", "da", "sv", "en", "de", "fr"];
+// The languages heim looks up without a book (SPEC.md, Lookups);
+// TestSafariKnowsTheLanguages holds the list to heim's own.
+const KNOWN = ["nn", "nb", "da", "sv", "en", "de", "fr", "nl"];
 
 // ask sends the word to heim, and gives the answer or what is wrong.
 async function ask(path, word, lang, more) {

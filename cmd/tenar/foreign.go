@@ -26,7 +26,10 @@ import (
 
 const wiktionaryPage = "https://en.wiktionary.org/wiki/"
 
-// foreignChains is what /kjede calls the language, for the origin.
+// foreignChains is what /kjede calls the language, for the origin. It is
+// also the list of the foreign languages a word can be looked up in: a new
+// one is a line here, one in KNOWN (safari/rift/background.js), and its
+// marks in internal/epub/maal.go and safari/rift/language.js.
 var foreignChains = map[string][]string{
 	"en": {"engelsk", "English"},
 	"sv": {"svensk", "Swedish"},

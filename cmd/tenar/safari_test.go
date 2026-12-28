@@ -71,6 +71,36 @@ func TestSafariGapHasItsFiles(t *testing.T) {
 	}
 }
 
+// The extension sends the languages the reader looks up without a book,
+// and no other.
+func TestSafariKnowsTheLanguages(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join(safariRift, "background.js"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	list := regexp.MustCompile(`KNOWN = \[([^\]]+)\]`).FindSubmatch(raw)
+	if list == nil {
+		t.Fatal("no list")
+	}
+	known := map[string]bool{}
+	for _, m := range regexp.MustCompile(`"(\w+)"`).
+		FindAllStringSubmatch(string(list[1]), -1) {
+		known[m[1]] = true
+		if unknownAlone("", m[1]) {
+			t.Errorf("the reader does not take %s", m[1])
+		}
+	}
+	want := []string{"nn", "nb", "da"}
+	for lang := range foreignChains {
+		want = append(want, lang)
+	}
+	for _, lang := range want {
+		if !known[lang] {
+			t.Errorf("the extension does not send %s", lang)
+		}
+	}
+}
+
 // Safari makes the page of the background itself, without a charset, and
 // a letter outside ASCII comes out as two wrong ones.
 func TestSafariBackgroundIsASCII(t *testing.T) {

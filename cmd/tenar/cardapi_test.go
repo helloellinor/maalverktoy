@@ -45,7 +45,7 @@ func TestLookupByLanguageAlone(t *testing.T) {
 		"nn": {"nn", "ordbokapi"}, "nb": {"nb", "naob"},
 		"da": {"ibsen", "dansk"}, "sv": {"sv", "svenska"},
 		"en": {"en", "wiktionary"}, "de": {"de", "wiktionary"},
-		"fr": {"fr", "wiktionary"}} {
+		"fr": {"fr", "wiktionary"}, "nl": {"nl", "wiktionary"}} {
 		b := anyWord(t)
 		r, l := askWhole(t, b, `{"book":"","lang":"`+lang+
 			`","form":"gvelv"}`)
@@ -60,7 +60,7 @@ func TestLookupByLanguageAlone(t *testing.T) {
 		}
 	}
 	b := anyWord(t)
-	for _, lang := range []string{"nl", "no", "en-GB", "x"} {
+	for _, lang := range []string{"fi", "no", "en-GB", "x"} {
 		r, _ := askWord(t, b, `{"lang":"`+lang+`","form":"gvelv"}`)
 		if r.StatusCode != 400 {
 			t.Errorf("%s: %d", lang, r.StatusCode)
@@ -93,7 +93,7 @@ func TestCardFromPhone(t *testing.T) {
 	}
 	for _, path := range []string{"/api/v1/ord", "/api/v1/soga"} {
 		x.want(x.do("POST", path, "", "{}", "Origin", "https://"+site), 401)
-		x.want(ask(path, `{"lang":"nl","form":"gvelv"}`), 400)
+		x.want(ask(path, `{"lang":"fi","form":"gvelv"}`), 400)
 		x.want(ask(path, `{"lang":"nn","form":"tvo ord"}`), 400)
 		x.want(ask(path, `{"lang":"nn"}`), 400)
 	}

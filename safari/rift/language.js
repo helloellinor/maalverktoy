@@ -13,8 +13,8 @@
     en: "the and of is with that",
     de: "und der nicht ist das die",
     fr: "les des est et une dans pas sont qui du",
-    nl: "het een van niet ik zijn en dat maar ook" // so it is not taken
-  };                                               // for another
+    nl: "het een van niet ik zijn en dat maar ook"
+  };
   var ENOUGH = 5;    // marks round the word; with fewer, look wider
   var MOST = 20000;  // characters
   var EDGE = /^[.,;:!?«»“”"'()–—]+|[.,;:!?«»“”"'()–—]+$/g;
