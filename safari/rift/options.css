@@ -1,0 +1,7 @@
+body {
+  margin: 2rem; font: 1.2rem/1.45 Garamond, ui-serif, Georgia, serif;
+}
+form { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
+input { flex: 1 1 18rem; min-width: 0; }
+input, button { font: inherit; padding: 0.3rem 0.8rem; }
+output { flex-basis: 100%; min-height: 1.5em; }

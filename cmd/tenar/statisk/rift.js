@@ -20,6 +20,18 @@
 // opna seg baae vegar og flytte blokker inn i eit nytt ark. Maalt:
 // 140 px hopp fyre opninga (635 paa telefon), og 87-635 px fraa staden
 // etter lukking. Sjaa .context/framlegg-papir.html.
+//
+// The Safari extension (safari/rift) runs a copy of this file on other
+// people's pages. val.page is what is different there (sheet.js):
+//   find(range)  { sheet, block, y }, or null where no clean cut is
+//   host(box)    the element that holds the rift, out of the site's reach
+//   again(n)     whether the cut is still clean, at another width
+//   holds(n)     whether the page took the cut; the rift is still shut
+//   gap(n)       { left, width } of the gap in the window
+//   top()        the bottom of what lies over the top of the page
+// There the page keeps its own sheet: no pieces of paper, no classes and
+// no events, and every style is «important». Without val.page all is as
+// it was.
 (function () {
   "use strict";
 
@@ -31,15 +43,16 @@
   var gaar = null;    // ei rift som er i ferd med aa lata seg att
 
   function stong() { return document.querySelector(".topp, .hylletopp"); }
-  function toppline() {
+  function toppline(n) {
+    if (n && n.page) return n.page.top();
     var s = stong();
     return s ? Math.max(0, s.getBoundingClientRect().bottom) : 0;
   }
 
   // move rullar sida for lesaren. «jump» segjer at det ikkje er han sjølv
   // som gjer det (plass.js).
-  function move(top, smooth) {
-    document.dispatchEvent(new Event("jump"));
+  function move(top, smooth, n) {
+    if (!n.page) document.dispatchEvent(new Event("jump"));
     scrollBy({ top: top, behavior: smooth ? "smooth" : "auto" });
   }
 
@@ -175,6 +188,19 @@
 
   function px(v) { return Math.round(v * 100) / 100 + "px"; }
 
+  // set is a style of the cut. The site may have an «important» of its own.
+  function set(n, el, name, value) {
+    el.style.setProperty(name, value, n.page ? "important" : "");
+  }
+
+  // giStil gives the block the style it had. WebKit leaves an empty
+  // attribute behind unless it is read before it is removed.
+  function giStil(n) {
+    n.blokk.getAttribute("style");
+    if (n.stil === null) n.blokk.removeAttribute("style");
+    else n.blokk.setAttribute("style", n.stil);
+  }
+
   // legg skjer blokki ved snittet og legg rifta, som er att, i det.
   function legg(n) {
     var blokk = n.blokk, rift = n.rift, innhald = n.innhald, ark = n.ark;
@@ -187,41 +213,51 @@
     var bs = getComputedStyle(blokk);
     if (c > 0 && c < h - 1) {
       kopi = blokk.cloneNode(true);
-      if (blokk.id && !blokk.dataset.b) kopi.dataset.b = blokk.id;
+      if (!n.page && blokk.id && !blokk.dataset.b) {
+        kopi.dataset.b = blokk.id;
+      }
       // data-of er id-en i originalen, til merki (highlights.js).
       [kopi].concat(Array.from(kopi.querySelectorAll("[id]")))
-        .forEach(function (n) {
-          if (n.id) n.dataset.of = n.id;
-          n.removeAttribute("id");
+        .forEach(function (e) {
+          if (e.id && !n.page) e.dataset.of = e.id;
+          e.removeAttribute("id");
         });
-      kopi.classList.remove("landa");
-      kopi.classList.add("riftkopi");
+      if (n.page) {
+        set(n, kopi, "overflow-anchor", "none");
+        // The copy of a list item is not one more in the count.
+        set(n, kopi, "counter-increment", "list-item 0");
+      } else {
+        kopi.classList.remove("landa");
+        kopi.classList.add("riftkopi");
+      }
       kopi.setAttribute("aria-hidden", "true");
       // Innrykk og toppmarg kann koma av syskenet fyre; kopien har eit
       // anna sysken, so han fær dei same verdiane beinveges.
-      kopi.style.textIndent = bs.textIndent;
+      set(n, kopi, "text-indent", bs.textIndent);
       var vidt = "-100vw";
-      blokk.style.clipPath = "polygon(" + vidt + " -100vh, 200vw -100vh, " +
-        "200vw " + c + "px, " + vidt + " " + c + "px)";
-      kopi.style.clipPath = "polygon(" + vidt + " " + c + "px, 200vw " + c +
-        "px, 200vw 200vh, " + vidt + " 200vh)";
+      set(n, blokk, "clip-path", "polygon(" + vidt + " -100vh, " +
+        "200vw -100vh, 200vw " + c + "px, " + vidt + " " + c + "px)");
+      set(n, kopi, "clip-path", "polygon(" + vidt + " " + c + "px, 200vw " +
+        c + "px, 200vw 200vh, " + vidt + " 200vh)");
       blokk.parentNode.insertBefore(rift, blokk.nextSibling);
       rift.parentNode.insertBefore(kopi, rift.nextSibling);
       // Rett geometrien med maaling i staden for aa rekne paa gap og
       // margar: rifta skal byrja ved snittet, kopien skal liggja beint
       // oppaa originalen naar rifta er att.
-      blokk.style.marginBottom = px(parseFloat(bs.marginBottom) - (h - c));
-      kopi.style.marginTop = px(-c);
+      set(n, blokk, "margin-bottom",
+        px(parseFloat(bs.marginBottom) - (h - c)));
+      set(n, kopi, "margin-top", px(-c));
       for (var i = 0; i < 3; i++) {
         var d1 = br.top + c - rift.getBoundingClientRect().top;
         if (Math.abs(d1) > 0.5) {
-          blokk.style.marginBottom = px(parseFloat(blokk.style.marginBottom) +
-            d1);
+          set(n, blokk, "margin-bottom",
+            px(parseFloat(blokk.style.marginBottom) + d1));
         }
         var d2 = blokk.getBoundingClientRect().top -
           kopi.getBoundingClientRect().top;
         if (Math.abs(d2) > 0.5) {
-          kopi.style.marginTop = px(parseFloat(kopi.style.marginTop) + d2);
+          set(n, kopi, "margin-top",
+            px(parseFloat(kopi.style.marginTop) + d2));
         }
         if (Math.abs(d1) <= 0.5 && Math.abs(d2) <= 0.5) break;
       }
@@ -237,26 +273,31 @@
         var sist = kopi || rift;
         var m = parseFloat(sist.style.marginBottom ||
           getComputedStyle(sist).marginBottom);
-        sist.style.marginBottom = px(m + d3);
+        set(n, sist, "margin-bottom", px(m + d3));
       }
     }
+    n.kopi = kopi;
+    n.snitt = c;
+    if (n.page && !n.page.holds(n)) return false;
 
     // Gapet gjeng tvers over heile arket; innhaldet i det stend i lodd
     // med satsen.
-    var ar = ark.getBoundingClientRect();
+    var ar = n.page ? n.page.gap(n) : ark.getBoundingClientRect();
     var rl = rift.getBoundingClientRect();
     var ml = parseFloat(getComputedStyle(rift).marginLeft);
-    rift.style.width = px(ar.width);
-    rift.style.maxWidth = "none";
-    rift.style.marginLeft = px(ml + (ar.left - rl.left));
-    rift.style.marginRight = "0";
+    var plass = rl.width;
+    set(n, rift, "width", px(ar.width));
+    set(n, rift, "max-width", "none");
+    set(n, rift, "margin-left", px(ml + (ar.left - rl.left)));
+    // A column of someone else's page may grow with what is in it, so
+    // there the gap takes no more room than the column gives.
+    set(n, rift, "margin-right", n.page
+      ? px(plass - ar.width - (ml + ar.left - rl.left)) : "0px");
     rl = rift.getBoundingClientRect();
     var br2 = blokk.getBoundingClientRect();
     innhald.style.paddingLeft = px(Math.max(INNRYKK, br2.left - rl.left));
     var hogre = px(Math.max(INNRYKK, rl.right - br2.right));
     innhald.style.paddingRight = n.att.style.right = hogre;
-    n.kopi = kopi;
-    n.snitt = c;
     // Kode kann vera rulla til sides; dei tvo halvone fylgjest aat.
     if (kopi && blokk.scrollWidth > blokk.clientWidth) {
       kopi.scrollLeft = blokk.scrollLeft;
@@ -266,33 +307,35 @@
         });
       });
     }
+    return true;
   }
 
   // leggOm tek rifta ut og legg henne paa nytt: med ei onnor breidd hev
   // baade linone og arket flutt seg.
   function leggOm(n) {
-    var maske = n.rift.querySelector(".riftmaske");
-    n.ark.classList.remove("riven");
+    if (!n.page) n.ark.classList.remove("riven");
     if (n.kopi) n.kopi.remove();
+    // An extension page in the gap loads anew when it is moved (sheet.js).
     n.rift.remove();
-    if (n.stil === null) n.blokk.removeAttribute("style");
-    else n.blokk.setAttribute("style", n.stil);
-    n.rift.classList.remove("open");
-    n.rift.removeAttribute("style");
-    maske.style.transition = "none";
-    legg(n);
-    n.rift.classList.add("open");
+    giStil(n);
+    n.boks.classList.remove("open");
+    n.rift.setAttribute("style", n.riftstil);
+    if (!n.riftstil) n.rift.removeAttribute("style");
+    n.maske.style.transition = "none";
+    if (n.page && !n.page.again(n) || !legg(n)) { lukk(true); return; }
+    n.boks.classList.add("open");
     skjer(n);
     void n.rift.offsetHeight;
-    maske.style.transition = "";
+    n.maske.style.transition = "";
     n.skuv = 0;
-    seg();
+    seg(n);
   }
 
   // ---- Opne ---------------------------------------------------------
   //   anker: { range } | { el } | { punkt: true }
   //   fyll(innhald): legg innhaldet inn
-  //   val: { vedLukk, eigar }
+  //   val: { vedLukk, eigar, page }
+  // Null: there is nowhere to open it. The page is then as it was.
   function opne(anker, fyll, val) {
     val = val || {};
     var range = anker.range ? tilOriginal(anker.range) : null;
@@ -303,8 +346,14 @@
     lukk(true);
     fullfør();
 
-    var el, y;
-    if (range) {
+    var el, y, stad = null;
+    var rotstil = document.documentElement.getAttribute("style");
+    if (val.page) {
+      // The browser is not to scroll while a strange page is measured.
+      document.documentElement.style.overflowAnchor = "none";
+      stad = val.page.find(range);
+      if (!stad) { giRotstil(val.page, rotstil); return null; }
+    } else if (range) {
       el = range.startContainer.nodeType === 1 ? range.startContainer
         : range.startContainer.parentElement;
       y = underLina(range);
@@ -312,7 +361,7 @@
       el = anker.el;
       y = botn(el);
     }
-    var ark = arkAv(el) ||
+    var ark = stad ? stad.sheet : arkAv(el) ||
       document.querySelector(".ark-flate");
     if (!ark) return null;
     if (anker.punkt) {
@@ -320,70 +369,105 @@
       if (!p) return null;
       el = p.el; y = p.y;
     }
-    var blokk = eininga(el, ark);
+    if (stad) y = stad.y;
+    var blokk = stad ? stad.block : eininga(el, ark);
     if (!blokk) return null;
 
-    var rift = document.createElement("div");
-    rift.className = "rift";
+    var boks = div("rift");
     // Arket kann vera dansk; rifta er nynorsk, so skjermlesaren les
     // henne med rett uttale.
-    rift.lang = "nn";
-    rift.innerHTML = ["over", "under"].map(function (d) {
-      return '<div class="riftperm ' + d + '"></div>' +
-        '<div class="riftstykke papir ' + d + '"></div>' +
-        '<div class="riftstykke papir framsida ' + d + '"></div>';
-    }).join("") + '<div class="riftmaske"><div class="riftpakke">' +
-      '<div class="riftinnhald"></div></div></div>';
-    var pakke = rift.lastChild.firstChild, innhald = pakke.firstChild;
+    boks.lang = "nn";
+    if (!val.page) {
+      ["over", "under"].forEach(function (d) {
+        boks.append(div("riftperm " + d), div("riftstykke papir " + d),
+          div("riftstykke papir framsida " + d));
+      });
+    }
+    var maske = div("riftmaske"), pakke = div("riftpakke"),
+      innhald = div("riftinnhald");
+    boks.appendChild(maske).appendChild(pakke).appendChild(innhald);
+    var rift = val.page ? val.page.host(boks) : boks;
     var att = document.createElement("button");
     att.type = "button";
     att.className = "rift-att";
     att.setAttribute("aria-label", "Lat att");
     // Krossen er teikna (stil.css), so han stend midt i ringen. Skinna
     // rekk heile gapet, so knappen fylgjer med naar det er høgt.
-    var skinna = document.createElement("div");
-    skinna.className = "rift-rail";
+    var skinna = div("rift-rail");
     skinna.appendChild(att);
     pakke.appendChild(skinna);
+    // The listener on the document does not see into the extension's box.
+    if (val.page) att.addEventListener("click", function () { lukk(); });
 
     var stil = blokk.getAttribute("style");
     no = {
+      page: val.page, boks: boks, maske: maske,
+      riftstil: rift.getAttribute("style") || "",
+      rotstil: rotstil,
       rift: rift, innhald: innhald, att: skinna, kopi: null, blokk: blokk,
       stil: stil, ark: ark, y: y, vedLukk: val.vedLukk,
       eigar: val.eigar || "", skuv: 0, rullTil: 0, snitt: 0
     };
-    legg(no);
-    var line = y();
-    blokk.dataset.riftStil = stil === null ? "" : stil;
+    if (!legg(no)) {
+      var burt = no;
+      no = null;
+      burt.vedLukk = null;
+      rydd(burt);
+      return null;
+    }
+    no.line = scrollY + y();
+    if (!val.page) blokk.dataset.riftStil = stil === null ? "" : stil;
     document.documentElement.style.overflowAnchor = "none";
 
     fyll(innhald);
     skjer(no);
 
     void rift.offsetHeight;
-    rift.classList.add("open");
+    boks.classList.add("open");
 
-    // Ber det ikkje, rull ein gong, mjukt, so heile opninga syner. Aldri
-    // so langt at lina du trykte paa kjem under stonga.
-    var hoeg = innhald.offsetHeight;
-    var over = rift.getBoundingClientRect().top + hoeg + 16 - innerHeight;
-    var maks = (line - 40) - toppline() - 12;
-    var s = Math.round(Math.min(over, maks));
-    if (s > 0) {
-      no.skuv = s;
-      no.rullTil = Math.round(scrollY + s);
-      move(s, mjuk());
-    }
-    seg();
+    rom(no);
+    seg(no);
     return { innhald: innhald, range: range, rift: rift,
       el: anker.el || null };
   }
 
+  // rom: ber det ikkje, rull ein gong, mjukt, so heile opninga syner.
+  // Aldri so langt at lina du trykte paa kjem under stonga.
+  function rom(n) {
+    var hoeg = n.innhald.offsetHeight;
+    var over = n.rift.getBoundingClientRect().top + hoeg + 16 - innerHeight;
+    var maks = (n.line - scrollY - 40) - toppline(n) - 12;
+    var s = Math.round(Math.min(over, maks));
+    if (s > 0) {
+      n.skuv += s;
+      n.rullTil = Math.round(scrollY + s);
+      move(s, mjuk(), n);
+    }
+  }
+
+  // grew: what lies in the gap has another height now. If the reader has
+  // moved the page since (stay), it is left where it is.
+  function grew(stay) {
+    if (!no) return;
+    // On the way still: count from where the page will come to rest.
+    if (no.skuv) no.skuv -= no.rullTil - Math.round(scrollY);
+    if (stay) no.skuv = 0; else rom(no);
+  }
+
+  function div(kind) {
+    var d = document.createElement("div");
+    d.className = kind;
+    return d;
+  }
+
   // seg: kopien er komen eller faren, og merki lyt teiknast paa nytt.
-  function seg() { document.dispatchEvent(new Event("rift")); }
+  function seg(n) {
+    if (!n.page) document.dispatchEvent(new Event("rift"));
+  }
 
   // skjer maaler dei to stykki og legg arket sitt eige stoff av.
   function skjer(n) {
+    if (n.page) return;
     var a = n.ark.getBoundingClientRect(), r = n.rift.getBoundingClientRect();
     n.rift.style.setProperty("--over", px(r.top - a.top));
     n.rift.style.setProperty("--under", px(a.bottom - r.bottom));
@@ -398,15 +482,22 @@
 
   // ---- Lukk ---------------------------------------------------------
   function rydd(n) {
-    n.ark.classList.remove("riven");
+    if (!n.page) n.ark.classList.remove("riven");
     if (n.rift.parentNode) n.rift.remove();
     if (n.kopi && n.kopi.parentNode) n.kopi.remove();
-    if (n.stil === null) n.blokk.removeAttribute("style");
-    else n.blokk.setAttribute("style", n.stil);
+    giStil(n);
     delete n.blokk.dataset.riftStil;
-    document.documentElement.style.overflowAnchor = "";
+    giRotstil(n.page, n.rotstil);
     if (n.vedLukk) n.vedLukk();
-    seg();
+    seg(n);
+  }
+
+  function giRotstil(page, stil) {
+    var rot = document.documentElement;
+    rot.style.overflowAnchor = "";
+    if (page && stil === null && !rot.getAttribute("style")) {
+      rot.removeAttribute("style");
+    }
   }
 
   function fullfør() {
@@ -424,23 +515,23 @@
     // Rulla vi for aa faa plass, gjeng vi attende same vegen - men
     // berre um lesaren ikkje har rulla sjølv i mellomtidi.
     if (n.skuv && Math.abs(Math.round(scrollY) - n.rullTil) < 4) {
-      move(-n.skuv, !snøgt && mjuk());
+      move(-n.skuv, !snøgt && mjuk(), n);
     } else if (!snøgt) {
       // Er han rulla langt ned i gapet, lyt lina han las koma fram att.
-      var burte = n.rift.getBoundingClientRect().top - toppline() - 140;
-      if (burte < -100) move(burte, mjuk());
+      var burte = n.rift.getBoundingClientRect().top - toppline(n) - 140;
+      if (burte < -100) move(burte, mjuk(), n);
     }
     if (snøgt || !mjuk()) { rydd(n); return true; }
     fullfør();
     gaar = n;
-    n.rift.classList.remove("open");
+    n.boks.classList.remove("open");
     var ferdig = function (e) {
-      if (e && (e.target !== n.rift.lastChild ||
+      if (e && (e.target !== n.maske ||
           e.propertyName !== "grid-template-rows")) return;
-      n.rift.removeEventListener("transitionend", ferdig);
+      n.boks.removeEventListener("transitionend", ferdig);
       if (gaar === n) fullfør();
     };
-    n.rift.addEventListener("transitionend", ferdig);
+    n.boks.addEventListener("transitionend", ferdig);
     n.timar = setTimeout(function () { if (gaar === n) fullfør(); },
       TID + 80);
     return true;
@@ -467,13 +558,15 @@
   document.addEventListener("keydown", function (e) {
     if (e.key === "Escape" && no) lukk();
   });
-  ryddGamle();
+  // A site may have a class «rift» of its own.
+  if (document.querySelector(".ark-flate")) ryddGamle();
 
   window.Rift = {
     opne: opne,
     lukk: lukk,
     original: tilOriginal,
     syner: syner,
+    grew: grew,
     open: function () { return !!no; },
     // rull er kvar sida stend naar opningi hev rulla seg til ro.
     rull: function () { return no && no.skuv ? no.rullTil : scrollY; },
