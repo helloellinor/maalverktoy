@@ -257,7 +257,7 @@ func sokDansk(ctx context.Context, ord string) (Svar, error) {
 	// upphav. Eit tomrom skal segja frå at det er eit tomrom.
 	if len(svar.Bolkar) > 0 && ddoUpphav(ord) == "" {
 		svar.Bolkar = append(svar.Bolkar, Bolk{
-			Yverskrift: dim("upphav: ikkje lagra"),
+			Yverskrift: dim("opphav: ikkje lagra"),
 			Linor: []string{
 				"ordnet.dk svarar 401 til alt som ikkje er ein nettlesar, so",
 				"«Oprindelse» lyt lagrast fraa lesaren:",

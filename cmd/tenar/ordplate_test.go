@@ -214,11 +214,13 @@ func TestSpreidde(t *testing.T) {
 }
 
 func TestReineLinor(t *testing.T) {
-	ut := reineLinor([]string{"Ordbok  hus", "former: hus, huset",
-		"artikkel: hus", "https://example.org", "1. bygning",
-		"upphav: ikkje lagra", "hent sida"})
-	if len(ut) != 2 || ut[1] != "1. bygning" {
-		t.Errorf("%q", ut)
+	for _, s := range []string{"opphav", "upphav"} {
+		ut := reineLinor([]string{"Ordbok  hus", "former: hus, huset",
+			"artikkel: hus", "https://example.org", "1. bygning",
+			s + ": ikkje lagra", "hent sida"})
+		if len(ut) != 2 || ut[1] != "1. bygning" {
+			t.Errorf("%s: %q", s, ut)
+		}
 	}
 }
 

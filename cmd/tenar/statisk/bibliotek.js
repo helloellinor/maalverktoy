@@ -358,7 +358,7 @@
   // det er plass til ei spalta, elles i gapet under samandraget. Lesaren
   // vel kva modular som er opne, og valet vert hugsa til neste ord.
   var MODULAR = [
-    ["ordbok", "Ordbøker"], ["uttale", "Uttale"], ["upphav", "Upphav"],
+    ["ordbok", "Ordbøker"], ["uttale", "Uttale"], ["upphav", "Opphav"],
     ["boygning", "Bøygning"], ["sitat", "Sitat"]
   ];
   var FRAA_SOGA = { upphav: true, boygning: true, sitat: true };

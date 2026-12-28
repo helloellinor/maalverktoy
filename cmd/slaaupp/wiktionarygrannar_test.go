@@ -28,7 +28,7 @@ func TestNettetIkkjeSpurtNaarFilaHevOrdet(t *testing.T) {
 		svar, err := k.spyr(context.Background(), ord)
 		var fekk []string
 		for _, b := range svar.Bolkar {
-			if b.Yverskrift != "upphav" {
+			if b.Yverskrift != "opphav" {
 				fekk = append(fekk, b.Linor...)
 			}
 		}

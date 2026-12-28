@@ -590,9 +590,10 @@ func reineLinor(l []string) []string {
 	var ut []string
 	for _, s := range l {
 		t := strings.TrimSpace(s)
-		// Etter «upphav: ikkje lagra» kjem rettleiingi um aa lagra
+		// Etter «opphav: ikkje lagra» (fyrr «upphav») kjem rettleiingi um aa lagra
 		// DDO-sida i bufferen; ho høyrer til terminalen.
-		if strings.HasPrefix(t, "upphav: ikkje") {
+		if strings.HasPrefix(t, "opphav: ikkje") ||
+			strings.HasPrefix(t, "upphav: ikkje") {
 			break
 		}
 		if t == "" || strings.HasPrefix(s, "  ") ||

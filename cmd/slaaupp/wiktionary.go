@@ -174,7 +174,7 @@ func (f wiktionaryFunn) svar() Svar {
 		}
 	}
 	if len(upphav) > 0 {
-		b := Bolk{Yverskrift: "upphav"}
+		b := Bolk{Yverskrift: "opphav"}
 		for _, maal := range wiktionaryMaal {
 			if u := upphav[maal]; u != "" {
 				b.Linor = append(b.Linor, dim(maal+": ")+u)

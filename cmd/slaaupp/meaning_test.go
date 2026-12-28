@@ -16,7 +16,7 @@ func TestMeaningStaysWhenTheOriginComes(t *testing.T) {
 
 	late, _ := tydingKjeld(Svar{Bolkar: []Bolk{meaning}})
 	whole, _ := tydingKjeld(Svar{Uppslag: []Uppslag{*origin},
-		Bolkar: []Bolk{meaning, {Yverskrift: "upphav",
+		Bolkar: []Bolk{meaning, {Yverskrift: "opphav",
 			Linor: []string{"Danish: arva frå norrønt «gvelfr»"}}}})
 	if !slices.Equal(late.Linor, want) || !slices.Equal(whole.Linor, want) ||
 		len(whole.Uppslag) != 1 {
