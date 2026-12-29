@@ -1379,10 +1379,12 @@
   // ---- Fraa tenaren ---------------------------------------------------
 
   // load hentar merki, og legg paa det som ikkje er sendt enno. Kom det
-  // ei endring medan svaret var paa veg, er det for gamalt.
+  // ei endring medan svaret var paa veg, er det for gamalt. Det er det òg
+  // naar utboksen vart send imedan: daa stend hendingi ingen stad, og me
+  // spyr ein gong til.
   let lastText = ""; // det siste svaret, som tekst
   async function load(again) {
-    const before = edits;
+    const before = edits, waiting = Fraakopla.ventande().length;
     let got = null, text = "";
     try {
       const r = await fetch(base + "/marks/" + encodeURIComponent(BOOK));
@@ -1391,6 +1393,9 @@
         got = JSON.parse(text);
       }
     } catch (e) { /* utan nett: berre det som ligg i utboksen */ }
+    if (before === edits && Fraakopla.ventande().length < waiting) {
+      return load(again);
+    }
     // Er det ikkje noko nytt, eller skriv lesaren, stend sida i ro.
     if (again && (!got || text === lastText || writing)) return;
     loaded = true;
