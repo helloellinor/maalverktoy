@@ -37,6 +37,28 @@ function reader(old = {}) {
 }
 
 const tests = {
+  "Eit bokmerke vert sett, teke burt og sett att med Z"() {
+    const { book } = reader();
+    const b = { part: 1, block: "a2.b3", from: 12, text: "Ho rekna" };
+    assert.deepEqual(book.bookmark([], [b]), [{ type: "bookmark.set",
+      book: "bok", part: "a2", block: "a2.b3", from: 12, text: "Ho rekna" }]);
+    const [there] = book.bookmarks();
+    assert.equal(there.id, "bookmark:bok:a2.b3:12");
+    assert.deepEqual(book.bookmark([there], []), [{ type: "bookmark.delete",
+      book: "bok", part: "a2", block: "a2.b3", from: 12 }]);
+    assert.equal(book.bookmarks().length, 0);
+    book.back();
+    assert.equal(book.bookmarks()[0].text, "Ho rekna");
+    book.back();
+    assert.equal(book.bookmarks().length, 0);
+  },
+  "Eit bokmerke som ikkje er sendt, stend etter at tenaren hev svara"() {
+    const { book } = reader();
+    book.load({ marks: [], bookmarks: [] }, [{ type: "bookmark.set",
+      book: "bok", part: "a1", block: "a1.b1", from: 0, text: "Hest" }]);
+    assert.equal(book.bookmarks().length, 1);
+    assert.equal(book.all().length, 0);
+  },
   "Lag kort i ordboki strekar ordet, og Z let kortet standa"() {
     const r = reader(), m = mark();
     r.dictionary(HEST, m);

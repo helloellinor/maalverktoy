@@ -37,6 +37,10 @@ const (
 	EditionSet = "edition.set" // this edition of the work is chosen
 	ReadSet    = "read.set"
 	ReadClear  = "read.clear"
+
+	// A bookmark is named by its book, block and offset.
+	BookmarkSet    = "bookmark.set"
+	BookmarkDelete = "bookmark.delete"
 )
 
 // The kinds of cards.
@@ -86,7 +90,8 @@ type Event struct {
 	N    int     `json:"n,omitempty"` // on a mark, which of the four
 
 	// mark.set: the words Text, from the offset From in Block to the
-	// offset To in Last, or in Block when Last is empty
+	// offset To in Last, or in Block when Last is empty. bookmark.set:
+	// the first words, Text, of a line that begins at From in Block
 	Mark string `json:"mark,omitempty"`
 	From int    `json:"from,omitempty"`
 	Last string `json:"last,omitempty"`
@@ -436,7 +441,7 @@ func ParseEvent(line []byte) (Event, error) {
 	// a mark: they were stored before anyone had said what is in them.
 	err := json.Unmarshal(line, &e)
 	if t := new(json.UnmarshalTypeError); err != nil &&
-		(!errors.As(err, &t) || e.Known() && !e.marks()) {
+		(!errors.As(err, &t) || e.Known() && !e.kept()) {
 		return e, err
 	}
 	var b bytes.Buffer
@@ -471,9 +476,14 @@ func (e Event) Known() bool {
 	return err == nil
 }
 
-// marks tells whether the event is about a mark in a text.
-func (e Event) marks() bool {
-	return e.Type == MarkSet || e.Type == MarkDelete || e.Type == NoteSet
+// kept tells whether the event is stored whatever is in it: one about a
+// mark or a bookmark. What can't be shown never closes the log.
+func (e Event) kept() bool {
+	switch e.Type {
+	case MarkSet, MarkDelete, NoteSet, BookmarkSet, BookmarkDelete:
+		return true
+	}
+	return false
 }
 
 // check looks at what each type of event must have.
@@ -496,7 +506,7 @@ func check(e Event) (Event, error) {
 		if e.Book == "" {
 			return e, errors.New("no book")
 		}
-	case MarkSet, MarkDelete, NoteSet:
+	case MarkSet, MarkDelete, NoteSet, BookmarkSet, BookmarkDelete:
 	case ReadSet, ReadClear:
 		if e.Book == "" {
 			return e, errors.New("no book")

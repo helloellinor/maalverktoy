@@ -67,11 +67,13 @@ func (m shownMark) From() string {
 const goneBook = "Bøker som er borte"
 
 func (b *Bibliotek) hasMarks() (any bool) {
-	b.kort.Look(func(s *drill.State) { any = len(s.Marks) > 0 })
+	b.kort.Look(func(s *drill.State) {
+		any = len(s.Marks)+len(s.Bookmarks) > 0
+	})
 	return any
 }
 
-// allMarks are the reader's marks in every book: the book with the
+// allMarks are the reader's marks and bookmarks in every book: the book with the
 // newest mark first, and in it the order of the book.
 func (b *Bibliotek) allMarks() []shownMark {
 	made, newest := map[string]time.Time{}, map[string]time.Time{}
@@ -86,6 +88,16 @@ func (b *Bibliotek) allMarks() []shownMark {
 				_, card := s.Info[markCardId(m)]
 				gone[m.Book] = append(gone[m.Book],
 					markOf(m, card))
+			}
+		}
+		for spot, e := range s.Bookmarks {
+			m := bookmarkOf(e)
+			made[m.Id] = e.T
+			if e.T.After(newest[spot.Book]) {
+				newest[spot.Book] = e.T
+			}
+			if !b.hasBook(spot.Book) {
+				gone[spot.Book] = append(gone[spot.Book], m)
 			}
 		}
 	})
@@ -107,7 +119,7 @@ func (b *Bibliotek) allMarks() []shownMark {
 	})
 	var all []shownMark
 	for _, id := range books {
-		if l := b.marks(id); l != nil {
+		if l, _ := b.marksInOrder(id); l != nil {
 			all = append(all, b.showMarks(id, l.Marks, made)...)
 			continue
 		}
