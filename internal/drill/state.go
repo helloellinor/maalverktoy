@@ -46,10 +46,18 @@ type State struct {
 	Editions map[string]time.Time // when each book was last chosen
 	Read     map[string]time.Time // when each read book was marked
 
+	Bookmarks map[Spot]Event // the last bookmark.set of each
+
 	// made is when each mark was first set. It outlives the mark: a mark
 	// that is deleted and brought back with undo is as old as it was.
 	made      map[string]time.Time
 	scheduler *fsrs.FSRS
+}
+
+// Spot is what names a bookmark: the place as it was when it was set.
+type Spot struct {
+	Book, Block string
+	From        int
 }
 
 // Mark is some words a reader has marked: the last mark.set, and the note
@@ -68,6 +76,7 @@ func NewState() *State {
 		Marks:     map[string]Mark{},
 		Editions:  map[string]time.Time{},
 		Read:      map[string]time.Time{},
+		Bookmarks: map[Spot]Event{},
 		made:      map[string]time.Time{},
 		scheduler: fsrs.NewFSRS(fsrs.DefaultParam())}
 }
@@ -109,6 +118,12 @@ func (s *State) Apply(e Event) {
 		s.Read[e.Book] = e.T
 	case ReadClear:
 		delete(s.Read, e.Book)
+	case BookmarkSet:
+		if e.Book != "" && e.Block != "" && e.From >= 0 {
+			s.Bookmarks[Spot{e.Book, e.Block, e.From}] = e
+		}
+	case BookmarkDelete:
+		delete(s.Bookmarks, Spot{e.Book, e.Block, e.From})
 	case MarkDelete:
 		delete(s.Marks, e.Mark)
 	case NoteSet:

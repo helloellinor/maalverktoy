@@ -1,5 +1,7 @@
 // Merki: vel nokre ord og trykk 1–4, so vert dei streka under. N gjev ei
 // note i margen, K eit kort, X tek merket burt, Z angrar, Escape slepper.
+// Eit trykk i den høgre margen set eit bokmerke ved lina, og eit trykk til
+// tek det burt.
 // Kvar notane ligg, stend i notes.js.
 // Høgreklikk paa eit ord eller paa det valde syner det same som ein meny.
 //
@@ -16,9 +18,11 @@
 (() => {
   "use strict";
 
-  // «Merke» og «Merknad» hev brukaren valt; «Tak burt» er arbeidsnamn.
+  // «Merke», «Merknad» og «Bokmerke» hev brukaren valt; «Tak burt» er
+  // arbeidsnamn.
   const WORDS = { contents: "Innhald", marks: "Merke", mark: "Merke",
-    note: "Merknad", card: "Kort", remove: "Tak burt" };
+    note: "Merknad", card: "Kort", remove: "Tak burt",
+    bookmark: "Bokmerke" };
 
   const line = document.getElementById("linja");
   if (!line || !window.CSS || !CSS.highlights || !window.Highlight) return;
@@ -29,6 +33,7 @@
   const LONGEST = 3000;   // teikn i eitt merke; ei hending hev 16 kB
   const CUE = 400;        // teikn paa kvar sida av holet i eit kort
   const DOT = 15;         // px breidd paa knappen til noti
+  const LINE = 32;        // px, umlag høgdi paa ei line
   const ID = /^a\d+\.b\d+$/;
   const LETTER = /[\p{L}\p{N}]/u;
   const coarse = matchMedia("(pointer: coarse)");
@@ -55,7 +60,7 @@
 
   const TABLE = ".tabell, .oppsett";
   const NOT_TEXT = ".tal, .talar, .nr, .stikkord, .mark-sign, " +
-    ".note-dot, .heading-label";
+    ".note-dot, .bookmark, .heading-label";
 
   // nameOf er id-en til blokki e er, eller "".
   function nameOf(e) {
@@ -229,7 +234,7 @@
   }
 
   function clearSigns() {
-    document.querySelectorAll(".mark-sign, .note-dot").forEach((s) => {
+    document.querySelectorAll(".mark-sign, .note-dot, .bookmark").forEach((s) => {
       const p = s.parentNode;
       s.remove();
       p.normalize(); // uppslaget les ordet or éin tekstnode
@@ -265,7 +270,151 @@
           if (a && dot !== null) noteDot(m, copy ? a : a.el, first, dot);
         });
     });
+    strips(all);
     stack();
+  }
+
+  // ---- Bokmerki -------------------------------------------------------
+  // Remsa stend i den høgre margen og stikk ut or boki. Ho ligg i teksten
+  // som knappen til noti, so ho fylgjer lina si naar rifta opnar seg.
+
+  const BEGINNING = 80; // so mange teikn av lina vert med i loggen
+  const placeOf = (b) => ({ ...b, block: b.here, from: b.offset,
+    last: b.here, to: b.offset + b.text.length });
+
+  function strips(all) {
+    ledger.bookmarks().forEach((b) => {
+      const bit = locate(placeOf(b), all)[0];
+      if (!bit) return;
+      [bit.el, twin(nameOf(bit.el))].forEach((el) => {
+        if (el) strip(b, el, bit.from);
+      });
+    });
+  }
+
+  function strip(b, el, from) {
+    const r = read(el), s = document.createElement("button");
+    s.type = "button";
+    s.className = "bookmark";
+    s.dataset.bookmark = b.id;
+    s.setAttribute("aria-label", WORDS.bookmark + ": " + b.text);
+    let i = from;
+    while (i < r.at.length && !r.at[i]) i++;
+    if (!el.closest(TABLE)) el.classList.add("has-note");
+    if (r.at[i]) {
+      insert(r.at[LETTER.test(r.text[i]) ? wordEdge(r, i, 1) : i], true, s);
+    } else {
+      el.prepend(s); // eit bilete
+    }
+    s.style.left = "0px";
+    const box = s.getBoundingClientRect();
+    const out = parseFloat(getComputedStyle(s).getPropertyValue("--out"));
+    s.style.left = Math.round(sheet.getBoundingClientRect().right + out -
+      box.width - box.left) + "px";
+  }
+
+  // lineAt er lina ved høgdi y i vindauget: blokki, det fyrste ordet som
+  // byrjar paa henne, dei fyrste ordi, og midten av henne.
+  function lineAt(y) {
+    const box = document.createRange();
+    let best = null, least = LINE;
+    blocks().forEach((el) => {
+      box.selectNodeContents(el);
+      const r = box.getBoundingClientRect();
+      const d = Math.max(r.top - y, y - r.bottom, 0);
+      if (r.height && d < least) { best = el; least = d; }
+    });
+    if (!best) return null;
+    const r = read(best), char = document.createRange();
+    const middles = r.at.map((p, i) => {
+      if (!p || !LETTER.test(r.text[i])) return NaN;
+      char.setStart(p.node, p.i);
+      char.setEnd(p.node, p.i + 1);
+      const c = char.getClientRects()[0];
+      return c ? (c.top + c.bottom) / 2 : NaN;
+    });
+    let middle = NaN;
+    middles.forEach((m) => {
+      if (!(Math.abs(middle - y) <= Math.abs(m - y)) && !isNaN(m)) middle = m;
+    });
+    const here = { part, block: nameOf(best), from: 0, text: "" };
+    if (isNaN(middle)) return { ...here, middle: y };
+    const on = (i) => Math.abs(middles[i] - middle) < LINE / 3;
+    const first = middles.findIndex((m, i) => on(i));
+    // Er det fyrste ordet delt fraa lina yver, gjeld det neste.
+    let from = first;
+    while (from < middles.length && (!on(from) ||
+      from && LETTER.test(r.text[from - 1]))) from++;
+    if (from === middles.length) from = first;
+    let text = r.text.slice(from, from + BEGINNING + 1).split("\n")[0];
+    if (text.length > BEGINNING) {
+      text = text.slice(0, Math.max(text.lastIndexOf(" "), 0) || BEGINNING);
+    }
+    return { ...here, from, text: text.trimEnd(), middle };
+  }
+
+  // toggle set eit bokmerke ved lina, eller tek burt det som stend der.
+  function toggle(line) {
+    const there = Array.from(sheet.querySelectorAll(".bookmark"))
+      .filter((s) => {
+        const r = s.getBoundingClientRect();
+        return Math.abs((r.top + r.bottom) / 2 - line.middle) < LINE / 2;
+      }).map((s) => s.dataset.bookmark);
+    const off = ledger.bookmarks().filter((b) => there.includes(b.id));
+    send(ledger.bookmark(off, off.length ? [] : [line]));
+  }
+
+  // inMargin: trykket er til høgre for skrifti, paa arket eller permen.
+  function inMargin(e) {
+    if (!sheet || !(e.target.closest(".volume") || e.target === sheet) ||
+      e.target.closest("a, button, .rift, .fliser, .note-slip, .folio")) {
+      return false;
+    }
+    const r = sheet.getBoundingClientRect();
+    return e.clientX > r.right -
+      parseFloat(getComputedStyle(sheet).paddingRight) + 2 &&
+      e.clientY > r.top && e.clientY < r.bottom;
+  }
+
+  // Er noko ope eller valt, let trykket det berre att.
+  let busy = false;
+  document.addEventListener("pointerdown", () => {
+    busy = !pill.hidden || !!writing || !!waiting || !!chosen() ||
+      !!document.querySelector(".spine[open]") ||
+      !!window.Rift && Rift.open();
+  }, true);
+  document.addEventListener("click", (e) => {
+    const s = e.target.closest(".bookmark");
+    if (s) {
+      const r = s.getBoundingClientRect();
+      toggle({ middle: (r.top + r.bottom) / 2 });
+    } else if (!busy && !e.defaultPrevented && inMargin(e)) {
+      const line = lineAt(e.clientY);
+      if (line) toggle(line);
+    }
+  });
+
+  // notches er eit raudt hakk paa ryggen for kvart bokmerke. Eit som ikkje
+  // er sendt enno, reknar sida sjølv ut.
+  function notches() {
+    line.querySelectorAll("b").forEach((b) => b.remove());
+    let sizes = null;
+    ledger.bookmarks().forEach((b) => {
+      let share = b.share;
+      if (share === undefined && b.part === part && sheet) {
+        sizes = sizes || blocks().map((e) => [nameOf(e),
+          read(e).text.length]);
+        const n = sizes.findIndex(([id]) => id === b.here);
+        const sum = (a) => a.reduce((t, [, size]) => t + size, 0);
+        share = (+line.dataset.before + +line.dataset.part *
+          sum(sizes.slice(0, Math.max(0, n))) / (sum(sizes) || 1)) /
+          (+line.dataset.all || 1);
+      }
+      if (share === undefined || b.loose) return;
+      const notch = document.createElement("b");
+      notch.style.left = (100 * share).toFixed(2) + "%";
+      line.append(notch);
+    });
   }
 
   function endSign(m, el, bit, plain) {
@@ -311,6 +460,12 @@
     });
     const rift = sheet && sheet.querySelector(".rift");
     const cut = rift ? rift.getBoundingClientRect().top : Infinity;
+    sheet && sheet.querySelectorAll(".bookmark").forEach((s) => {
+      s.style.visibility = "";
+      if (window.Rift && !Rift.syner(s, s.getBoundingClientRect().top + 4)) {
+        s.style.visibility = "hidden";
+      }
+    });
     const boxes = all.map((el) => {
       const { top, bottom } = el.getBoundingClientRect();
       return { el, top, bottom, down: 0 };
@@ -373,6 +528,7 @@
     paint();
     column.lay();
     list();
+    notches();
     document.querySelectorAll(".rift .note-slip").forEach((s) => {
       const m = find(s.dataset.mark), t = s.querySelector(".note-text");
       if (!t) return; // ein skriv paa han
@@ -1082,11 +1238,11 @@
 
   const blockNr = (id) => +(/\d+$/.exec(id) || [0])[0];
 
-  function sorted() {
+  function sorted(all = marks()) {
     const here = new Map(blocks().map((e, i) => [nameOf(e), i]));
     const at = (m) => here.has(m.block) ? here.get(m.block)
       : blockNr(m.block);
-    return marks().slice().sort((a, b) => a.part - b.part ||
+    return all.slice().sort((a, b) => a.part - b.part ||
       !!a.loose - !!b.loose || at(a) - at(b) || a.from - b.from);
   }
 
@@ -1098,6 +1254,7 @@
   }
 
   function rowOf(m) {
+    if (!m.n) return bookmarkRow(m);
     const li = element("li", ""), a = element("a", "knapp stille");
     a.dataset.row = m.id;
     a.href = m.part === part ? "#" + m.block
@@ -1114,12 +1271,29 @@
     return li;
   }
 
+  function bookmarkRow(b) {
+    const li = element("li", ""), a = element("a", "knapp stille beginning");
+    a.dataset.row = b.id;
+    a.href = b.part === part ? "#" + b.block
+      : parts[b.part] ? parts[b.part] + "#" + b.block : "#";
+    if (b.loose) a.classList.add("loose");
+    const sign = element("i", "bookmark-sign");
+    sign.setAttribute("role", "img");
+    sign.setAttribute("aria-label", WORDS.bookmark);
+    const words = element("span", "quoted", b.text);
+    if (sheet && sheet.lang) words.lang = sheet.lang;
+    a.append(sign, words);
+    li.append(a);
+    return li;
+  }
+
   function list() {
     const c = contents();
     if (!c) return;
+    const all = marks().concat(ledger.bookmarks().map(placeOf));
     let tabs = c.querySelector(".mark-tabs");
     let rows = c.querySelector(".mark-rows");
-    if (!marks().length) {
+    if (!all.length) {
       if (tabs) { tabs.remove(); rows.remove(); }
       delete c.dataset.tab;
       return;
@@ -1142,7 +1316,7 @@
         k + '" aria-label="' + WORDS.mark + " " + k + '" aria-pressed="' +
         (only === k) + '">' + swatch(k) + hint(k) + "</button>").join("") +
       "</span>" : "");
-    rows.replaceChildren(...sorted().filter((m) => !only || m.n === only)
+    rows.replaceChildren(...sorted(all).filter((m) => !only || m.n === only)
       .map(rowOf));
   }
 
@@ -1164,12 +1338,13 @@
   // Eit merke i den same delen vert teke; i ein annan del ventar det til
   // sida er komi. Eit som er burte or boki, kann ein taka i lista.
   function fromList(e, row) {
-    const m = find(row.dataset.row);
+    const m = find(row.dataset.row) || ledger.bookmarks()
+      .find((b) => b.id === row.dataset.row);
     if (!m || e.metaKey || e.ctrlKey) return;
     if (m.loose) {
       e.preventDefault();
       pick(m.id);
-    } else if (drawn.has(m.id)) {
+    } else if (drawn.has(m.id) || stripOf(m.id)) {
       e.preventDefault();
       row.closest(".spine").open = false;
       goTo(m.id);
@@ -1178,7 +1353,18 @@
     }
   }
 
+  const stripOf = (id) => sheet && Array.from(
+    sheet.querySelectorAll(".bookmark")).find((s) =>
+    s.dataset.bookmark === id && s.style.visibility !== "hidden");
+
   function goTo(id) {
+    const s = stripOf(id);
+    if (s) {
+      if (window.Rift) Rift.lukk(true);
+      document.dispatchEvent(new Event("jump"));
+      scrollBy(0, s.getBoundingClientRect().top - innerHeight / 4);
+      return;
+    }
     const b = (drawn.get(id) || [])[0];
     if (!b) return;
     if (window.Rift) Rift.lukk(true);

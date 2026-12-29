@@ -873,6 +873,8 @@ not sent yet.
 | `mark.set` | `mark, book, part, block, from, last, to, n, text` |
 | `mark.delete` | `mark, book` |
 | `note.set` | `mark, book, text` |
+| `bookmark.set` | `book, part, block, from, text` |
+| `bookmark.delete` | `book, part, block, from` |
 | `edition.set` | `book` |
 | `read.set` | `book` |
 | `read.clear` | `book` |
@@ -922,6 +924,36 @@ are not within `near` letters of the old place:
 
 Signs at the ends of `text`, such as a comma or a quotation mark, are in the
 mark if the book has them there too. The log is never changed.
+
+### Bookmarks
+
+    {"type":"bookmark.set", "book":"…", "part":"a4", "block":"a4.b17",
+     "from":212, "text":"Ho rekna bylgjene til ho kom til hundre."}
+
+A bookmark stands at a line in the text; the reader calls it «Bokmerke».
+There may be many in a book, and they have nothing to do with `place`.
+
+- `from` is the offset in `block` of the first word that begins on the
+  line, counted as for marks, and may be left out when it is 0. Lines are not
+  the same on two screens: a reader shows the bookmark at the line where that
+  word is now.
+- `text` is the words from there on, from the same block: at most 80 UTF-16
+  units, ending with a whole word and before any `\n`. Beside a picture it is
+  empty or left out, and `from` is 0.
+- `part` is where the block was when the bookmark was set.
+- **It has no name of its own.** `book`, `block` and `from` together name
+  it. A second `bookmark.set` with the same three replaces the first, and
+  `bookmark.delete` takes away the one with the same three. They must be as in
+  the `bookmark.set`, also when a corrected book has moved the words.
+- When a book has been corrected, `text` finds the place by the rules for
+  marks above. One whose words are gone is kept, and shown in the list only.
+  With no `text` the block alone decides.
+- One without `book` or `block` is stored and never shown. A bookmark is not
+  a mark: it has no note or card, and is not sent as an excerpt.
+
+On the web a tap in the margin beside a line sets one, and a tap on a line
+that has one takes it away, with every other that stands at the same line
+there. The list has marks and bookmarks together, in the order of the book.
 
 ## Excerpts
 

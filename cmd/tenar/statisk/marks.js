@@ -12,6 +12,7 @@ function markBook(book, cardEvent) {
 
   let marks = [];         // eit merke vert aldri endra, berre bytt
   let cards = new Map();  // ordkort -> merket det kom av, eller ""
+  let bookmarks = [];     // bokmerki, kvart med staden det vart sett
   let known = false;      // tenaren hev sagt kva kort som finst
   let undo = [];
   let saw = { id: "", card: false }; // det lesaren sist saag um eit merke
@@ -78,6 +79,14 @@ function markBook(book, cardEvent) {
       marks = marks.filter((m) => m.id !== e.mark);
     } else if (e.type === "note.set" && old) {
       put(e.mark, { note: e.text });
+    } else if (e.type === "bookmark.set" || e.type === "bookmark.delete") {
+      const from = e.from || 0, id = bookmarkId(e.block, from);
+      bookmarks = bookmarks.filter((b) => b.id !== id);
+      if (e.type === "bookmark.set") {
+        bookmarks = bookmarks.concat({ id, block: e.block, from,
+          here: e.block, offset: from, text: e.text || "",
+          part: parseInt(e.part.slice(1), 10) - 1 });
+      }
     } else if (e.type === "card.add" || e.type === "card.remove") {
       const add = e.type === "card.add";
       if (!add) cards.delete(e.card);
@@ -92,6 +101,22 @@ function markBook(book, cardEvent) {
     if (!undoing) undo.push(pairs.map(([was, want]) => [want, was]));
     const events = pairs.flatMap(([was, want]) =>
       between(was, want, undoing));
+    events.forEach(replay);
+    return events;
+  }
+
+  // Eit bokmerke heiter etter staden, so det same vert aldri sett tvo
+  // gonger. Same namnet som bookmarkId i highlights.go.
+  const bookmarkId = (block, from) =>
+    "bookmark:" + book + ":" + block + ":" + from;
+
+  // bookmark tek burt bokmerki off og set bokmerki on.
+  function bookmark(off, on, undoing) {
+    if (!undoing) undo.push({ off: on, on: off });
+    const event = (type, b, more) => ({ type, book,
+      part: "a" + (b.part + 1), block: b.block, from: b.from, ...more });
+    const events = off.map((b) => event("bookmark.delete", b))
+      .concat(on.map((b) => event("bookmark.set", b, { text: b.text })));
     events.forEach(replay);
     return events;
   }
@@ -125,8 +150,9 @@ function markBook(book, cardEvent) {
 
   // back angrar det siste, og er null naar det ikkje er meir.
   function back() {
-    const pairs = undo.pop();
-    return pairs ? change(pairs, true) : null;
+    const last = undo.pop();
+    if (last && last.off) return bookmark(last.off, last.on, true);
+    return last ? change(last, true) : null;
   }
 
   // load tek det tenaren veit, og legg paa det som ikkje er sendt enno.
@@ -135,6 +161,7 @@ function markBook(book, cardEvent) {
   function load(got, waiting) {
     if (got) {
       marks = got.marks;
+      bookmarks = got.bookmarks || [];
       known = !!got.cards;
       cards = new Map(Object.entries(got.cards || {}));
     }
@@ -143,7 +170,7 @@ function markBook(book, cardEvent) {
     });
   }
 
-  return { all: () => marks, find, cardId, isWord, sameSpot, see, replay,
+  return { all: () => marks, bookmarks: () => bookmarks, bookmark, find, cardId, isWord, sameSpot, see, replay,
     change, draw, card, carded, back, load };
 }
 if (typeof module === "object") module.exports = markBook;

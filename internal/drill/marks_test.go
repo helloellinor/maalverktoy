@@ -100,3 +100,40 @@ func TestPassageCard(t *testing.T) {
 		t.Errorf("%+v", s.Progress)
 	}
 }
+
+func TestBookmarks(t *testing.T) {
+	s := NewState()
+	seq := 0
+	apply := func(rest string) {
+		t.Helper()
+		seq++
+		e, err := ParseEvent([]byte(markLine(seq, rest)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		s.Apply(e)
+	}
+	apply(`"type":"bookmark.set","book":"x","part":"a1","block":"a1.b2",` +
+		`"from":31,"text":"Ho rekna bylgjene"`)
+	apply(`"type":"bookmark.set","book":"x","part":"a1","block":"a1.b2",` +
+		`"text":"Fyrste lina"`)
+	apply(`"type":"bookmark.set","book":"x","part":"a1","block":"a1.b2",` +
+		`"from":31,"text":"Ho rekna"`) // the same one again
+	if b := s.Bookmarks[Spot{"x", "a1.b2", 31}]; len(s.Bookmarks) != 2 ||
+		b.Text != "Ho rekna" {
+		t.Errorf("set: %+v", s.Bookmarks)
+	}
+	apply(`"type":"bookmark.delete","book":"y","block":"a1.b2"`)
+	apply(`"type":"bookmark.delete","book":"x","block":"a1.b2","from":31`)
+	if _, ok := s.Bookmarks[Spot{"x", "a1.b2", 0}]; !ok ||
+		len(s.Bookmarks) != 1 {
+		t.Errorf("deleted: %+v", s.Bookmarks)
+	}
+	// Odd ones are stored and not shown.
+	apply(`"type":"bookmark.set","book":"x","text":"ingi blokk"`)
+	apply(`"type":"bookmark.set","book":"x","block":"a1.b1","from":"her"`)
+	apply(`"type":"bookmark.set","book":7,"block":"a1.b1"`)
+	if n := len(s.Bookmarks); n > 2 || len(s.Marks) != 0 {
+		t.Errorf("odd: %+v", s.Bookmarks)
+	}
+}

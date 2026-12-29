@@ -38,6 +38,7 @@
     let any = false;
     rows.forEach((r) => {
       const on = (!line || r.dataset.n === String(line)) &&
+        !(picking && r.dataset.n === "0") && // a bookmark is not sent
         (!book || r.dataset.book === book) &&
         words.every((w) => hay.get(r).includes(w));
       (r.closest("li") || r).hidden = !on;
@@ -134,6 +135,7 @@
     picking = !picking;
     picks.clear();
     noNotes();
+    filter();
     show();
   });
   withNotes.addEventListener("click", () => {

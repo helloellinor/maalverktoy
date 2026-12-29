@@ -93,8 +93,12 @@
 {{- .URL}}"{{end}}
 
 {{define "markwords"}}<span class="quoted"{{with .Lang}} lang="{{.}}"{{end}}>
-{{- /**/ -}}<span class="words pencil-{{.N}}">{{.Quoted}}</span>
+{{- /**/ -}}{{if .Bookmark}}{{template "bookmark-sign"}}<span class="words">
+{{- else}}<span class="words pencil-{{.N}}">{{end}}{{.Quoted}}</span>
 {{- if .Card}}<i class="card-sign"></i>{{end}}</span>{{end}}
+
+{{define "bookmark-sign"}}<i class="bookmark-sign" role="img"
+  aria-label="Bokmerke"></i>{{end}}
 
 {{define "marktools"}}
 <div class="mark-tools">

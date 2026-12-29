@@ -282,3 +282,38 @@ button.note-slip { transition: translate 0.2s, box-shadow 0.2s; }
 .passagecard .val:has(.feil) .svarval.rett {
   --eigen: var(--stjerne); color: inherit;
 }
+
+/* -- Bokmerki ------------------------------------------------------- */
+/* Ei raud remsa i den høgre margen, som stikk --out ut or arket. Ho hev
+   ingen «top», so ho stend ved lina si. */
+.bookmark, .bookmark-sign {
+  background: linear-gradient(#8E2E1E, #C44E36 45%, #8E2E1E);
+  clip-path: polygon(0 0, 100% 0, 82% 50%, 100% 100%, 0 100%);
+}
+.bookmark {
+  --out: 8px;
+  position: absolute; z-index: 3; width: 46px; height: 17px; min-height: 0;
+  padding: 0; margin-block: 0.36em 0; border: 0; border-radius: 0;
+  cursor: pointer; touch-action: manipulation;
+}
+.bookmark:focus-visible { outline: 0; clip-path: none; }
+.bookmark-sign {
+  display: inline-block; flex: none; width: 26px; height: 12px;
+  margin-right: 10px;
+}
+.mark-rows .beginning {
+  display: flex; align-items: center; justify-content: flex-start;
+}
+.beginning .quoted {
+  min-width: 0; overflow: hidden; white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.rail b {
+  position: absolute; inset-block: -3px 0; width: 5px; margin-left: -2px;
+  background: #F0674C; border-radius: 1px 1px 0 0;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.35);
+}
+@media (max-width: 700px) {
+  .bookmark { --out: 6px; width: 25px; height: 15px; }
+}
+@media print { .bookmark { display: none; } }

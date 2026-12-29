@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"slices"
 	"sort"
+	"strconv"
 	"strings"
 	"unicode"
 	"unicode/utf16"
@@ -32,9 +33,42 @@ type mark struct {
 	Loose bool   `json:"loose,omitempty"`
 }
 
+// bookmark er eit bokmerke slik sida fær det. Block og From er namnet paa
+// det, som i loggen; Here og Offset er der lina stend no.
+type bookmark struct {
+	Id     string  `json:"id"`
+	Part   int     `json:"part"` // fraa 0
+	Block  string  `json:"block"`
+	From   int     `json:"from"`
+	Here   string  `json:"here"`
+	Offset int     `json:"offset"`
+	Text   string  `json:"text"`
+	Share  float64 `json:"share"` // kor langt inn i boki, 0–1
+	Loose  bool    `json:"loose,omitempty"`
+}
+
+// bookmarkId er det same som i marks.js.
+func bookmarkId(s drill.Spot) string {
+	return "bookmark:" + s.Book + ":" + s.Block + ":" + strconv.Itoa(s.From)
+}
+
+// bookmarkOf er bokmerket som eit merke utan strek (N er 0), so det vert
+// leita upp i boki og sortert som dei andre.
+func bookmarkOf(e drill.Event) mark {
+	return mark{Id: bookmarkId(drill.Spot{Book: e.Book, Block: e.Block,
+		From: e.From}), Part: max(0, delNr(e.Part)), Block: e.Block,
+		From: e.From, Last: e.Block, To: e.From + bok.Lengd(e.Text),
+		Text: e.Text}
+}
+
+// Bookmark: merket er eit bokmerke.
+func (m mark) Bookmark() bool { return m.N == 0 }
+
 type marklist struct {
 	Parts []string `json:"parts"` // adressone til delane
 	Marks []mark   `json:"marks"`
+	// Bokmerki, i den rekkja dei stend.
+	Bookmarks []bookmark `json:"bookmarks"`
 	// Ordkorti i boki, og merket kvart av deim kom av (marks.js).
 	Cards map[string]string `json:"cards"`
 }
@@ -63,13 +97,46 @@ func markOf(m drill.Mark, card bool) mark {
 		Last: last, To: m.To, Text: m.Text, Note: m.Note, Card: card}
 }
 
-// marks er merki i ei bok, i den rekkja dei stend; nil utan bok.
+// marks er merki og bokmerki i ei bok, kvar for seg; nil utan bok.
 func (b *Bibliotek) marks(id string) *marklist {
-	boki, bk := b.model(id), b.anyBook(id)
-	if boki == nil || bk == nil {
+	l, set := b.marksInOrder(id)
+	if l == nil {
 		return nil
 	}
-	l := &marklist{[]string{}, []mark{}, map[string]string{}}
+	boki, bk := b.model(id), b.anyBook(id)
+	all := l.Marks
+	l.Marks = []mark{}
+	for _, m := range all {
+		if !m.Bookmark() {
+			l.Marks = append(l.Marks, m)
+			continue
+		}
+		s := set[m.Id]
+		k := bookmark{Id: m.Id, Part: m.Part, Block: s.Block,
+			From: s.From, Here: m.Block, Offset: m.From,
+			Text: m.Text, Loose: m.Loose}
+		if boki != nil && bk != nil && m.Part < len(boki.Delar) &&
+			m.Part < len(bk.Delar) {
+			k.Share = (float64(bk.ordFyre(m.Part)) +
+				float64(bk.Delar[m.Part].Ord)*
+					boki.Delar[m.Part].Before(m.Block)) /
+				float64(max(1, bk.Ord))
+		}
+		l.Bookmarks = append(l.Bookmarks, k)
+	}
+	return l
+}
+
+// marksInOrder er merki og bokmerki i ei bok um einannan, i den rekkja
+// dei stend, og kvar kvart bokmerke vart sett; nil utan bok.
+func (b *Bibliotek) marksInOrder(id string) (*marklist,
+	map[string]drill.Spot) {
+	boki, bk := b.model(id), b.anyBook(id)
+	if boki == nil || bk == nil {
+		return nil, nil
+	}
+	l := &marklist{[]string{}, []mark{}, []bookmark{}, map[string]string{}}
+	set := map[string]drill.Spot{}
 	for _, d := range bk.Delar {
 		l.Parts = append(l.Parts, d.Lenkja)
 	}
@@ -85,11 +152,24 @@ func (b *Bibliotek) marks(id string) *marklist {
 				l.Marks = append(l.Marks, markOf(m, card))
 			}
 		}
+		for spot, e := range s.Bookmarks {
+			if spot.Book == id {
+				m := bookmarkOf(e)
+				l.Marks, set[m.Id] = append(l.Marks, m), spot
+			}
+		}
 	})
 	f := finder{boki, map[int][]column{}}
 	order := map[string]int{}
 	for i := range l.Marks {
-		order[l.Marks[i].Id] = f.place(&l.Marks[i])
+		m := &l.Marks[i]
+		if part, block := f.blockAt(m.Block); m.Bookmark() &&
+			m.Text == "" && part >= 0 {
+			// Attmed eit bilete stend ingi ord.
+			m.Part, order[m.Id] = part, block
+			continue
+		}
+		order[m.Id] = f.place(m)
 	}
 	slices.SortFunc(l.Marks, func(x, y mark) int {
 		for _, d := range []int{x.Part - y.Part,
@@ -100,7 +180,7 @@ func (b *Bibliotek) marks(id string) *marklist {
 		}
 		return strings.Compare(x.Id, y.Id)
 	})
-	return l
+	return l, set
 }
 
 // ---- Leita upp ------------------------------------------------------

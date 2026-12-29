@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"math/rand"
 	"os/exec"
 	"slices"
@@ -359,5 +360,65 @@ func TestMarkStaysWhenTheBookIsCorrected(t *testing.T) {
 			t.Errorf("%q, %q to %q: %q, want %q", c.words, c.a, c.b,
 				got, c.want)
 		}
+	}
+}
+
+// Bokmerki kjem i den rekkja dei stend, og fylgjer lina naar boki er retta.
+func TestBookmarks(t *testing.T) {
+	x := newRig(t)
+	x.b.modell = modellar{"eiga": &bok.Bok{Id: "eiga", Maal: "nn",
+		Delar: []bok.Del{{Id: "a1", Tittel: "Ein", Blokker: []*bok.Blokk{
+			para("a1.b1", "Eit nytt ord fyrst. Katten søv no."),
+			para("a1.b2", "Hunden ventar paa trappa."),
+			{Slag: bok.Figure, Id: "a1.b3"}}}}}}
+	owner := x.in(ownerID, "Eigar", true)
+	set := func(seq int, block string, from int, text string) string {
+		return line("w-1a", seq, fmt.Sprintf(`"type":"bookmark.set",`+
+			`"book":"eiga","part":"a1","block":%q,"from":%d,"text":%q`,
+			block, from, text))
+	}
+	x.want(x.do("POST", "/api/v1/log", owner, events(
+		set(1, "a1.b3", 0, ""),
+		set(2, "a1.b2", 0, "Hunden ventar"),
+		set(3, "a1.b1", 0, "Katten søv no."),
+		set(4, "a1.b2", 7, "Rein ute av boki"),
+		set(5, "a1.b2", 14, "paa trappa."),
+		line("w-1a", 6, `"type":"bookmark.delete","book":"eiga",`+
+			`"block":"a1.b2","from":14`))), 200)
+
+	var l marklist
+	w := x.do("GET", "/marks/eiga", owner, "")
+	if err := json.Unmarshal(w.Body.Bytes(), &l); err != nil {
+		t.Fatal(err)
+	}
+	if len(l.Marks) != 0 || len(l.Bookmarks) != 4 {
+		t.Fatalf("%+v", l)
+	}
+	b := l.Bookmarks
+	if b[0].Block != "a1.b1" || b[0].From != 0 || b[0].Offset != 20 ||
+		b[0].Id != "bookmark:eiga:a1.b1:0" || b[0].Loose {
+		t.Errorf("moved with its line: %+v", b[0])
+	}
+	if b[1].Text != "Hunden ventar" || b[1].Loose || b[1].Share <= 0 ||
+		b[1].Share >= 1 {
+		t.Errorf("%+v", b[1])
+	}
+	if !b[2].Loose {
+		t.Errorf("the words are gone: %+v", b[2])
+	}
+	if b[3].Here != "a1.b3" || b[3].Loose {
+		t.Errorf("a picture: %+v", b[3])
+	}
+
+	s := x.do("GET", "/marks", owner, "").Body.String()
+	for _, want := range []string{`aria-label="Bokmerke"`,
+		`data-id="bookmark:eiga:a1.b1:0"`, "Hunden ventar</span>"} {
+		if !strings.Contains(s, want) {
+			t.Errorf("no %q in %s", want, s)
+		}
+	}
+	if s := x.do("GET", "/", owner, "").Body.String(); !strings.Contains(s,
+		`href="/bibliotek/marks"`) {
+		t.Error("no way to the bookmarks")
 	}
 }
