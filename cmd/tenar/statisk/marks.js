@@ -76,11 +76,17 @@ function markBook(book, cardEvent) {
       marks = marks.map((m) => m.id === id ? { ...m, ...more } : m);
     };
     if (e.type === "mark.set") {
+      // Ny strek utan slag paa eit merke som hev eitt: slaget fylgjer
+      // streken, og merket kjem i lista att.
+      const turned = !e.kind && old && old.kind && old.n !== e.n &&
+        KINDS[e.n];
       const m = { id: e.mark, n: e.n, part: parseInt(e.part.slice(1), 10) - 1,
         block: e.block, from: e.from || 0, last: e.last || e.block, to: e.to,
         text: e.text, note: old ? old.note : "",
-        kind: e.kind === "none" ? "" : e.kind || old && old.kind || "",
-        done: e.done === undefined ? !!old && !!old.done : e.done };
+        kind: e.kind === "none" ? ""
+          : e.kind || turned || old && old.kind || "",
+        done: e.done === undefined ? !turned && !!old && !!old.done
+          : e.done };
       m.card = cards.has(cardId(m)) || !!old && old.card;
       if (old) put(e.mark, m);
       else marks = marks.concat(m);

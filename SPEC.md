@@ -918,12 +918,15 @@ only; the names shown are in `cmd/tenar/markkinds.go`.
 `done` is true when the reader has taken the mark off the list of its kind
 («Retta», «Skjønar»), and false when it is put back. The mark itself stays.
 
-- A `mark.set` without `kind`, or without `done`, changes neither: the mark
-  keeps the last one it was given, also when `n` is new, and also when it
-  was deleted in between. A device that does not know the fields loses
-  nothing.
-- A mark that was never given a `kind` is from before there were kinds. It
-  keeps its line, its note and its yellow slip. Only the reader sorts it.
+- A `mark.set` without `kind`, or without `done`, and with the `n` the mark
+  had, changes neither: the mark keeps the last ones, also when it was
+  deleted in between. A device that does not know the fields loses nothing.
+- When `kind` is missing and `n` is another of the four lines, a mark with
+  one of the four kinds gets the kind of the new line. It is then on the
+  list again (`done` false), unless the event has `done`.
+- A mark that was never given a `kind`, or has `none`, is from before there
+  were kinds. It keeps its note and its yellow slip, and stays unsorted
+  whatever its line is. Only the reader sorts it.
 - A device that knows the fields writes the `kind` of the line when the
   reader draws or changes one, and `"done":false` if the mark was done.
   Undoing the first `kind` of an old mark writes `none`.

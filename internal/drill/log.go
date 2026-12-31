@@ -69,6 +69,9 @@ const (
 	Unsorted   = "none"       // from before there were kinds
 )
 
+// lineKinds is the kind each line stands for, by the n of the mark.
+var lineKinds = map[int]string{1: Quote, 2: Typo, 3: Vocabulary, 4: Unclear}
+
 // Event is one line of the log. Dev and Seq name it: each device counts
 // its own events from 1, with no gaps.
 type Event struct {

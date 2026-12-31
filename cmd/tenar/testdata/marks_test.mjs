@@ -63,18 +63,25 @@ const tests = {
     assert.equal(book.find(m.id).kind, "");
     assert.equal(book.find(m.id).note, "ei note");
   },
-  "Ei hending utan slag held paa det merket hev"() {
+  "Ei hending utan slag held paa slaget, um streken er den same"() {
     const { book } = reader();
     const m = { ...mark(), n: 4, kind: "unclear", done: true }, old = mark();
     const set = (id, more) => ({ type: "mark.set", mark: id, book: "bok",
       part: "a1", block: "a1.b1", from: 0, to: 4, text: "Hest", ...more });
-    book.load({ marks: [m, old] }, [set(m.id, { n: 2 }),
+    const is = (id, ...want) => {
+      const now = book.find(id);
+      assert.deepEqual([now.n, now.kind, now.done], want);
+    };
+    book.load({ marks: [m, old] }, [set(m.id, { n: 4 }),
       set(old.id, { n: 3 })]);
-    const now = book.find(m.id);
-    assert.deepEqual([now.n, now.kind, now.done], [2, "unclear", true]);
-    assert.deepEqual([book.find(old.id).n, book.find(old.id).kind], [3, ""]);
-    book.replay(set(m.id, { n: 4, done: false }));
-    assert.equal(book.find(m.id).done, false);
+    is(m.id, 4, "unclear", true);
+    is(old.id, 3, "", false);
+    book.replay(set(m.id, { n: 2 })); // ny strek er nytt slag
+    is(m.id, 2, "typo", false);
+    book.replay(set(m.id, { n: 3, done: true }));
+    is(m.id, 3, "vocabulary", true);
+    book.replay(set(m.id, { n: 3, done: false }));
+    is(m.id, 3, "vocabulary", false);
   },
   "Eit merke som er teke or lista, kjem i lista att med ny strek"() {
     const { book } = reader();

@@ -51,7 +51,7 @@ type State struct {
 	// made is when each mark was first set. It outlives the mark: a mark
 	// that is deleted and brought back with undo is as old as it was.
 	made map[string]time.Time
-	// sorted is the last kind and done of each mark; it outlives the mark
+	// sorted is the last kind, done and line of each mark; it outlives the mark
 	// in the same way.
 	sorted    map[string]sorting
 	scheduler *fsrs.FSRS
@@ -60,6 +60,17 @@ type State struct {
 type sorting struct {
 	kind string
 	done *bool
+	n    int
+}
+
+// isSorted: the reader has given the mark a kind that is known here.
+func (s sorting) isSorted() bool {
+	for _, k := range lineKinds {
+		if s.kind == k {
+			return true
+		}
+	}
+	return false
 }
 
 // Spot is what names a bookmark: the place as it was when it was set.
@@ -123,15 +134,24 @@ func (s *State) Apply(e Event) {
 			if _, ok := s.made[e.Mark]; !ok {
 				s.made[e.Mark] = e.T
 			}
-			// The phone may write a mark.set without these two.
+			// The phone may write a mark.set without these two. The
+			// line says the kind, so a new line on a sorted mark is
+			// a new kind, and the mark is on its list again.
 			was := s.sorted[e.Mark]
 			if e.Kind == "" {
 				e.Kind = was.kind
+				line := lineKinds[e.N]
+				if e.N != was.n && line != "" && was.isSorted() {
+					e.Kind = line
+					if e.Done == nil && was.done != nil {
+						e.Done = new(bool)
+					}
+				}
 			}
 			if e.Done == nil {
 				e.Done = was.done
 			}
-			s.sorted[e.Mark] = sorting{e.Kind, e.Done}
+			s.sorted[e.Mark] = sorting{e.Kind, e.Done, e.N}
 			s.Marks[e.Mark] = Mark{e, s.Marks[e.Mark].Note,
 				s.made[e.Mark]}
 		}

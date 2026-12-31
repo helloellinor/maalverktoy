@@ -175,11 +175,12 @@ func TestMarksByKind(t *testing.T) {
 		}
 	}
 	// The phone changes marks without telling the kind.
-	set("m-old", 3, "")
-	set("m-u", 1, "")
+	set("m-t", 2, "") // done with, and the same line: still off the list
+	set("m-q", 2, "")
+	set("m-u", 1, "") // done with, and a new line: on a list again
 	set("m-red", 4, "")
-	want("the phone", "quote: m-old 3 Del m-q 1 Del\nvocabulary: m-v 3"+
-		"\nnone: m-red 4 Legg i Uklårt"+book)
+	want("the phone", "quote: m-old 1 Del m-u 1 Del\nvocabulary: m-v 3"+
+		"\ntypo: m-q 2 Retta\nnone: m-red 4 Legg i Uklårt"+book)
 }
 
 func TestDayName(t *testing.T) {
