@@ -36,7 +36,58 @@ function reader(old = {}) {
     } };
 }
 
+const kinds = (events) => events.map((e) => [e.type, e.n, e.kind, e.done]);
+
 const tests = {
+  "Streken segjer kva slag merket er, og Z set det gamle attende"() {
+    const { book } = reader(), m = mark();
+    assert.deepEqual(kinds(book.draw(null, m, 4)),
+      [["mark.set", 4, "unclear", undefined]]);
+    assert.deepEqual(kinds(book.draw(book.find(m.id), null, 1)),
+      [["mark.set", 1, "quote", undefined]]);
+    assert.deepEqual(kinds(book.back()),
+      [["mark.set", 4, "unclear", undefined]]);
+    assert.equal(book.find(m.id).kind, "unclear");
+  },
+  "Eit merke fraa fyrr fær slag berre naar lesaren gjev det eitt"() {
+    const { book } = reader(), m = mark();
+    book.load({ marks: [m] }, []);
+    assert.deepEqual(kinds(book.change([[m, { ...m, note: "ei note" }]])),
+      [["note.set", undefined, undefined, undefined]]);
+    const old = book.find(m.id);
+    assert.ok(!old.kind);
+    assert.deepEqual(kinds(book.draw(old, null, 3)),
+      [["mark.set", 3, "vocabulary", undefined]]);
+    assert.deepEqual(kinds(book.back()),
+      [["mark.set", 1, "none", undefined]]);
+    assert.equal(book.find(m.id).kind, "");
+    assert.equal(book.find(m.id).note, "ei note");
+  },
+  "Ei hending utan slag held paa det merket hev"() {
+    const { book } = reader();
+    const m = { ...mark(), n: 4, kind: "unclear", done: true }, old = mark();
+    const set = (id, more) => ({ type: "mark.set", mark: id, book: "bok",
+      part: "a1", block: "a1.b1", from: 0, to: 4, text: "Hest", ...more });
+    book.load({ marks: [m, old] }, [set(m.id, { n: 2 }),
+      set(old.id, { n: 3 })]);
+    const now = book.find(m.id);
+    assert.deepEqual([now.n, now.kind, now.done], [2, "unclear", true]);
+    assert.deepEqual([book.find(old.id).n, book.find(old.id).kind], [3, ""]);
+    book.replay(set(m.id, { n: 4, done: false }));
+    assert.equal(book.find(m.id).done, false);
+  },
+  "Eit merke som er teke or lista, kjem i lista att med ny strek"() {
+    const { book } = reader();
+    const m = { ...mark(), n: 4, kind: "unclear", done: true };
+    book.load({ marks: [m] }, []);
+    assert.deepEqual(kinds(book.draw(book.find(m.id), null, 2)),
+      [["mark.set", 2, "typo", false]]);
+    assert.deepEqual(kinds(book.back()),
+      [["mark.set", 4, "unclear", true]]);
+    book.change([[book.find(m.id), null]]);
+    assert.deepEqual(kinds(book.back()),
+      [["mark.set", 4, "unclear", true]]);
+  },
   "Eit bokmerke vert sett, teke burt og sett att med Z"() {
     const { book } = reader();
     const b = { part: 1, block: "a2.b3", from: 12, text: "Ho rekna" };

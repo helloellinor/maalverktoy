@@ -211,13 +211,32 @@ const (
 // ein stor fyrstebokstav i eit elles lite ord vert liten (det stod
 // fyrst i setningi).
 func rettOrd(ord string) string {
-	ord = strings.TrimSpace(strings.ReplaceAll(ord, "ſ", "s"))
+	ord = strings.Join(strings.Fields(strings.ReplaceAll(ord, "ſ", "s")),
+		" ")
 	r := []rune(ord)
 	if len(r) > 1 && unicode.IsUpper(r[0]) &&
 		strings.ToLower(string(r[1:])) == string(r[1:]) {
 		r[0] = unicode.ToLower(r[0])
 	}
 	return string(r)
+}
+
+// isExpression segjer um det er fleire ord. Eit uttrykk vert slege upp slik
+// det stend, og aldri som det siste ordet i det: «gikk i surr» er ikkje
+// «surr».
+func isExpression(ord string) bool { return strings.Contains(ord, " ") }
+
+// Empty er det lappen segjer naar ingi ordbok hev noko aa syna.
+func (s Ordside) Empty() string {
+	switch {
+	case s.Feil != "":
+		return s.Feil
+	case !isExpression(s.Ord) || len(s.Kjelder) > 0 || s.Pending > 0:
+		return "–"
+	case s.Late:
+		return "Ingen av ordbøkene som svarte, har dette uttrykket."
+	}
+	return "Ingen av ordbøkene har dette uttrykket."
 }
 
 // bokmaalslag gjev ordbøkene til ei bok paa eit maal. Danske bøker fær
@@ -306,7 +325,11 @@ func (b *Bibliotek) lookUp(ctx context.Context, ord, slag string,
 	var late atomic.Bool
 	ny := nyForm[strings.ToLower(ord)]
 	bylgjor := kandidatar(ord)
-	if slag == "ibsen" {
+	whole := isExpression(ord)
+	if whole {
+		bylgjor = bylgjor[:1]
+	}
+	if slag == "ibsen" && !whole {
 		lemmas, ok := b.danishLemmas(ctx, ord)
 		lemmas = withNewForm(lemmas, ord, ny)
 		if ok {
@@ -367,7 +390,7 @@ func (b *Bibliotek) lookUp(ctx context.Context, ord, slag string,
 	if quick && len(k) == 0 {
 		return side
 	}
-	if slag == "aasen" && !explainedNorwegian(k) {
+	if slag == "aasen" && !whole && !explainedNorwegian(k) {
 		// Aasen skriv sjølv paa dansk: «Omſtændighed» stend ikkje i
 		// ei norsk ordbok fyrr me veit kva det heiter der.
 		lemmas, _ := b.danishLemmas(ctx, ord)
@@ -383,7 +406,7 @@ func (b *Bibliotek) lookUp(ctx context.Context, ord, slag string,
 		k = bokmaalEntriesFirst(k)
 	}
 	side.Kjelder = ordna(k, kjeldeRekkje[slag])
-	if form != ord {
+	if form != ord && form != "" {
 		side.Form = form
 		if len(side.Kjede) == 0 && st.chain {
 			side.Kjede = b.kjede(ctx, form, kjedeMaal[slag],

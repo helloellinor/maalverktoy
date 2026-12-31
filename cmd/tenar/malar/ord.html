@@ -46,8 +46,7 @@
     <div class="plata">
       {{- if .Tyding}}{{.Tyding}}{{template "examples" .Examples}}
       <cite>{{.Kjelda}}{{if gt .Tal 1}} · 1 av {{.Tal}}{{end}}</cite>
-      {{- else if $.Feil}}{{$.Feil}}
-      {{- else}}–{{end}}
+      {{- else}}{{$.Empty}}{{end}}
     </div>
     <div class="steg">{{template "esker" .Steg}}</div>
   </div>

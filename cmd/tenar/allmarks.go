@@ -1,11 +1,12 @@
 package main
 
-// The marks and notes in all the books, on one page: by book, as they
-// stand there, or by the day they were made. The page filters, searches
+// The marks and notes in all the books, on one page: by kind, by book, as
+// they stand there, or by the day they were made. The page filters, searches
 // and picks in the browser (allmarks.js); what is picked is sent as
 // SPEC.md says, under Excerpts.
 
 import (
+	"encoding/json"
 	"net/http"
 	"regexp"
 	"slices"
@@ -42,6 +43,65 @@ type shownMark struct {
 	Link   string // to the block; "": the book is gone
 	URL    string // an article's own address
 	Made   time.Time
+
+	set *setMarkEvent // nil for a bookmark
+}
+
+// setMarkEvent is the mark.set of a mark as it stands in the log, so that
+// the page can write it again with another kind or done, and change
+// nothing else.
+type setMarkEvent struct {
+	Type  string `json:"type"`
+	Mark  string `json:"mark"`
+	Book  string `json:"book"`
+	Part  string `json:"part"`
+	Block string `json:"block"`
+	From  int    `json:"from,omitempty"`
+	Last  string `json:"last,omitempty"`
+	To    int    `json:"to"`
+	N     int    `json:"n"`
+	Text  string `json:"text"`
+}
+
+func setMarkOf(m drill.Mark) *setMarkEvent {
+	part := m.Part
+	if part == "" {
+		part = "a1"
+	}
+	return &setMarkEvent{drill.MarkSet, m.Mark, m.Book, part, m.Block,
+		m.From, m.Last, m.To, m.N, m.Text}
+}
+
+// markButton is what the reader can do with a mark in its list. Kind and
+// Done are what is written; a button without Kind shares the words.
+type markButton struct {
+	Name string
+	Kind string
+	Done bool
+	Set  string // the event to write again, as JSON
+}
+
+// Button is nil when there is nothing to do.
+func (m shownMark) Button() (*markButton, error) {
+	if m.set == nil {
+		return nil, nil
+	}
+	b := &markButton{}
+	k := kindOf(m.Kind)
+	switch {
+	case k == nil:
+		k = kindOfLine(m.N)
+		b.Name, b.Kind = "Legg i "+k.Name, k.Kind
+	case k.Kind == drill.Quote:
+		return &markButton{Name: "Del"}, nil
+	case k.Settle == "":
+		return nil, nil
+	default:
+		b.Name, b.Kind, b.Done = k.Settle, k.Kind, true
+	}
+	set, err := json.Marshal(m.set)
+	b.Set = string(set)
+	return b, err
 }
 
 // Quoted is the words, with the round s.
@@ -78,9 +138,10 @@ func (b *Bibliotek) hasMarks() (any bool) {
 func (b *Bibliotek) allMarks() []shownMark {
 	made, newest := map[string]time.Time{}, map[string]time.Time{}
 	gone := map[string][]mark{}
+	sets := map[string]*setMarkEvent{}
 	b.kort.Look(func(s *drill.State) {
 		for id, m := range s.Marks {
-			made[id] = m.Made
+			made[id], sets[id] = m.Made, setMarkOf(m)
 			if m.Made.After(newest[m.Book]) {
 				newest[m.Book] = m.Made
 			}
@@ -133,6 +194,9 @@ func (b *Bibliotek) allMarks() []shownMark {
 			all = append(all, shownMark{mark: m, Book: id,
 				Made: made[m.Id]})
 		}
+	}
+	for i := range all {
+		all[i].set = sets[all[i].Id]
 	}
 	return all
 }
@@ -243,22 +307,56 @@ func numberAt(d *bok.Del, block, offset int) string {
 
 // ---- The page --------------------------------------------------------
 
-// markGroup is a book, or a day.
+// markGroup is a kind, a book, or a day.
 type markGroup struct {
 	Name, By string
 	Book     string
 	Lang     string
+	Kind     string // in the list by kind; the page filters by it
+	N        int    // the line of the kind, or 0
 	Marks    []shownMark
 }
 
 type allMarksPage struct {
-	Days   bool // by day, and not by book
+	Kinds  bool // by kind: the first view
+	Days   bool // by day; neither: by book
+	Titles bool // more than one book, so each mark says which
 	Groups []markGroup
 	Books  []markGroup // for the column beside the list
 	Count  int
 	Home   []*hyllebok
 	Due    int
 	Owner  bool // sees every page that is out, and whose it is
+}
+
+// byKind has the kinds in their order, then the marks from before, and
+// last the bookmarks. A mark the reader is done with is left out here; it
+// is still in the book and in the two other views.
+func byKind(all []shownMark) []markGroup {
+	gg := make([]markGroup, 0, len(markKinds)+2)
+	for _, k := range markKinds {
+		gg = append(gg, markGroup{Name: k.Name, Kind: k.Kind, N: k.N})
+	}
+	gg = append(gg, markGroup{Name: unsortedName, Kind: drill.Unsorted},
+		markGroup{Name: "Bokmerke", Kind: "bookmark"})
+	for _, m := range all {
+		kind := m.Kind
+		switch {
+		case m.Bookmark():
+			kind = "bookmark"
+		case kind == "":
+			kind = drill.Unsorted
+		case m.Done:
+			continue
+		}
+		i := slices.IndexFunc(gg, func(g markGroup) bool {
+			return g.Kind == kind
+		})
+		gg[i].Marks = append(gg[i].Marks, m)
+	}
+	return slices.DeleteFunc(gg, func(g markGroup) bool {
+		return len(g.Marks) == 0
+	})
 }
 
 func byBook(all []shownMark) []markGroup {
@@ -323,12 +421,20 @@ func (b *Bibliotek) allMarksRoutes(mux *http.ServeMux,
 	mux.HandleFunc("GET /marks", func(w http.ResponseWriter,
 		r *http.Request) {
 		all := b.allMarks()
-		p := allMarksPage{Days: r.FormValue("view") == "days",
-			Books: byBook(all), Count: len(all),
+		p := allMarksPage{Books: byBook(all), Count: len(all),
 			Home: b.homeSpines(), Due: b.kort.forfalne(),
 			Owner: b.isOwner()}
-		if p.Groups = p.Books; p.Days {
-			p.Groups = byDay(all, lesartid(r))
+		p.Titles = len(p.Books) > 1
+		switch r.FormValue("view") {
+		case "days":
+			p.Days, p.Groups = true, byDay(all, lesartid(r))
+		case "books":
+			p.Groups = p.Books
+		default:
+			p.Kinds, p.Groups, p.Count = true, byKind(all), 0
+			for _, g := range p.Groups {
+				p.Count += len(g.Marks)
+			}
 		}
 		show(w, "allmarks.html", p)
 	})

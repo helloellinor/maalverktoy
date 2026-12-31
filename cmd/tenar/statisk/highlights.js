@@ -28,6 +28,11 @@
   if (!line || !window.CSS || !CSS.highlights || !window.Highlight) return;
 
   const base = document.querySelector('meta[name="grunn"]').content;
+  // Namni paa slagi stend berre i markkinds.go. Ei gøymd sida kann vera
+  // eldre enn dei.
+  const NAMES = new Map(JSON.parse((document.querySelector(
+    'meta[name="mark-kinds"]') || { content: "[]" }).content)
+    .map((k) => [k.kind, k.name]));
   const BOOK = line.dataset.bok;
   const KINDS = [1, 2, 3, 4];
   const LONGEST = 3000;   // teikn i eitt merke; ei hending hev 16 kB
@@ -51,8 +56,9 @@
 
   let loaded = false;   // tenaren hev svara, eller er ikkje aa naa
 
-  const column = noteColumn(firstLine, light);
+  const column = noteColumn(firstLine, light, (k) => NAMES.get(k) || "");
   const ledger = markBook(BOOK, cardEvent);
+  const lineName = (n) => NAMES.get(ledger.kindOf(n)) || WORDS.mark + " " + n;
   const { find, cardId, isWord, sameSpot } = ledger;
   const marks = ledger.all; // alle merki i boki
 
@@ -438,7 +444,9 @@
     if (!r.at[i]) return;
     const s = sign("button", "note-dot", m);
     s.type = "button";
-    s.setAttribute("aria-label", WORDS.note);
+    const name = NAMES.get(m.kind);
+    if (name) s.dataset.kind = m.kind;
+    s.setAttribute("aria-label", WORDS.note + (name ? ": " + name : ""));
     el.classList.add("has-note");
     // Etter det fyrste ordet: fyre det kunde han hamna paa lina yver.
     insert(r.at[LETTER.test(r.text[i]) ? wordEdge(r, i, 1) : i], true, s);
@@ -532,8 +540,12 @@
     document.querySelectorAll(".rift .note-slip").forEach((s) => {
       const m = find(s.dataset.mark), t = s.querySelector(".note-text");
       if (!t) return; // ein skriv paa han
-      if (m && m.note) t.textContent = m.note;
-      else s.remove();
+      if (m && m.note) {
+        t.textContent = m.note;
+        column.dress(s, m);
+      } else {
+        s.remove();
+      }
     });
   }
 
@@ -733,8 +745,27 @@
 
   function make(c, n) {
     return { id: newId(), n, part, block: c.block, from: c.from,
-      last: c.last, to: c.to, text: c.text, note: "", card: false };
+      last: c.last, to: c.to, text: c.text, note: "", card: false,
+      kind: ledger.kindOf(n), done: false };
   }
+
+  // explain slær upp det merkte som eitt uttrykk, naar lesaren hev sagt at
+  // det er uklaart. Eit langt stykke finst ikkje i noko ordbok.
+  function explain(id) {
+    const m = find(id), b = m && (drawn.get(id) || []).filter((b) => !b.copy);
+    if (m && m.kind === "unclear" && b.length === 1 && window.lookUpWords) {
+      window.lookUpWords(b[0].range, m.text);
+    }
+  }
+
+  // unclearAt er det uklaare merket under musa, so eit trykk paa det slær
+  // upp heile uttrykket att (bibliotek.js).
+  window.unclearAt = (e) => {
+    const m = find(markAt(e)), all = m && drawn.get(m.id) || [];
+    const b = all.find((b) => b.el.contains(e.target));
+    return b && m.kind === "unclear" && m.block === m.last
+      ? { range: b.range, text: m.text } : null;
+  };
 
   function hide() {
     pill.hidden = true;
@@ -787,6 +818,7 @@
       const m = on || make(c, n), events = ledger.draw(on, m, n);
       done(find(m.id));
       send(events);
+      explain(m.id);
       if (!on && press && press.touch && isWord(m)) wait(m);
       return true;
     }
@@ -837,7 +869,7 @@
   function wait(m) {
     waiting = m.id;
     pencil.className = "knapp waiting-pencil n" + m.n;
-    pencil.setAttribute("aria-label", WORDS.mark + " " + m.n);
+    pencil.setAttribute("aria-label", lineName(m.n));
     pencil.innerHTML = swatch(m.n);
     pencil.hidden = false;
   }
@@ -873,9 +905,10 @@
     rest();
     if (sameSpot(m, c)) return;
     // Eit nytt merke, for kortet til ordet høyrer ikkje til det lange.
-    const long = { ...make(c, m.n), note: m.note };
+    const long = { ...make(c, m.n), kind: m.kind, note: m.note };
     fresh = long.id;
     send(ledger.change([[m, null], [null, long]]));
+    explain(long.id);
   }
 
   // ---- Knappane -------------------------------------------------------
@@ -907,7 +940,7 @@
     pill.classList.remove("writing");
     pill.classList.toggle("menu", menu);
     pill.innerHTML = '<span class="byte">' + KINDS.map((k) =>
-      button(String(k), WORDS.mark + " " + k, swatch(k), !!m && m.n === k))
+      button(String(k), lineName(k), swatch(k), !!m && m.n === k))
       .join("") + '</span><span class="byte">' + word("n", WORDS.note) +
       word("k", WORDS.card, !!m && m.card) +
       (m || menu && held && touching(held).length
@@ -1026,7 +1059,7 @@
     const note = t.value.trim().slice(0, LONGEST);
     // I rifta stend lappen; spalta legg sin eigen paa nytt.
     if (t.closest(".rift")) {
-      const s = column.slip({ id, note }, "div");
+      const s = column.slip({ ...m, id, note }, "div");
       t.closest(".note-slip").replaceWith(s);
     }
     if (save && m && note !== m.note) {

@@ -57,6 +57,64 @@ func TestMarks(t *testing.T) {
 	}
 }
 
+// A phone that does not know kind and done leaves them out when it changes
+// a mark. The mark keeps the ones it has, and one from before there were
+// kinds gets none.
+func TestMarkKinds(t *testing.T) {
+	s, seq := NewState(), 0
+	do := func(rest string) {
+		t.Helper()
+		seq++
+		e, err := ParseEvent([]byte(markLine(seq, rest)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		s.Apply(e)
+	}
+	set := func(id string, n int, rest string) {
+		t.Helper()
+		do(fmt.Sprintf(`"type":"mark.set","mark":%q,"book":"x",`+
+			`"block":"a1.b2","to":5,"text":"stend","n":%d%s`,
+			id, n, rest))
+	}
+	want := func(when, id, kind string, n int, off bool) {
+		t.Helper()
+		if m := s.Marks[id]; m.Kind != kind || m.N != n ||
+			m.Off() != off || m.Text != "stend" {
+			t.Errorf("%s: %+v, done %v", when, m, m.Off())
+		}
+	}
+	set("m-1", 4, `,"kind":"unclear"`)
+	set("m-old", 1, "")
+	do(`"type":"note.set","mark":"m-old","text":"ei note"`)
+	want("new", "m-1", Unclear, 4, false)
+	want("from before", "m-old", "", 1, false)
+
+	set("m-1", 4, `,"kind":"unclear","done":true`)
+	want("off the list", "m-1", Unclear, 4, true)
+	set("m-1", 4, "")
+	want("changed on the phone", "m-1", Unclear, 4, true)
+	set("m-1", 2, "")
+	want("another line on the phone", "m-1", Unclear, 2, true)
+	do(`"type":"mark.delete","mark":"m-1"`)
+	set("m-1", 4, "")
+	want("deleted and undone on the phone", "m-1", Unclear, 4, true)
+	set("m-1", 4, `,"done":false`)
+	want("on the list again", "m-1", Unclear, 4, false)
+	set("m-1", 4, `,"kind":7,"done":"ja"`)
+	want("odd values", "m-1", Unclear, 4, false)
+
+	set("m-old", 3, "")
+	want("an old one with another line", "m-old", "", 3, false)
+	if n := s.Marks["m-old"].Note; n != "ei note" {
+		t.Errorf("the note is %q", n)
+	}
+	set("m-old", 3, `,"kind":"vocabulary"`)
+	want("sorted by the reader", "m-old", Vocabulary, 3, false)
+	set("m-old", 3, `,"kind":"none"`)
+	want("and that undone", "m-old", Unsorted, 3, false)
+}
+
 // Marks were stored before there was a format for them. Such a line must
 // never close the log, whatever is in it.
 func TestOddMarksAreKept(t *testing.T) {

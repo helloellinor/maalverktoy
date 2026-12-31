@@ -91,7 +91,7 @@
   content: ""; position: absolute; inset: -14px -4px -14px -14px;
 }
 
-/* -- Notane: gule lappar --------------------------------------------- */
+/* -- Notane: lappar --------------------------------------------- */
 :root {
   --stick: #F8E694; --stick-ink: #3A2A10; --stick-edge: #A87E1E;
   --strip: #F3D25C; --lit: rgb(242 193 78 / 0.55);
@@ -113,6 +113,50 @@
 }
 :root[data-theme="light"] { --stick: #F8E694; --strip: #F3D25C; }
 :root[data-theme="ivory"] { --stick: #F3DD8B; --strip: #EFCB55; }
+
+/* Kvart slag hev sin eigen farge; gult er sitat, og merki fraa fyrr.
+   Same tri listone som yver. */
+:root {
+  --stick-2: #F6CBBE; --stick-3: #D3E5BA; --stick-4: #C9DAF1;
+  --strip-2: #E88672; --strip-3: #8DBB78; --strip-4: #86AEE2;
+}
+:root[data-theme="ivory"] {
+  --stick-2: #F1C3B3; --stick-3: #CBDDAF; --stick-4: #C1D3E9;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --stick-2: #6E3D33; --stick-3: #405A34; --stick-4: #35506F;
+    --strip-2: #B25F4E; --strip-3: #6F9A5C; --strip-4: #5F88BA;
+  }
+}
+:root[data-theme="dark"] {
+  --stick-2: #6E3D33; --stick-3: #405A34; --stick-4: #35506F;
+  --strip-2: #B25F4E; --strip-3: #6F9A5C; --strip-4: #5F88BA;
+}
+:root:is([data-theme="light"], [data-theme="ivory"]) {
+  --strip-2: #E88672; --strip-3: #8DBB78; --strip-4: #86AEE2;
+}
+:root[data-theme="light"] {
+  --stick-2: #F6CBBE; --stick-3: #D3E5BA; --stick-4: #C9DAF1;
+}
+:root[data-theme="ivory"] {
+  --stick-2: #F1C3B3; --stick-3: #CBDDAF; --stick-4: #C1D3E9;
+}
+[data-kind="quote"] { --stick-edge: var(--pencil-1); }
+[data-kind="typo"] {
+  --stick: var(--stick-2); --strip: var(--strip-2);
+  --stick-edge: var(--pencil-2);
+}
+[data-kind="vocabulary"] {
+  --stick: var(--stick-3); --strip: var(--strip-3);
+  --stick-edge: var(--pencil-3);
+}
+[data-kind="unclear"] {
+  --stick: var(--stick-4); --strip: var(--strip-4);
+  --stick-edge: var(--pencil-4);
+}
+.note-dot[data-kind] { background: var(--strip); }
+
 ::highlight(linked) { background-color: var(--lit); }
 
 .note-slip {
@@ -128,6 +172,11 @@
 .note-slip b { display: block; font-weight: 600; }
 .note-text, .note-slip textarea { font-style: italic; }
 .note-text { display: block; white-space: pre-line; }
+/* Namnet paa slaget stend til høgre paa den siste lina i noti, eller paa
+   si eigi naar det ikkje er rom. */
+.note-slip[data-kind] { display: flow-root; }
+.note-slip[data-kind] .note-text { display: inline; }
+.slip-kind { float: right; margin-left: 1rem; font-weight: 600; }
 .note-slip textarea {
   display: block; width: 100%; padding: 0; border: 0; border-radius: 0;
   resize: none; overflow: hidden; outline: 0; background: none;
@@ -186,6 +235,20 @@ button.note-slip { transition: translate 0.2s, box-shadow 0.2s; }
 .note-strip .rim { stroke: var(--stick-edge); stroke-width: 6.5; }
 .note-strip .body { stroke: var(--strip); stroke-width: 5; }
 .note-strip .thread { stroke: var(--stick-edge); stroke-width: 1.5; }
+/* Snori hev same formi som streken: bylgja, perlor eller tvo jamsides. */
+.note-strip:is([data-kind="typo"], [data-kind="unclear"])
+  :is(.rim, .body) { stroke-linecap: round; }
+.note-strip[data-kind="typo"] .rim { stroke-width: 5; }
+.note-strip[data-kind="typo"] .body { stroke-width: 3.4; }
+.note-strip[data-kind="unclear"] .rim { stroke-width: 4.2; }
+.note-strip[data-kind="unclear"] .body { stroke-width: 2.8; }
+.note-strip[data-kind="vocabulary"] :is(.rim, .body) {
+  stroke-linecap: round; stroke-dasharray: 0 11; stroke-dashoffset: 0;
+  opacity: 0; transition: opacity 0.4s;
+}
+.note-strip[data-kind="vocabulary"].there :is(.rim, .body) { opacity: 1; }
+.note-strip[data-kind="vocabulary"] .rim { stroke-width: 8; }
+.note-strip[data-kind="vocabulary"] .body { stroke-width: 6; }
 
 /* I rifta ligg lappen paa teppet, og krossen stend attmed. */
 .rift .note-slip { width: auto; margin-right: 3.4rem; max-width: 30rem; }

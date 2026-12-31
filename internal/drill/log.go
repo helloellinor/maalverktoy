@@ -59,6 +59,16 @@ const (
 
 var kinds = []string{Word, Line, Sound, Rhyme, Aloud, Passage}
 
+// The kinds of marks: what the reader says the words are. These are in
+// the log for good; the names on the page are in cmd/tenar/markkinds.go.
+const (
+	Quote      = "quote"      // to be quoted
+	Typo       = "typo"       // spelled wrong
+	Vocabulary = "vocabulary" // a word to have and use
+	Unclear    = "unclear"    // not understood
+	Unsorted   = "none"       // from before there were kinds
+)
+
 // Event is one line of the log. Dev and Seq name it: each device counts
 // its own events from 1, with no gaps.
 type Event struct {
@@ -96,6 +106,11 @@ type Event struct {
 	From int    `json:"from,omitempty"`
 	Last string `json:"last,omitempty"`
 	To   int    `json:"to,omitempty"`
+
+	// mark.set: Kind says what the words are (Quote and the others), and
+	// Done takes the mark off its list. One that is left out changes
+	// nothing.
+	Done *bool `json:"done,omitempty"`
 
 	raw json.RawMessage // the line as it came
 }

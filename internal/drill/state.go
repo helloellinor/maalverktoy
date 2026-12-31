@@ -50,8 +50,16 @@ type State struct {
 
 	// made is when each mark was first set. It outlives the mark: a mark
 	// that is deleted and brought back with undo is as old as it was.
-	made      map[string]time.Time
+	made map[string]time.Time
+	// sorted is the last kind and done of each mark; it outlives the mark
+	// in the same way.
+	sorted    map[string]sorting
 	scheduler *fsrs.FSRS
+}
+
+type sorting struct {
+	kind string
+	done *bool
 }
 
 // Spot is what names a bookmark: the place as it was when it was set.
@@ -68,6 +76,9 @@ type Mark struct {
 	Made time.Time // the first mark.set
 }
 
+// Off tells whether the reader has taken the mark off its list.
+func (m Mark) Off() bool { return m.Done != nil && *m.Done }
+
 // NewState is the state of an empty log.
 func NewState() *State {
 	return &State{Info: map[string]Event{},
@@ -78,6 +89,7 @@ func NewState() *State {
 		Read:      map[string]time.Time{},
 		Bookmarks: map[Spot]Event{},
 		made:      map[string]time.Time{},
+		sorted:    map[string]sorting{},
 		scheduler: fsrs.NewFSRS(fsrs.DefaultParam())}
 }
 
@@ -111,6 +123,15 @@ func (s *State) Apply(e Event) {
 			if _, ok := s.made[e.Mark]; !ok {
 				s.made[e.Mark] = e.T
 			}
+			// The phone may write a mark.set without these two.
+			was := s.sorted[e.Mark]
+			if e.Kind == "" {
+				e.Kind = was.kind
+			}
+			if e.Done == nil {
+				e.Done = was.done
+			}
+			s.sorted[e.Mark] = sorting{e.Kind, e.Done}
 			s.Marks[e.Mark] = Mark{e, s.Marks[e.Mark].Note,
 				s.made[e.Mark]}
 		}

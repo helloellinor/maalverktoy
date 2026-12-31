@@ -191,6 +191,31 @@
     return funne ? funne.range : null;
   };
 
+  // expression er teksten til eit merke som eitt uppslag, utan teikni i
+  // endane, eller "" naar han er for lang til aa vera eit uttrykk.
+  var LONGEST = 8; // ord
+  function expression(text) {
+    var t = text.replace(/\s+/g, " ")
+      .replace(/^[^\p{L}]+|[^\p{L}\p{M}]+$/gu, "");
+    return t.split(" ").length > LONGEST ? "" : t;
+  }
+
+  // lookUpWords opnar kortet til dei merkte ordi (highlights.js).
+  window.lookUpWords = function (range, text) {
+    var n = range.startContainer, ord = expression(text);
+    var flate = tekstflate(n.nodeType === 1 ? n : n.parentElement);
+    if (flate && ord) trykkOrd(null, flate, { ord: ord, range: range });
+  };
+
+  // pressed er det eit trykk slær upp: eit uklaart uttrykk heilt, og elles
+  // ordet under fingeren.
+  function pressed(e, flate) {
+    var m = window.unclearAt && window.unclearAt(e);
+    var ord = m && expression(m.text);
+    return ord && / /.test(ord) ? { ord: ord, range: m.range }
+      : under(flate, e.clientX, e.clientY);
+  }
+
   // ordstad er staden til ordet: blokki, og kor mange gonger same forma
   // kjem fyrr i henne. Teksten sjølv vert aldri send.
   var ORD = /[\p{L}ſ]+(?:[-'’][\p{L}ſ]+)*/gu; // som reOrd i kort.go
@@ -482,9 +507,11 @@
     if (other) del = other.dataset.page - 1;
     var ord = funne.ord, maal = maalVed(flate), bok = bokVed(flate);
     var stad = ordstad(flate, funne);
+    // Eit ordkort gøymer eitt ord; av eit uttrykk vert det ikkje noko.
     var r = opna({ range: funne.range }, RiftCard.start(ord,
-      '<button type="button" class="kortknapp" data-kort="ord">' +
-      "Lag kort</button>" +
+      (/ /.test(ord) ? "" :
+        '<button type="button" class="kortknapp" data-kort="ord">' +
+        "Lag kort</button>") +
       (nr ? '<button type="button" class="kortknapp" ' +
         'data-kort="replikk">Kort av replikken</button>' : "") +
       (window.Saman && Saman.narrow() ? '<button type="button" ' +
@@ -622,7 +649,7 @@
     var vald = window.getSelection();
     if (vald && !vald.isCollapsed) return;
     if (flate) {
-      var funne = under(flate, e.clientX, e.clientY);
+      var funne = pressed(e, flate);
       if (funne) {
         (funne.full ? trykkForkorting : trykkOrd)(e, flate, funne);
         return;
@@ -638,7 +665,7 @@
         e.target.closest(".rift, a, button")) return;
     var flate = tekstflate(e.target);
     if (!flate) return;
-    var funne = under(flate, e.clientX, e.clientY);
+    var funne = pressed(e, flate);
     if (!funne || funne.full) return;
     var maal = maalVed(flate), bok = bokVed(flate);
     tekstAv(ordAdr(funne.ord, maal, ordstad(flate, funne), bok))

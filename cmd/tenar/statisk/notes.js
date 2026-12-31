@@ -1,4 +1,4 @@
-// Notane: gule lappar i ei spalta til vinstre for boki, og ei remsa av
+// Notane: lappar i ei spalta til vinstre for boki, og ei remsa av
 // papir millom lina og lappen. highlights.js veit kva merke som hev
 // notar, og kvar i teksten dei stend; her er berre papiret.
 //
@@ -8,7 +8,9 @@
 // wordAt(id) er rektangelet kring den fyrste lina av merket, med edge, der
 // blokki byrjar til vinstre, eller null.
 // light(id) lyser upp ordet medan musa er paa lappen.
-function noteColumn(wordAt, light) {
+// nameOf(kind) er namnet paa slaget, eller "" for eit merke fraa fyrr.
+// Lappen og snori hev farge og form etter slaget.
+function noteColumn(wordAt, light, nameOf) {
   "use strict";
   const WIDE = 250;    // px spalta er, kor breidt vindauget so er
   const EDGE = 20;     // px millom boki og vindauget paa hi sida
@@ -60,7 +62,28 @@ function noteColumn(wordAt, light) {
     t.className = "note-text";
     t.textContent = m.note;
     s.append(t);
+    dress(s, m);
     return s;
+  }
+
+  // dress gjev lappen slaget: fargen, streken under ordet og namnet.
+  function dress(s, m) {
+    const name = nameOf(m.kind);
+    if (name) s.dataset.kind = m.kind;
+    else delete s.dataset.kind;
+    const b = s.querySelector("b");
+    if (b) b.className = name ? "pencil-" + m.n : "";
+    let k = s.querySelector(".slip-kind");
+    if (!name) {
+      if (k) k.remove();
+      return;
+    }
+    if (!k) {
+      k = document.createElement("span");
+      k.className = "slip-kind";
+      s.append(k);
+    }
+    if (k.textContent !== name) k.textContent = name;
   }
 
   // write byter teksten paa lappen med eit felt.
@@ -131,8 +154,9 @@ function noteColumn(wordAt, light) {
       let e = old.get(m.id);
       old.delete(m.id);
       const same = e && (writing === m.id || e.matches("button") &&
-        e.lastChild.textContent === m.note &&
+        e.querySelector(".note-text").textContent === m.note &&
         e.firstChild.textContent === shorten(m.text));
+      if (same) dress(e, m);
       if (!same) {
         const fresh = slip(m, writing === m.id ? "div" : "button", m.text,
           lang);
@@ -189,7 +213,8 @@ function noteColumn(wordAt, light) {
   // path er remsa fraa under lappen, ned eller upp i margen, og ein tunn
   // traad millom linone fram under ordet, so det ikkje ser ut som heile
   // lina er streka. Ligg lappen i rifta, gjeng remsa beint upp til ordet.
-  // Alt er rekna fraa hyrna av arket.
+  // Alt er rekna fraa hyrna av arket. Svaret er dei fire punkti i kurva,
+  // og traaden.
   function path() {
     const s = anySlip(tied), w = wordAt(tied);
     if (!s || !w) return null;
@@ -201,20 +226,50 @@ function noteColumn(wordAt, light) {
     const line = w.bottom - o.top - 1;
     const end = w.edge - o.left - 6;
     const word = Math.min(w.right, w.left + UNDERLINE) - o.left;
-    return ["M" + n(x) + " " + n(y) + "C" + n(x + 58) + " " + n(y) + " " +
-      n(Math.min(-8, x + 30)) + " " + n(line) + " " + n(end) + " " +
-      n(line), "M" + n(end) + " " + n(line) + "H" + n(word)];
+    return [[[x, y], [x + 58, y], [Math.min(-8, x + 30), line], [end, line]],
+      "M" + n(end) + " " + n(line) + "H" + n(word)];
   }
 
   const n = (k) => Math.round(k * 10) / 10;
+
+  // cords er snorene i remsa: ei bylgja for ein stavefeil, tvo jamsides
+  // for det som er uklaart, og elles kurva sjølv. Perlone er stilt i
+  // highlights.css.
+  const STEPS = 160, WAVE = 3.2, PACE = 3.4, TAPER = 20, APART = 3.6;
+  function cords(p, kind) {
+    const offset = { typo: [(t, all) => WAVE * Math.sin(t / PACE) *
+      Math.min(1, (all - t) / TAPER)],
+    unclear: [() => -APART, () => APART] }[kind];
+    if (!offset) {
+      return ["M" + p[0].map(n).join(" ") + "C" +
+        p.slice(1).flat().map(n).join(" ")];
+    }
+    const points = [];
+    let length = 0;
+    for (let i = 0; i <= STEPS; i++) {
+      const t = i / STEPS, u = 1 - t;
+      const at = (k) => u * u * u * p[0][k] + 3 * u * u * t * p[1][k] +
+        3 * u * t * t * p[2][k] + t * t * t * p[3][k];
+      const x = at(0), y = at(1), was = points[i - 1];
+      const dx = was ? x - was.x : 0, dy = was ? y - was.y : 0;
+      const step = Math.hypot(dx, dy);
+      length += step;
+      points.push({ x, y, length, nx: step ? -dy / step : 0,
+        ny: step ? dx / step : 0 });
+    }
+    points[0].nx = points[1].nx;
+    points[0].ny = points[1].ny;
+    return offset.map((f) => "M" + points.map((q) => {
+      const d = f(q.length, length);
+      return n(q.x + q.nx * d) + " " + n(q.y + q.ny * d);
+    }).join("L"));
+  }
   function upTo(w, r, o) {
     const to = (w.left + Math.min(w.right, w.left + 2 * UNDERLINE)) / 2;
     const from = Math.max(r.left + 18, Math.min(r.right - 18, to));
     const y = r.top - o.top, end = w.bottom - o.top - 1;
-    const mid = n((y + end) / 2);
-    return "M" + n(from - o.left) + " " + n(y) + "C" + n(from - o.left) +
-      " " + mid + " " + n(to - o.left) + " " + mid + " " +
-      n(to - o.left) + " " + n(end);
+    const mid = (y + end) / 2, a = from - o.left, z = to - o.left;
+    return [[a, y], [a, mid], [z, mid], [z, end]];
   }
 
   function lay() {
@@ -226,10 +281,20 @@ function noteColumn(wordAt, light) {
       return;
     }
     const d = path();
-    if (d) {
-      Array.from(strip.children).forEach((p) =>
-        p.setAttribute("d", d[+p.matches(".thread")]));
+    if (!d) return;
+    const kind = anySlip(tied).dataset.kind || "";
+    const all = [d[1], ...cords(d[0], kind).flatMap((c) => [c, c])];
+    if (strip.dataset.kind !== kind || strip.children.length !== all.length) {
+      strip.dataset.kind = kind;
+      strip.replaceChildren(...all.map((_, i) => {
+        const p = document.createElementNS(SVG, "path");
+        p.setAttribute("class", !i ? "thread" : i % 2 ? "rim" : "body");
+        // Perlone er mælte i px, og kjem fram som dei er.
+        if (!i || kind !== "vocabulary") p.setAttribute("pathLength", 1);
+        return p;
+      }));
     }
+    all.forEach((s, i) => strip.children[i].setAttribute("d", s));
   }
 
   // tie legg remsa fraa den enden ein trykte paa.
@@ -244,12 +309,6 @@ function noteColumn(wordAt, light) {
     strip.setAttribute("class", "note-strip" + (slipOf(id) ? "" : " up"));
     strip.setAttribute("aria-hidden", "true");
     strip.style.setProperty("--from", fromNote ? 1 : -1);
-    ["thread", "rim", "body"].forEach((c) => {
-      const p = document.createElementNS(SVG, "path");
-      p.setAttribute("class", c);
-      p.setAttribute("pathLength", 1);
-      strip.append(p);
-    });
     sheet.append(strip);
     lay();
     strip.getBoundingClientRect(); // so rørsla byrjar i den rette enden
@@ -299,6 +358,6 @@ function noteColumn(wordAt, light) {
   });
   panel.addEventListener("pointerleave", () => light(""));
 
-  return { show, tie, release, slip, write, clean, slipOf, lay,
+  return { show, tie, release, slip, dress, write, clean, slipOf, lay,
     tied: () => tied, open: () => rail.isConnected };
 }

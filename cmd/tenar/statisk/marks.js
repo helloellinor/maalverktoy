@@ -9,6 +9,8 @@
 function markBook(book, cardEvent) {
   "use strict";
   const WORD = /^[\p{L}ſ]+(?:[-'’][\p{L}ſ]+)*$/u; // som reOrd i kort.go
+  // Slagi i loggen, etter streken. Eit merke fraa fyrr hev «».
+  const KINDS = { 1: "quote", 2: "typo", 3: "vocabulary", 4: "unclear" };
 
   let marks = [];         // eit merke vert aldri endra, berre bytt
   let cards = new Map();  // ordkort -> merket det kom av, eller ""
@@ -46,10 +48,15 @@ function markBook(book, cardEvent) {
       event("mark.delete");
       return out;
     }
-    if (!was || was.n !== want.n || !sameSpot(was, want)) {
+    const had = was || {};
+    if (!was || was.n !== want.n || !sameSpot(was, want) ||
+      (had.kind || "") !== (want.kind || "") || !had.done !== !want.done) {
+      // Det som vantar i hendingi, held fram som det var i loggen.
+      const kind = want.kind || had.kind && "none";
       event("mark.set", { part: "a" + (m.part + 1), block: m.block,
         from: m.from, ...(m.last !== m.block && { last: m.last }), to: m.to,
-        n: m.n, text: m.text });
+        n: m.n, text: m.text, ...(kind && { kind }),
+        ...((want.done || had.done) && { done: !!want.done }) });
     }
     if ((was ? was.note : "") !== want.note) {
       event("note.set", { text: want.note });
@@ -71,7 +78,9 @@ function markBook(book, cardEvent) {
     if (e.type === "mark.set") {
       const m = { id: e.mark, n: e.n, part: parseInt(e.part.slice(1), 10) - 1,
         block: e.block, from: e.from || 0, last: e.last || e.block, to: e.to,
-        text: e.text, note: old ? old.note : "" };
+        text: e.text, note: old ? old.note : "",
+        kind: e.kind === "none" ? "" : e.kind || old && old.kind || "",
+        done: e.done === undefined ? !!old && !!old.done : e.done };
       m.card = cards.has(cardId(m)) || !!old && old.card;
       if (old) put(e.mark, m);
       else marks = marks.concat(m);
@@ -122,9 +131,11 @@ function markBook(book, cardEvent) {
   }
 
   // draw strekar merket on, eller det nye merket m, med blyant n; same
-  // blyanten ein gong til tek streken burt.
+  // blyanten ein gong til tek streken burt. Streken segjer kva slag det er.
   function draw(on, m, n) {
-    const want = !on ? { ...m, n } : on.n === n ? null : { ...on, n };
+    const now = { n, kind: KINDS[n], done: false };
+    const want = !on ? { ...m, ...now } : on.n === n ? null
+      : { ...on, ...now };
     const card = sawCard(on);
     const events = change([[on || null, want]]);
     saw = { id: want ? want.id : "", card };
@@ -171,6 +182,6 @@ function markBook(book, cardEvent) {
   }
 
   return { all: () => marks, bookmarks: () => bookmarks, bookmark, find, cardId, isWord, sameSpot, see, replay,
-    change, draw, card, carded, back, load };
+    change, draw, card, carded, back, load, kindOf: (n) => KINDS[n] };
 }
 if (typeof module === "object") module.exports = markBook;
