@@ -1,0 +1,58 @@
+{{/* «Gamle ord» (oldwords.go): one word at a time, and the drawer under
+     it. oldwords.js fills it in. */}}
+
+{{define "oldwords.html"}}<!doctype html>
+<html lang="nn">
+<head>
+{{template "hovud"}}
+<link rel="stylesheet" href="{{veg "/statisk/oldwords.css"}}">
+<title>{{oldWordsName}}</title>
+</head>
+<body class="hylle-sida oldwords">
+<nav class="hylletopp apparat">
+  <span class="vinstre">{{template "home" .Home}}</span>
+  <h1 class="her"><span class="namn aaleine">{{oldWordsName}}</span></h1>
+  <span class="hogre">{{template "kortlenkje" .Due}}</span>
+</nav>
+<main>
+  <div class="now">
+    <div class="card">
+      <div class="face">
+        <div class="word" id="word"></div>
+        <div class="under"><p class="mean" id="mean" lang="en"></p>
+          <p class="norse" id="norse"></p> <p class="from" id="from"></p></div>
+      </div>
+      <div class="acts"><button id="a"></button><button id="b"></button></div>
+    </div>
+    <div class="after"><span id="said" role="status"></span>
+      <button class="plain" id="undo" hidden>Angra</button>
+      <button class="plain" id="only">Berre ordet</button></div>
+  </div>
+  <section class="drawer" aria-labelledby="drawer-name">
+    <h2 id="drawer-name">Skuffa</h2>
+    <p class="count" id="count"></p>
+    <select id="theme" aria-label="Emne">
+      <option value="">Alle emne</option>
+      {{- range .Themes}}
+      <option>{{.}}</option>
+      {{- end}}
+    </select>
+    <div class="edges" id="edges"></div>
+  </section>
+</main>
+<dialog id="look" aria-labelledby="lword">
+  <div class="word" id="lword"></div>
+  <div class="under"><p class="mean" id="lmean" lang="en"></p>
+    <p class="norse" id="lnorse"></p> <p class="from" id="lfrom"></p></div>
+  <div class="acts"><button id="lkeep"></button>
+    <button id="lclose">Lat att</button></div>
+  <div class="after"><button class="plain" id="lonly">Berre ordet</button>
+    <span id="lsaid" role="status"></span></div>
+</dialog>
+<dialog id="alone" aria-labelledby="big"><p id="big"></p>
+  <button id="back">Attende</button></dialog>
+<script>var OLDWORDS = {words: {{.Words}}, state: {{.State}}};</script>
+<script src="{{veg "/statisk/oldwords.js"}}" defer></script>
+</body>
+</html>
+{{end}}

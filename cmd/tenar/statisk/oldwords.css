@@ -1,0 +1,145 @@
+/* «Gamle ord» (oldwords.go): a card on the desk and a drawer of cards.
+   The colours, the paper and the wood are from stil.css and
+   bibliotek.css; the gold is the same in every dress. */
+
+.oldwords { --gold: #F3DC9E; font-size: 1.125rem; line-height: 1.4; }
+.oldwords main {
+  display: block; width: 100%; max-width: 46rem; margin: 0 auto;
+  padding: 0 1rem 2rem; color: var(--on-desk); font-size: inherit;
+}
+.oldwords h2 { margin: 0; }
+
+/* -- The card ------------------------------------------------------ */
+.now {
+  display: flex; flex-direction: column;
+  min-height: min(100svh - 68px, 42rem); padding-block: 0.4rem 0.5rem;
+}
+.card {
+  flex: 1; display: flex; flex-direction: column;
+  padding: 1.4rem 1.3rem 1.2rem; border-radius: 4px;
+}
+.card, .oldwords dialog {
+  color: var(--blekk); background: url("fibre.png") var(--card);
+}
+.card { box-shadow: 0 0 0 1px var(--knappekant); }
+.face { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+/* Not .word alone: «Bibliotek» in the top line is one too. */
+.face .word, #look .word {
+  min-height: 1.42em; padding-left: 0.02em;
+  font-size: clamp(4.5rem, 24vw, 8.5rem); font-weight: 700; line-height: 1.42;
+}
+.word.m { color: var(--kj-han); }
+.word.f { color: var(--kj-ho); }
+.word.n { color: var(--kj-inkje); }
+.under {
+  min-height: 10.6rem; padding-top: 0.7rem;
+  border-top: 1.5px solid var(--card-rule);
+}
+.mean { font-size: 1.5rem; line-height: 1.3; }
+.norse { margin-top: 0.4rem; }
+.norse i { font-size: 1.15em; }
+.from { margin-top: 0.4rem; color: var(--blekk-mjuk); font-size: 1rem; }
+.acts {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 0.7rem;
+  margin-top: 1rem;
+}
+.acts .one { grid-column: 1 / -1; }
+.after {
+  display: flex; flex-wrap: wrap; align-items: center;
+  justify-content: space-between; gap: 0 1rem; min-height: 44px;
+  margin-top: 0.3rem;
+}
+.after .failed {
+  padding: 0.3rem 0.8rem; border-radius: 4px; font-weight: 600;
+  color: var(--blekk); background: var(--papir);
+  box-shadow: 0 0 0 1px var(--card-rule);
+}
+.failed a { color: inherit; }
+
+/* -- The buttons --------------------------------------------------- */
+.oldwords main button, .oldwords dialog button, .oldwords select {
+  min-height: 48px; padding: 0.4rem 1.05rem; border-radius: 24px;
+  border: 1px solid var(--knappekant); color: var(--blekk);
+  background-color: var(--papir); font: 600 1.15rem/1.2 var(--antiqua);
+  box-shadow: inset 0 2px 1px var(--lepp-ljos),
+    inset 0 -3px 2px var(--lepp-mørk);
+}
+.oldwords main button.gold, .oldwords dialog button.gold {
+  color: #1F1913; background-color: var(--gold);
+  box-shadow: inset 0 2px 1px rgb(255 255 255 / 0.75),
+    inset 0 -3px 2px rgb(60 38 14 / 0.25);
+}
+.oldwords :is(main, dialog) button:is(:active, [aria-busy]) {
+  box-shadow: inset 0 3px 2px rgb(60 38 14 / 0.3);
+}
+@media (hover: hover) {
+  .oldwords :is(main, dialog) button:hover { border-color: var(--blekk); }
+}
+.oldwords :is(main, dialog) button.plain {
+  min-height: 44px; padding: 0.3rem 0.1rem; border: 0; border-radius: 4px;
+  color: inherit; background: none; box-shadow: none; font-weight: 400;
+  text-decoration: underline 1px; text-underline-offset: 0.2em;
+}
+.oldwords :is(button, select):focus-visible {
+  outline: 3px solid var(--card-rule); outline-offset: 2px;
+}
+.oldwords select {
+  width: 100%; max-width: 20rem; padding-right: 2.6rem; cursor: pointer;
+  appearance: none; -webkit-appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, var(--blekk) 50%),
+    linear-gradient(-45deg, transparent 50%, var(--blekk) 50%);
+  background-position: right 1.45rem center, right 1.1rem center;
+  background-size: 7px 7px; background-repeat: no-repeat;
+}
+.oldwords option { color: var(--blekk); background: var(--papir); }
+
+/* -- The drawer ---------------------------------------------------- */
+.drawer { padding-top: 1rem; }
+.drawer h2 { font-size: 1.8rem; line-height: 1.2; }
+.count { margin-bottom: 0.7rem; }
+.edges {
+  display: flex; flex-wrap: wrap; gap: 6px 2px; margin-top: 0.9rem;
+  padding: 1rem 0.8rem; border-radius: 6px;
+  background: linear-gradient(rgb(0 0 0 / 0.5), rgb(0 0 0 / 0.3)),
+    var(--board-wood), var(--board);
+  box-shadow: 0 0 0 1px var(--knappekant);
+}
+.edges > i {
+  width: 3px; height: 40px; border-radius: 1px; background: #E2D2AC;
+  opacity: 0.38;
+}
+.oldwords .edges button {
+  min-height: 40px; padding: 0 0.55rem 0.1rem; border-radius: 4px 4px 1px 1px;
+}
+.edges.theme { gap: 8px 6px; }
+.oldwords .edges.theme button { min-height: 44px; }
+
+/* -- A card from the drawer, and the word alone --------------------- */
+.oldwords dialog { border: 0; padding: 0; font-family: var(--antiqua); }
+.oldwords dialog::backdrop { background: rgb(20 10 4 / 0.6); }
+#look {
+  width: min(34rem, 100% - 2rem); max-height: calc(100% - 1rem);
+  padding: 1.2rem 1.3rem; border-radius: 4px;
+}
+#look .word { font-size: clamp(3.6rem, 18vw, 6rem); }
+#look .under { min-height: 0; }
+#alone { width: 100%; height: 100%; max-width: none; max-height: none; }
+#alone[open] { display: flex; flex-direction: column; }
+#alone p {
+  flex: 1; display: grid; place-items: center; min-height: 0;
+  font-size: min(28vw, 58vh); font-weight: 700; line-height: 1.2;
+}
+#alone button { align-self: center; margin-bottom: 1.2rem; }
+
+/* A phone on its side. */
+@media (max-height: 420px) {
+  .now { min-height: calc(100svh - 60px); padding-block: 0; }
+  .card { padding: 0.1rem 1rem 0.6rem; }
+  .face .word { min-height: 1.36em; font-size: 2.9rem; line-height: 1.36; }
+  .now .under { min-height: 6.4rem; padding-top: 0.2rem; }
+  .mean { font-size: 1.2rem; line-height: 1.2; }
+  .norse, .from { display: inline; font-size: 1rem; line-height: 1.25; }
+  .acts { margin-top: 0.3rem; }
+  .now .acts button { min-height: 44px; }
+  #alone button { margin-bottom: 0.4rem; }
+}
