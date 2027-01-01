@@ -18,7 +18,7 @@ const LANGFRIST = 25000;     // ms elles; eit uppslag kann taka si tid
 const KVIL = 15000;          // ms fyrr me prøver eit daudt nett att
 const SETTMEST = 550;        // umslagi paa hylla tek kring hundrad
 const COVER = /^\/bok\/[^/]+\/(thumb|front)$/;
-const LESESIDOR = new RegExp("^/(|kort|soga|ord|articles|marks|" +
+const LESESIDOR = new RegExp("^/(|kort|soga|ord|articles|marks|oldwords|" +
   "(statisk|ibsen|bok|del|rolle|paragraf|articles|sound|marks)/.+)$");
 
 // Ryk sambandet éin gong, skal ikkje heile arbeidaren falla burt.
