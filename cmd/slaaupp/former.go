@@ -34,6 +34,9 @@ const (
 	klasseBindeord
 	klasseDeterminativ
 	klasseInterjeksjon
+	// Faste uttrykk hev sin eigen artikkel i ordbøkene.no, og bøygjer
+	// seg ikkje.
+	klasseUttrykk
 )
 
 func (k ordklassa) namn() string {
@@ -56,6 +59,8 @@ func (k ordklassa) namn() string {
 		return "determinativ"
 	case klasseInterjeksjon:
 		return "interjeksjon"
+	case klasseUttrykk:
+		return "uttrykk"
 	default:
 		return ""
 	}

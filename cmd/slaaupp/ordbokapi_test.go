@@ -98,6 +98,39 @@ func TestOrdMedAksent(t *testing.T) {
 	}
 }
 
+// Eit uttrykk er eit uppslag med tyding, so sida hev eit kort aa syna. Ein
+// tom artikkel og eit uttrykk som ikkje finst, er baae «ikkje funne».
+func TestUttrykk(t *testing.T) {
+	ordbokapiProve(t, map[string]string{
+		"på gvo nær":   artikkel("1", "Uttrykk", "slett ikkje", "på gvo nær"),
+		"i det gvelve": artikkel("2", "Uttrykk", "", "i det gvelve"),
+	})
+	for _, d := range []struct{ ord, vil string }{
+		{"på gvo nær", "slett ikkje"},
+		{"på  gvo\nnær", "slett ikkje"},
+		{"i det gvelve", ""},
+		{"på gvo fjern", ""},
+	} {
+		s, err := sokOrdbokapi(context.Background(), d.ord)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if d.vil == "" {
+			if len(s.Bolkar)+len(s.Uppslag) > 0 ||
+				s.Merknad != "ikkje funne" {
+				t.Errorf("%q gav %+v", d.ord, s)
+			}
+			continue
+		}
+		matriser := byggMatriser(d.ord, "Aasen", s.Uppslag, nil)
+		if len(s.Uppslag) != 1 || s.Uppslag[0].Klassa != klasseUttrykk ||
+			s.Uppslag[0].Tydingar[0].Tekst != d.vil ||
+			!hevKort(matriser) {
+			t.Errorf("%q gav %+v", d.ord, s)
+		}
+	}
+}
+
 // Same ordet andre gongen kjem fraa disken, òg etter ein omstart.
 func TestOrdbokapiPaaDisk(t *testing.T) {
 	ordbokapiProve(t, map[string]string{

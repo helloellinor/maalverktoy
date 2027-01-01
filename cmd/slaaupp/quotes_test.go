@@ -192,6 +192,29 @@ func TestStraumenSluttarMedLesaren(t *testing.T) {
 	}
 }
 
+// Eit sitat med berre nokre av ordi i eit uttrykk er ikkje eit treff.
+func TestWikiquoteUttrykk(t *testing.T) {
+	for _, d := range []struct {
+		tekst, ord string
+		vil        bool
+	}{
+		{"Eg ser heile gvelven i det.", "i det heile", false},
+		{"Nei, i det heile: gvelv!", "i det heile", true},
+		{"Nei, I det\nheile.", "i  det heile", true},
+		{"Gvelven stod open.", "gvelv", true},
+	} {
+		if hevUttrykket(d.tekst, d.ord) != d.vil {
+			t.Errorf("%q i %q: vil ha %v", d.ord, d.tekst, d.vil)
+		}
+	}
+	for ord, vil := range map[string]string{"gvelv": "intitle:gvelv",
+		"i det  heile": `intitle:"i det heile"`} {
+		if s := wikiquoteSpurning(ord); s != vil {
+			t.Errorf("%q gav %q", ord, s)
+		}
+	}
+}
+
 // Eit datert sitat fraa Wikiquote høyrer til ordet, og sida lyt vita det:
 // skriptet syner det daa attmed kvart kort. Eit datert ordbokssitat høyrer
 // til kortet sitt, og hev ikkje merket.

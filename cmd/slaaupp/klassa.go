@@ -62,6 +62,8 @@ var klassetavla = map[string]ordklassa{
 	"interjektion": klasseInterjeksjon,
 	"interjection": klasseInterjeksjon,
 	"interj.":      klasseInterjeksjon,
+
+	"uttrykk": klasseUttrykk,
 }
 
 // lesKlassa gjev klassa eit slikt namn stend for.

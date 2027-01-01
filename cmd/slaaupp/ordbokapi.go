@@ -152,6 +152,8 @@ func medAksent(ord string, svar ...*ordbokapiOrd) (ut []ordbokapiArtikel) {
 // sokOrdbokapi slær ordet upp i Nynorskordboka, Norsk Ordbok og
 // Bokmaalsordboka paa ein gong.
 func sokOrdbokapi(ctx context.Context, ord string) (Svar, error) {
+	// Eit uttrykk som er merkt i ei bok, kann vera brote yver tvo liner.
+	ord = strings.Join(strings.Fields(ord), " ")
 	utan := utanAksent(ord)
 	aksent := utan != norm.NFC.String(ord)
 	erOrdet := func(form string) bool { return likeOrd(form, ord) }
@@ -305,6 +307,11 @@ func sokOrdbokapi(ctx context.Context, ord string) (Svar, error) {
 				b.Linor = append(b.Linor, "   "+dim("· ")+avkort(d, 200))
 			}
 		}
+		// Norsk Ordbok hev uttrykk utan eit ord i artikkelen, t.d. «i det
+		// heile». Det er ikkje eit svar.
+		if len(b.Linor) == 0 && lesKlassa(a.WordClass) == klasseUttrykk {
+			continue
+		}
 		svar.Bolkar = append(svar.Bolkar, b)
 		homograf := 0
 		for _, l := range a.Lemmas {
@@ -329,6 +336,9 @@ func sokOrdbokapi(ctx context.Context, ord string) (Svar, error) {
 			}
 			svar.Uppslag = append(svar.Uppslag, *u)
 		}
+	}
+	if len(svar.Bolkar) == 0 {
+		svar.Merknad = "ikkje funne"
 	}
 	return svar, nil
 }
