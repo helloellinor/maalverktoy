@@ -36,7 +36,65 @@ function reader(old = {}) {
     } };
 }
 
+const kinds = (events) => events.map((e) => [e.type, e.n, e.kind, e.done]);
+
 const tests = {
+  "Streken segjer kva slag merket er, og Z set det gamle attende"() {
+    const { book } = reader(), m = mark();
+    assert.deepEqual(kinds(book.draw(null, m, 4)),
+      [["mark.set", 4, "unclear", undefined]]);
+    assert.deepEqual(kinds(book.draw(book.find(m.id), null, 1)),
+      [["mark.set", 1, "quote", undefined]]);
+    assert.deepEqual(kinds(book.back()),
+      [["mark.set", 4, "unclear", undefined]]);
+    assert.equal(book.find(m.id).kind, "unclear");
+  },
+  "Eit merke fraa fyrr fær slag berre naar lesaren gjev det eitt"() {
+    const { book } = reader(), m = mark();
+    book.load({ marks: [m] }, []);
+    assert.deepEqual(kinds(book.change([[m, { ...m, note: "ei note" }]])),
+      [["note.set", undefined, undefined, undefined]]);
+    const old = book.find(m.id);
+    assert.ok(!old.kind);
+    assert.deepEqual(kinds(book.draw(old, null, 3)),
+      [["mark.set", 3, "vocabulary", undefined]]);
+    assert.deepEqual(kinds(book.back()),
+      [["mark.set", 1, "none", undefined]]);
+    assert.equal(book.find(m.id).kind, "");
+    assert.equal(book.find(m.id).note, "ei note");
+  },
+  "Ei hending utan slag held paa slaget, um streken er den same"() {
+    const { book } = reader();
+    const m = { ...mark(), n: 4, kind: "unclear", done: true }, old = mark();
+    const set = (id, more) => ({ type: "mark.set", mark: id, book: "bok",
+      part: "a1", block: "a1.b1", from: 0, to: 4, text: "Hest", ...more });
+    const is = (id, ...want) => {
+      const now = book.find(id);
+      assert.deepEqual([now.n, now.kind, now.done], want);
+    };
+    book.load({ marks: [m, old] }, [set(m.id, { n: 4 }),
+      set(old.id, { n: 3 })]);
+    is(m.id, 4, "unclear", true);
+    is(old.id, 3, "", false);
+    book.replay(set(m.id, { n: 2 })); // ny strek er nytt slag
+    is(m.id, 2, "typo", false);
+    book.replay(set(m.id, { n: 3, done: true }));
+    is(m.id, 3, "vocabulary", true);
+    book.replay(set(m.id, { n: 3, done: false }));
+    is(m.id, 3, "vocabulary", false);
+  },
+  "Eit merke som er teke or lista, kjem i lista att med ny strek"() {
+    const { book } = reader();
+    const m = { ...mark(), n: 4, kind: "unclear", done: true };
+    book.load({ marks: [m] }, []);
+    assert.deepEqual(kinds(book.draw(book.find(m.id), null, 2)),
+      [["mark.set", 2, "typo", false]]);
+    assert.deepEqual(kinds(book.back()),
+      [["mark.set", 4, "unclear", true]]);
+    book.change([[book.find(m.id), null]]);
+    assert.deepEqual(kinds(book.back()),
+      [["mark.set", 4, "unclear", true]]);
+  },
   "Eit bokmerke vert sett, teke burt og sett att med Z"() {
     const { book } = reader();
     const b = { part: 1, block: "a2.b3", from: 12, text: "Ho rekna" };

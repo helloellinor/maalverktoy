@@ -448,7 +448,8 @@ the whole copyright page.
 
 `form` is the word as it stands, with ſ as s, and a capital first letter
 made small when the rest is small. A word with no line has not been
-looked up. `dict` is `non` for blocks in Old Norse, and the language
+looked up. An expression of several words is looked up as it stands, or
+missed: never by its last word. `dict` is `non` for blocks in Old Norse, and the language
 itself (`en`) for articles that are neither Norwegian nor Danish.
 
 `article` is there for Dutch nouns only: `de`, `het` or `de/het`. Show it
@@ -870,7 +871,7 @@ not sent yet.
 | `card.remove` | `card` |
 | `answer` | `card, choices[], chose, right, ms` |
 | `place` | `book, part, block, frac, n` |
-| `mark.set` | `mark, book, part, block, from, last, to, n, text` |
+| `mark.set` | `mark, book, part, block, from, last, to, n, text, kind, done` |
 | `mark.delete` | `mark, book` |
 | `note.set` | `mark, book, text` |
 | `bookmark.set` | `book, part, block, from, text` |
@@ -894,8 +895,7 @@ last one counts. Reading on in a marked book does not change the mark.
 go from the offset `from` in `block` to the offset `to` in `last`; `last` is
 left out when it is the same block. `text` is those words, with `\n` between
 blocks, at most 3000 UTF-16 units. `n` is which of the four marks it is,
-1–4. They have no names; the web draws a solid, a wavy, a dotted and a
-double line. In a bilingual poem a mark is in one language, and passes over
+1–4: a solid, a wavy, a dotted and a double line. In a bilingual poem a mark is in one language, and passes over
 the blocks in the other.
 
 A mark was made at the `t` of its first `mark.set`, also when it has been
@@ -903,6 +903,34 @@ changed since, or deleted and set again. A second `mark.set` for the same `mark`
 note. `mark.delete` takes the note too. A `note.set` with no `text` takes the
 note away, and one for a mark that is gone does nothing. A mark without
 `mark`, `book` or `block` is stored and never shown.
+
+`kind` is what the reader says the words are. The log has these values
+only; the names shown are in `cmd/tenar/markkinds.go`.
+
+| `kind` | Line `n` | Shown as |
+|---|---|---|
+| `quote` | 1, solid yellow | Sitat |
+| `typo` | 2, wavy red | Stavefeil; the note is the right spelling |
+| `vocabulary` | 3, dotted green | Ordskatt |
+| `unclear` | 4, double blue | Uklårt; drawing it looks the words up |
+| `none` | any | Frå før: not sorted, as when the field was never there |
+
+`done` is true when the reader has taken the mark off the list of its kind
+(«Retta», «Skjønar»), and false when it is put back. The mark itself stays.
+
+- A `mark.set` without `kind`, or without `done`, and with the `n` the mark
+  had, changes neither: the mark keeps the last ones, also when it was
+  deleted in between. A device that does not know the fields loses nothing.
+- When `kind` is missing and `n` is another of the four lines, a mark with
+  one of the four kinds gets the kind of the new line. It is then on the
+  list again (`done` false), unless the event has `done`.
+- A mark that was never given a `kind`, or has `none`, is from before there
+  were kinds. It keeps its note and its yellow slip, and stays unsorted
+  whatever its line is. Only the reader sorts it.
+- A device that knows the fields writes the `kind` of the line when the
+  reader draws or changes one, and `"done":false` if the mark was done.
+  Undoing the first `kind` of an old mark writes `none`.
+- A value that is not in the table is shown as `none` and passed on.
 
 When a book has been corrected, the words decide: a reader compares letters
 and digits only, capitals as small letters and ſ as s, and takes the place

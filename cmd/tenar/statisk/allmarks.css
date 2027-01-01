@@ -37,6 +37,24 @@
   font-size: 1rem; line-height: 1.4; overflow-wrap: anywhere;
 }
 
+/* -- By kind --------------------------------------------------------- */
+.turns .byte .knapp { padding-inline: 11px; min-width: 0; }
+#pick { padding-inline: 11px; }
+#kinds a { align-items: center; }
+#kinds a > span:not(.tal) { flex: 1; }
+#kinds .stroke { flex: none; width: 2em; }
+.kinds .sheet .group h2 { font-style: normal; }
+.kinds .mark-rows li { display: flex; align-items: center; gap: 4px; }
+.kinds .sheet .mark { flex: 1; min-width: 0; align-items: center; }
+.kinds .mark-rows .act {
+  flex: none; min-width: 120px; margin: 4px 16px 4px 0;
+  padding: 0.3rem 0.9rem; font-size: 1.1rem; line-height: 1.3;
+  text-align: center;
+}
+.kinds.picking .act { display: none; }
+.settled .mark { opacity: 0.45; }
+@media (min-width: 701px) { .kinds .pencils { display: none; } }
+
 /* -- By day --------------------------------------------------------- */
 .notebook .volume { width: calc(100% - 40px); max-width: 1060px; }
 .notebook .volume > .ark-flate {
@@ -177,6 +195,7 @@ a.said:focus-visible, .entry:focus-visible {
   .sheet .mark { flex-wrap: wrap; gap: 0 12px; }
   .sheet .body { flex: 1 0 100%; }
   .spot { max-width: none; text-align: left; }
+  .kinds .mark-rows .act { min-width: 0; margin-right: 12px; }
   .send, .notebook .send {
     position: fixed; z-index: 30; inset: auto 0 0; display: grid;
     grid-template-columns: repeat(4, 1fr); gap: 6px 8px;

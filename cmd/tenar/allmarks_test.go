@@ -3,8 +3,10 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"html"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -55,7 +57,7 @@ func TestAllMarks(t *testing.T) {
 		`href="/bibliotek/marks"`) {
 		t.Error("no way to the marks")
 	}
-	w := x.do("GET", "/marks", owner, "")
+	w := x.do("GET", "/marks?view=books", owner, "")
 	x.want(w, 200)
 	s = w.Body.String()
 	for _, want := range []string{">Katten søv</span>", `data-id="m-1"`,
@@ -76,6 +78,109 @@ func TestAllMarks(t *testing.T) {
 		t.Errorf("days: %s", s)
 	}
 	x.want(x.do("GET", "/marks", "", ""), 401)
+}
+
+var (
+	reKindGroup = regexp.MustCompile(
+		`(?s)<section class="group" data-kind="(\w+)">(.*?)</section>`)
+	reKindRow = regexp.MustCompile(
+		`(?s)data-id="([^"]+)" data-n="(\d)".*?</li>`)
+	reAct = regexp.MustCompile(
+		`(?s)class="knapp act".*?(?: data-set="([^"]*)" data-to="(\w+)"` +
+			`( data-done)?)?>([^<]+)</button>`)
+)
+
+// kindList is the first view as «kind: mark line button …».
+func kindList(s string) string {
+	var out []string
+	for _, g := range reKindGroup.FindAllStringSubmatch(s, -1) {
+		line := g[1] + ":"
+		for _, r := range reKindRow.FindAllStringSubmatch(g[2], -1) {
+			line += " " + r[1] + " " + r[2]
+			if a := reAct.FindStringSubmatch(r[0]); a != nil {
+				line += " " + a[4]
+			}
+		}
+		out = append(out, line)
+	}
+	return strings.Join(out, "\n")
+}
+
+// Each kind has its place, and what was marked before there were kinds
+// stays by itself until the reader moves it.
+func TestMarksByKind(t *testing.T) {
+	x := newRig(t)
+	owner := x.in(ownerID, "Eigar", true)
+	seq := 0
+	send := func(rest string) {
+		t.Helper()
+		seq++
+		x.want(x.do("POST", "/api/v1/log", owner,
+			events(markAt(seq, seq, rest))), 200)
+	}
+	set := func(id string, n int, more string) {
+		t.Helper()
+		send(fmt.Sprintf(`"type":"mark.set","mark":%q,"book":"borte",`+
+			`"part":"a1","block":"a1.b1","from":2,"to":8,"text":"Katten"`+
+			`,"n":%d%s`, id, n, more))
+	}
+	want := func(when, list string) string {
+		t.Helper()
+		s := x.do("GET", "/marks", owner, "").Body.String()
+		if got := kindList(s); got != list {
+			t.Errorf("%s:\n%s\nwant\n%s", when, got, list)
+		}
+		return s
+	}
+	set("m-old", 1, "")
+	send(`"type":"note.set","mark":"m-old","text":"gamal note"`)
+	set("m-red", 2, "")
+	set("m-t", 2, `,"kind":"typo"`)
+	set("m-v", 3, `,"kind":"vocabulary"`)
+	set("m-u", 4, `,"kind":"unclear"`)
+	set("m-q", 1, `,"kind":"quote"`)
+	send(`"type":"bookmark.set","book":"borte","block":"a1.b1",` +
+		`"text":"Katten"`)
+	old := "\nnone: m-old 1 Legg i Sitat m-red 2 Legg i Stavefeil"
+	book := "\nbookmark: bookmark:borte:a1.b1:0 0"
+	s := want("all", "quote: m-q 1 Del\nunclear: m-u 4 Skjønar\n"+
+		"vocabulary: m-v 3\ntypo: m-t 2 Retta"+old+book)
+	for _, w := range []string{"gamal note", ">Frå før<", ">Ordskatt<",
+		">Uklårt<"} {
+		if !strings.Contains(s, w) {
+			t.Errorf("no %q", w)
+		}
+	}
+
+	// The buttons write the mark as it was in the log, with one change.
+	for _, r := range reKindRow.FindAllStringSubmatch(s, -1) {
+		a := reAct.FindStringSubmatch(r[0])
+		if a == nil || a[1] == "" {
+			continue
+		}
+		more := `,"kind":"` + a[2] + `"`
+		if a[3] != "" {
+			more += `,"done":true`
+		}
+		if r[1] != "m-red" {
+			send(strings.Trim(html.UnescapeString(a[1]), "{}") + more)
+		}
+	}
+	want("pressed", "quote: m-old 1 Del m-q 1 Del\nvocabulary: m-v 3"+
+		"\nnone: m-red 2 Legg i Stavefeil"+book)
+	b := x.do("GET", "/marks?view=books", owner, "").Body.String()
+	for _, w := range []string{`"m-t"`, `"m-u"`, "gamal note"} {
+		if !strings.Contains(b, w) {
+			t.Errorf("no %s by book", w)
+		}
+	}
+	// The phone changes marks without telling the kind.
+	set("m-t", 2, "") // done with, and the same line: still off the list
+	set("m-q", 2, "")
+	set("m-u", 1, "") // done with, and a new line: on a list again
+	set("m-red", 4, "")
+	want("the phone", "quote: m-old 1 Del m-u 1 Del\nvocabulary: m-v 3"+
+		"\ntypo: m-q 2 Retta\nnone: m-red 4 Legg i Uklårt"+book)
 }
 
 func TestDayName(t *testing.T) {

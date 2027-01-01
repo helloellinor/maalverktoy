@@ -31,6 +31,10 @@ type mark struct {
 	Note  string `json:"note"`
 	Card  bool   `json:"card"`
 	Loose bool   `json:"loose,omitempty"`
+	// Kind er tomt i eit merke fraa fyrr slagi kom. Done: lesaren hev
+	// teke det or lista si.
+	Kind string `json:"kind,omitempty"`
+	Done bool   `json:"done,omitempty"`
 }
 
 // bookmark er eit bokmerke slik sida fær det. Block og From er namnet paa
@@ -92,9 +96,14 @@ func markOf(m drill.Mark, card bool) mark {
 	if last == "" {
 		last = m.Block
 	}
+	kind := ""
+	if k := kindOf(m.Kind); k != nil {
+		kind = k.Kind
+	}
 	return mark{Id: m.Mark, N: min(max(m.N, 1), 4),
 		Part: max(0, delNr(m.Part)), Block: m.Block, From: m.From,
-		Last: last, To: m.To, Text: m.Text, Note: m.Note, Card: card}
+		Last: last, To: m.To, Text: m.Text, Note: m.Note, Card: card,
+		Kind: kind, Done: m.Off()}
 }
 
 // marks er merki og bokmerki i ei bok, kvar for seg; nil utan bok.

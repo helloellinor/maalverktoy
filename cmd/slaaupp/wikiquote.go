@@ -10,6 +10,7 @@ import (
 	"regexp"
 	"strings"
 	"time"
+	"unicode"
 )
 
 var wikiquoteKlient = nettklient()
@@ -78,6 +79,9 @@ func sokWikiquote(ctx context.Context, ord string) (Svar, error) {
 			continue
 		}
 		for _, s := range u.sitat {
+			if !hevUttrykket(s.Tekst, ord) {
+				continue
+			}
 			if _, sedd := etterMaal[s.Maal]; !sedd {
 				orden = append(orden, s.Maal)
 			}
@@ -105,6 +109,31 @@ func sokWikiquote(ctx context.Context, ord string) (Svar, error) {
 	return svar, nil
 }
 
+// hevUttrykket segjer um sitatet hev heile uttrykket, ord for ord. Eit
+// einskilt ord hev søket alt funne, bøygt eller ikkje.
+func hevUttrykket(tekst, ord string) bool {
+	delar := func(s string) []string {
+		return strings.FieldsFunc(strings.ToLower(s), func(r rune) bool {
+			return !unicode.IsLetter(r) && !unicode.IsNumber(r)
+		})
+	}
+	if len(strings.Fields(ord)) < 2 {
+		return true
+	}
+	return strings.Contains(" "+strings.Join(delar(tekst), " ")+" ",
+		" "+strings.Join(delar(ord), " ")+" ")
+}
+
+// wikiquoteSpurning er søket. Utan gaasaugo gjeld «intitle:» berre det
+// fyrste ordet i eit uttrykk.
+func wikiquoteSpurning(ord string) string {
+	delar := strings.Fields(strings.ReplaceAll(ord, `"`, " "))
+	if len(delar) < 2 {
+		return "intitle:" + ord
+	}
+	return `intitle:"` + strings.Join(delar, " ") + `"`
+}
+
 // wikiquoteHent gjer eitt kall per utgaava: søket og sideinnhaldet i same
 // førespurnaden, gjenom `generator=search`. Wikimedia set 429 om ein
 // hamrar laus, so eitt kall er ikkje berre pent, det er naudsynt.
@@ -124,7 +153,7 @@ func wikiquoteHent(ctx context.Context, kode, maal, ord string) ([]Sitat, error)
 	adresse := fmt.Sprintf(wikiquoteAPI, kode) + "?" + url.Values{
 		"action":        {"query"},
 		"generator":     {"search"},
-		"gsrsearch":     {"intitle:" + ord},
+		"gsrsearch":     {wikiquoteSpurning(ord)},
 		"gsrlimit":      {fmt.Sprint(wikiquoteMaksPerMaal)},
 		"gsrnamespace":  {"0"},
 		"prop":          {"revisions"},

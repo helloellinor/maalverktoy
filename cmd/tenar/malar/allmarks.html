@@ -1,5 +1,5 @@
-{{/* The marks in all the books: by book in a list, or by day in a
-     notebook. allmarks.js filters, picks and sends. */}}
+{{/* The marks in all the books: by kind or by book in a list, or by day in
+     a notebook. allmarks.js filters, picks and sends. */}}
 
 {{define "allmarks.html"}}<!doctype html>
 <html lang="nn">
@@ -9,7 +9,8 @@
 <link rel="stylesheet" href="{{veg "/statisk/allmarks.css"}}">
 <title>{{marksName}}</title>
 </head>
-<body class="{{if .Days}}stykke-sida notebook{{else}}hylle-sida list{{end}}">
+<body class="{{if .Days}}stykke-sida notebook{{else}}hylle-sida list
+  {{- if .Kinds}} kinds{{end}}{{end}}">
 <nav class="hylletopp apparat">
   <span class="vinstre">{{template "home" .Home}}</span>
   <h1 class="her"><span class="namn aaleine">{{marksName}}</span></h1>
@@ -43,7 +44,18 @@
   <div class="index-rail">
     {{template "marktools" .}}
     {{- if .Count}}
-    <div class="index-sheet papir"><ul class="index-list" id="books">
+    <div class="index-sheet papir">
+    {{- if .Kinds}}<ul class="index-list" id="kinds">
+      <li><a href="#" data-kind="" aria-current="true"><i
+        class="stroke"></i><span>Alle</span><span
+        class="tal">{{.Count}}</span></a></li>
+      {{- range .Groups}}
+      <li><a href="#" data-kind="{{.Kind}}"><i class="stroke
+        {{- with .N}} pencil-{{.}}{{end}}">{{if .N}}&emsp;&emsp;{{end}}</i>
+        <span>{{.Name}}</span><span
+        class="tal">{{len .Marks}}</span></a></li>
+      {{- end}}
+    </ul>{{else}}<ul class="index-list" id="books">
       <li><a href="#" data-book="" aria-current="true"><span>Alle
         bøker</span><span class="tal">{{.Count}}</span></a></li>
       {{- range .Books}}
@@ -51,13 +63,13 @@
         {{- with .Lang}} lang="{{.}}"{{end}}>{{.Name}}</span><span
         class="tal">{{len .Marks}}</span></a></li>
       {{- end}}
-    </ul></div>
+    </ul>{{end}}</div>
     {{- end}}
     {{template "send"}}
   </div>
   <div class="papir sheet">
     {{- range .Groups}}
-    <section class="group">
+    <section class="group"{{with .Kind}} data-kind="{{.}}"{{end}}>
       <h2><span{{with .Lang}} lang="{{.}}"{{end}}>{{.Name}}</span>
         {{- with .By}} <small>{{.}}</small>{{end}}</h2>
       <ol class="mark-rows">
@@ -66,7 +78,15 @@
           {{- end}} {{template "markdata" .}}><span class="body">
           {{- template "markwords" .}}
           {{- with .Note}}<span class="row-note">{{.}}</span>{{end -}}
-          </span>{{with .Place}}<span class="spot">{{.}}</span>{{end}}</a></li>
+          </span>
+          {{- if and $.Kinds $.Titles}}{{with .From}}<span class="spot">
+            {{- .}}</span>{{end}}
+          {{- else}}{{with .Place}}<span class="spot">{{.}}</span>{{end -}}
+          {{end}}</a>
+          {{- if $.Kinds}}{{with .Button}}<button class="knapp act"
+            type="button"{{if .Set}} data-set="{{.Set}}" data-to="{{.Kind}}"
+            {{- if .Done}} data-done{{end}}{{end}}>{{.Name}}</button>{{end -}}
+          {{end}}</li>
         {{- end}}
       </ol>
     </section>
@@ -115,7 +135,9 @@
   <div class="turns">
     <nav class="byte" id="views" aria-label="Vising">
       <a class="knapp" href="{{veg "/marks"}}"
-        {{- if not .Days}} aria-current="page"{{end}}>Bøker</a>
+        {{- if .Kinds}} aria-current="page"{{end}}>Slag</a>
+      <a class="knapp" href="{{veg "/marks?view=books"}}"
+        {{- if not (or .Kinds .Days)}} aria-current="page"{{end}}>Bøker</a>
       <a class="knapp" href="{{veg "/marks?view=days"}}"
         {{- if .Days}} aria-current="page"{{end}}>Dagar</a>
     </nav>
@@ -127,7 +149,8 @@
 
 {{define "nomarks"}}
 <p class="none" id="none" role="status"{{if .Count}} hidden{{end}}>
-{{- if .Count}}Ingen treff{{else}}Ingen merke enno{{end}}</p>
+{{- if .Count}}Ingen treff{{else if .Books}}Ingenting står att{{else}}Ingen merke enno
+{{- end}}</p>
 {{end}}
 
 {{define "send"}}

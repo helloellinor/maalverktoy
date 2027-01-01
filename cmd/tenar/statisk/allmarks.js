@@ -6,12 +6,12 @@
   const $ = (id) => document.getElementById(id);
   const base = document.querySelector('meta[name="grunn"]').content;
   const rows = Array.from(document.querySelectorAll(".mark"));
-  const field = $("leit").elements.q, books = $("books");
+  const field = $("leit").elements.q, books = $("books"), kinds = $("kinds");
   const send = $("send"), withNotes = $("notes"), sheet = $("sheet");
   const KEEP = "allmarks";
   const touch = matchMedia("(pointer: coarse)").matches;
 
-  let line = 0, book = "", picking = false;
+  let line = 0, book = "", kind = "", picking = false;
   const picks = new Set();
   let made = null; // the page made last: { key, id, address }
 
@@ -40,6 +40,7 @@
       const on = (!line || r.dataset.n === String(line)) &&
         !(picking && r.dataset.n === "0") && // a bookmark is not sent
         (!book || r.dataset.book === book) &&
+        (!kind || r.closest(".group").dataset.kind === kind) &&
         words.every((w) => hay.get(r).includes(w));
       (r.closest("li") || r).hidden = !on;
       any = any || on;
@@ -51,10 +52,13 @@
     if (rows.length) $("none").hidden = any;
     document.querySelectorAll("#pencils button").forEach((b) =>
       b.setAttribute("aria-pressed", String(+b.value === line)));
-    if (books) books.querySelectorAll("a").forEach((a) => {
-      if (a.dataset.book === book) a.setAttribute("aria-current", "true");
-      else a.removeAttribute("aria-current");
-    });
+    const current = (list, is) => list && list.querySelectorAll("a")
+      .forEach((a) => {
+        if (is(a.dataset)) a.setAttribute("aria-current", "true");
+        else a.removeAttribute("aria-current");
+      });
+    current(books, (d) => d.book === book);
+    current(kinds, (d) => d.kind === kind);
   }
 
   field.addEventListener("input", filter);
@@ -68,14 +72,75 @@
     line = line === +b.value ? 0 : +b.value;
     filter();
   });
-  if (books) books.addEventListener("click", (e) => {
-    const a = e.target.closest("a");
-    if (!a) return;
-    e.preventDefault();
-    book = a.dataset.book;
-    filter();
-    scrollTo(0, 0);
+  [books, kinds].forEach((list) => list &&
+    list.addEventListener("click", (e) => {
+      const a = e.target.closest("a");
+      if (!a) return;
+      e.preventDefault();
+      if (list === books) book = a.dataset.book;
+      else kind = a.dataset.kind;
+      filter();
+      scrollTo(0, 0);
+    }));
+
+  // ---- What the reader does with a mark in its list ---------------------
+  // A row that is done with stays, dim and with «Angre», until the page is
+  // left. The log gets the mark as it was, with another kind or done.
+
+  function count(row, n) {
+    if (!kinds) return;
+    ["", row.closest(".group").dataset.kind].forEach((k) => {
+      const t = kinds.querySelector('[data-kind="' + k + '"] .tal');
+      t.textContent = +t.textContent + n;
+    });
+  }
+
+  // settle shows the row as done with, or as it was.
+  function settle(button, off) {
+    const row = button.closest("li");
+    if (row.classList.contains("settled") === off) return;
+    row.classList.toggle("settled", off);
+    button.dataset.name = button.dataset.name || button.textContent;
+    button.textContent = off ? "Angre" : button.dataset.name;
+    count(row, off ? -1 : 1);
+  }
+
+  // change is the event the button writes, or the one that undoes it.
+  function change(button, off) {
+    const to = button.dataset.to;
+    return { ...JSON.parse(button.dataset.set), ...("done" in button.dataset
+      ? { kind: to, done: off } : { kind: off ? to : "none" }) };
+  }
+
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest(".act");
+    if (!b) return;
+    if (!b.dataset.set) { // «Del»: pick this one, and show the ways
+      picking = true;
+      picks.clear();
+      picks.add(b.closest("li").querySelector(".mark").dataset.id);
+      noNotes();
+      filter();
+      show();
+      send.scrollIntoView({ block: "nearest" });
+      return;
+    }
+    const off = !b.closest("li").classList.contains("settled");
+    Fraakopla.hending(change(b, off)).catch(() => {});
+    settle(b, off);
   });
+
+  // What is not sent yet is not in the page from the server.
+  function unsent() {
+    const buttons = new Map(Array.from(document.querySelectorAll(
+      ".act[data-set]"), (b) => [JSON.parse(b.dataset.set).mark, b]));
+    Fraakopla.ventande().forEach((e) => {
+      const b = e.type === "mark.set" && buttons.get(e.mark);
+      if (!b) return;
+      settle(b, "done" in b.dataset ? !!e.done
+        : !!e.kind && e.kind !== "none");
+    });
+  }
 
   // ---- Picking --------------------------------------------------------
 
@@ -411,7 +476,7 @@
   const keep = (turn) => {
     try {
       sessionStorage.setItem(KEEP, JSON.stringify({ turn, q: field.value,
-        line, book, picking, picks: [...picks] }));
+        line, book, kind, picking, picks: [...picks] }));
     } catch (e) { /* no store: the page starts afresh */ }
   };
   $("views").addEventListener("click", () => keep(true));
@@ -430,15 +495,18 @@
   const nav = performance.getEntriesByType("navigation")[0];
   if (old && (old.turn || nav && nav.type === "back_forward")) {
     field.value = old.q;
-    line = old.line;
-    // The page by day has no books to choose among, so none is hidden.
+    // A choice the page does not show, must not hide anything.
+    line = $("pencils").offsetParent ? old.line : 0;
     book = books ? old.book : "";
+    kind = kinds && kinds.querySelector('[data-kind="' + old.kind + '"]')
+      ? old.kind : "";
     picking = old.picking;
     const here = new Set(rows.map((r) => r.dataset.id));
     old.picks.filter((id) => here.has(id)).forEach((id) => picks.add(id));
   } else {
     field.value = "";
   }
+  unsent();
   filter();
   show();
   listPages();
