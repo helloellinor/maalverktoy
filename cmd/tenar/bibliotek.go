@@ -98,7 +98,8 @@ type Bibliotek struct {
 	plass   *leseplassar
 	// inflections: the forms the reader wants to see (inflection.go)
 	inflections *inflections
-	pakkar      *pakkar // bokpakkone til /api/v1 (package.go)
+	drawer      *drawerFile // the drawer in «Gamle ord» (oldwords.go)
+	pakkar      *pakkar     // bokpakkone til /api/v1 (package.go)
 	// dictionaries go to the phone whole (dictionaries.go), nil: none
 	dictionaries *dictionaryFiles
 	hyllebygg
@@ -356,4 +357,5 @@ func (b *Bibliotek) ruter(mux *http.ServeMux, mal *template.Template,
 	b.markRoutes(mux, g)
 	b.allMarksRoutes(mux, vis, g)
 	b.excerptRoutes(mux, vis)
+	b.oldWordRoutes(mux, vis)
 }
