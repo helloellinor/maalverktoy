@@ -411,6 +411,11 @@ func TestTwoAuthors(t *testing.T) {
 
 func TestPlaceSaves(t *testing.T) { runNode(t, "testdata/place_test.mjs") }
 
+// The sheet makes room for the slips beside it, and goes back after.
+func TestSheetGoesBack(t *testing.T) {
+	runNode(t, "testdata/sheet_test.mjs")
+}
+
 // Ein stad fraa ei side som hev lege open, skal ikkje gjelda framum det
 // ein annan skjerm saag sidan.
 func TestOldPlaceLoses(t *testing.T) {

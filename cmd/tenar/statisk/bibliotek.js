@@ -28,8 +28,9 @@
     no = null;
     RiftCard.close();
     if (bord) { bord.remove(); bord = null; }
-    // Arket vert liggjande der det ligg: neste ordet skal ikkje flytta
-    // det att og fram.
+    // Arket gjeng attende dit det laag. Opnar same trykket eit nytt ord,
+    // vert det liggjande, so det ikkje fer att og fram.
+    queueMicrotask(function () { if (!no) flyttArk(false); });
     tal++;
     if (window.CSS && CSS.highlights) CSS.highlights.delete("trykt");
     if (merkt) { merkt.classList.remove("trykt"); merkt = null; }
