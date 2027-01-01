@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"aasen/internal/ordstore"
 	"aasen/internal/uib"
 )
 
@@ -62,6 +63,43 @@ func TestRun(t *testing.T) {
 			key).Scan(&got)
 		if err != nil || got != want {
 			t.Errorf("%s: %q, want %q (%v)", key, got, want, err)
+		}
+	}
+}
+
+// A word with two spellings is one article. Both find it, and the first is
+// the one on the card (SPEC.md, Inflection).
+func TestTwoSpellings(t *testing.T) {
+	s := ordstore.New()
+	table := func(lemma string) uib.Table {
+		return uib.Table{Lemma: lemma, Forms: forms(lemma+" Sing Ind",
+			lemma+"en Sing Def")}
+	}
+	err := add(s, "nb", uib.Article{ID: 7, Class: "namnord",
+		Lemmas: []string{"gvuleg", "gvoleg"},
+		Tables: []uib.Table{table("gvuleg"), table("gvoleg")}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := filepath.Join(t.TempDir(), "two.db")
+	if err := s.Write(out, nil); err != nil {
+		t.Fatal(err)
+	}
+	db, err := sql.Open("sqlite", out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	for key, kind := range map[string]int{"gvuleg": ordstore.Headword,
+		"gvoleg": ordstore.Headword, "gvulegen": ordstore.Inflected,
+		"gvolegen": ordstore.Inflected} {
+		var lemma string
+		var got int
+		err := db.QueryRow(`SELECT a.lemma, f.kind FROM form f
+			JOIN article a ON a.id = f.id WHERE f.key = ?`, key).
+			Scan(&lemma, &got)
+		if err != nil || lemma != "gvuleg" || got != kind {
+			t.Errorf("%s: %q, kind %d (%v)", key, lemma, got, err)
 		}
 	}
 }

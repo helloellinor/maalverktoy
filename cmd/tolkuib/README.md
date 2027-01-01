@@ -42,6 +42,8 @@ inside an article. A form finds **all** the articles that have it: in Bokmål
 
 ## What is kept
 
+- `lemmas`, every way to write the word, in UiB's order. The first is the
+  one on the card, and all of them find the article.
 - Meanings with examples, fixed phrases, origin, pronunciation, and every
   inflected form with UiB's tags.
 - `short`, the endings beside the word: *-a, -er, -ene*. The rules are the

@@ -705,6 +705,14 @@ They are in `meta.inflection` in the dictionary files too, and those go
 before the ones here. The phone keeps its choice with its `t`. With a network
 again it sends what it has not sent, and then keeps what the answer says.
 
+**The word on the card.** An article in the dictionary files may have several
+ways to write the word: `"lemmas":["brulegning","brolegning"]`. The card has
+only the first of them at the top, with its endings and its table. All of
+them find the article, and the card is the same whichever was looked up. The
+marks say nothing about these, so a reader's choice does not change which is
+first. An origin from the library belongs to the card when its entry has any
+of the `lemmas`.
+
 **To choose a table:**
 
 1. Begin with the tables whose `lemma` is the word on the card. Other ways
